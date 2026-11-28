@@ -380,7 +380,7 @@ V.verif=()=>{const P=allBk().filter(({b})=>b.k==='verif');
 V.booking=()=>role()==='tamu'?(dpFor?dpPage():bookingPub()):`<h1>Booking pelanggan <span class="code">K-10</span></h1><p class="sub">Semua booking dari pengguna. Konfirmasi saat pelanggan datang, atau pindahkan meja kalau meja yang dibooking masih dipakai.</p>${staffBk()}
  <h2 style="margin:28px 0 12px;font-size:22px">Jadwal & booking baru</h2>${bookingPub().replace(/^<h1>[\s\S]*?<\/p>/,'')}`;
 const QR=(()=>{let r='',x=7;for(let i=0;i<21;i++)for(let j=0;j<21;j++){x=(x*1103515245+12345)&0x7fffffff;const fin=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);const on=fin?((i%14===0||i%14===6||j%14===0||j%14===6||(i%14>1&&i%14<5&&j%14>1&&j%14<5))):(x>>16)%2;if(on)r+=`<rect x="${j}" y="${i}" width="1" height="1"/>`}return `<svg viewBox="-1 -1 23 23" width="150" height="150" style="background:#fff;border-radius:8px"><g fill="#111">${r}</g></svg>`})();
-let payM='Tunai',cashIn=0,splitN=0,parts=[];
+let payM='QRIS',cashIn=0,splitN=0,parts=[];
 const payBody=(m,amt,idx='')=>m==='Tunai'?`<label class="f"><span>Uang diterima</span><input id="cashIn${idx}" type="number" inputmode="numeric" value="${idx===''?cashIn||'':''}" placeholder="0"></label>
  <div class="row" style="gap:6px;margin:-4px 0 10px">${[amt,Math.ceil(amt/50000)*50000,Math.ceil(amt/100000)*100000+ (Math.ceil(amt/100000)*100000===amt?100000:0)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="cat" data-cash="${v}${idx!==''?'|'+idx:''}">${v===amt?'Uang pas':rp(v)}</button>`).join('')}</div>
  ${idx===''?`<div class="price"><span>Kembalian</span><b class="total" id="kembali">${cashIn>=amt?rp(cashIn-amt):'-'}</b></div>`:''}`
@@ -392,11 +392,11 @@ function payPanel(tb,b){const n=splitN,each=n?Math.ceil(b.tot/n/100)*100:0;
  <label class="cbl"><input type="checkbox" id="splitT" ${n?'checked':''}> <span style="flex:1"><b>Split bill</b> · bagi rata ke beberapa orang</span></label>
  ${n?`<label class="f" style="margin-top:10px"><span>Jumlah orang</span><select id="splitN">${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
  ${parts.map((p,i)=>{const amt=i===n-1?b.tot-each*(n-1):each;return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}</b><b>${rp(amt)}</b></div>
- ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:`<div class="tabs" style="margin:8px 0">${['Tunai','QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='QRIS'?'<p class="note" style="margin:0 0 8px">QR khusus untuk Rp'+amt.toLocaleString('id-ID')+' muncul di layar pelanggan.</p>':p.m==='Tunai'?'':payBody(p.m,amt,i)}<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}</div>`}).join('')}
+ ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='QRIS'?'<p class="note" style="margin:0 0 8px">QR khusus untuk Rp'+amt.toLocaleString('id-ID')+' muncul di layar pelanggan.</p>':p.m==='Tunai'?'':payBody(p.m,amt,i)}<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}</div>`}).join('')}
  <p class="note">Split per item (tiap orang membayar pesanannya sendiri) juga tersedia di aplikasi penuh.</p>`
- :`<div class="tabs" style="margin-top:10px">${['Tunai','QRIS','Debit','Transfer'].map(m=>`<button class="cat ${payM===m?'on':''}" data-pm="${m}">${m}</button>`).join('')}</div>
+ :`<div class="tabs" style="margin-top:10px">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${payM===m?'on':''}" data-pm="${m}">${m}</button>`).join('')}</div>
  ${payBody(payM,b.tot)}<button class="btn red" style="width:100%;margin-top:6px" data-act="paynow">Proses pembayaran ${rp(b.tot)}</button>`}`}
-function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb'].forEach(k=>delete t[k]);t.fb=[];payM='Tunai';cashIn=0;splitN=0;parts=[]}
+function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[]}
 
 const hm=m=>`${Math.floor(m/60)}:${String(Math.floor(m%60)).padStart(2,'0')}`;
 const fmtT=m=>{const a=Math.abs(m),s=Math.floor(a*60);return (m<0?'+':'')+Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -732,7 +732,7 @@ function endT(i){const t=tables[i];t.endEl=elapsed(t);t.st='bill';closeDlg();sel
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.day){dayI=+d.day;bookSel=null;rerender()}
  else if(d.slot){const[t,h]=d.slot.split('|');const i=+h;if(!bookSel||bookSel.t!==t)bookSel={t,h:[i]};else{const hs=bookSel.h;if(hs.includes(i))bookSel.h=hs.filter(x=>x<i);else{const lo=Math.min(...hs,i),hi=Math.max(...hs,i);const r=[];for(let k=lo;k<=hi;k++){if(occ(dayI,t,k)){toast('Ada jam yang sudah dipesan di rentang itu');return}r.push(k)}bookSel.h=r}}rerender()}
- else if(d.tb){selTable=+d.tb;startPl=tables[+d.tb].pl||4;payM='Tunai';cashIn=0;splitN=0;parts=[];rerender()}
+ else if(d.tb){selTable=+d.tb;startPl=tables[+d.tb].pl||4;payM='QRIS';cashIn=0;splitN=0;parts=[];rerender()}
  else if(d.ext){const[i,m]=d.ext.split('|');ext(+i,+m)}
  else if(d.end){endT(+d.end)}
  else if(d.ff){const t=tables[+d.ff];t.skip=(t.skip||0)+10;rerender()}
