@@ -420,7 +420,7 @@ V.kasir=()=>{const tb=tables[selTable],i=selTable;let p='';
   <p class="note">Sewa dihitung minimal sesuai rencana. Kalau lewat dari rencana, kelebihannya dibulatkan per 30 menit.</p>`}
  else if(tb.st==='bill'){const b=bill(tb);
   p=`<h2>${tb.n} · tagihan <span class="code">K-03</span></h2>
-  <div class="price"><span>Sewa ${hm(b.e)} main → ditagih ${b.billed/60} jam × ${tb.pl||4} orang × ${rp(tb.lockRate||tb.rate)}</span><b>${rp(b.sewa)}</b></div>
+  <div class="price"><span>Sewa ${Math.floor(b.e/60)?Math.floor(b.e/60)+' jam ':''}${Math.floor(b.e%60)} menit main → ditagih ${b.billed/60} jam × ${tb.pl||4} orang × ${rp(tb.lockRate||tb.rate)}</span><b>${rp(b.sewa)}</b></div>
   ${tb.fb.map(x=>`<div class="price"><span>${x[1]}× ${x[0]}</span><b>${rp(x[1]*x[2])}</b></div>`).join('')}
   ${b.hh?`<div class="price"><span>Promo jam khusus</span><b style="color:var(--ok)">-${rp(b.hh)}</b></div>`:''}${mbP()?`<label class="cbl" style="margin:6px 0"><input type="checkbox" data-mbtog="${i}" ${tb.mb?'checked':''}> <span style="flex:1">${xe(mbR().n)} ${mbP()}% F&B<br><small style="color:var(--mut)">Centang kalau ini kunjungan pertama member baru</small></span><b style="color:var(--ok)">${b.mb?'-'+rp(b.mb):''}</b></label>`:''}<div class="price"><span>Service 5%</span><b>${rp(b.sv)}</b></div><div class="price"><span>Pajak PB1 10%</span><b>${rp(b.tax)}</b></div>
   ${b.dp?`<div class="price"><span>DP terverifikasi${tb.bk?' · '+tb.bk:''}</span><b style="color:var(--ok)">-${rp(b.dp)}</b></div>`:''}
