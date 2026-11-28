@@ -747,7 +747,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.delask){const[t,id]=d.delask.split('|');if(t!=='b')readDraft&&document.getElementById('rq-0')&&readDraft();delAsk(t,t==='b'?id:+id)}
  else if(d.delok){const[t,id]=d.delok.split('|');delDo(t,t==='b'?id:+id)}
  else if(d.bedk){if(stock[d.bedk])bahanDlg(d.bedk,'')}
- else if(d.msel){readDraft();menuSel=+d.msel;recDraft=null;rerender()}
+ else if(d.msel){readDraft();menuSel=+d.msel;recDraft=null;rerender();const rm=$('.rsp-main');if(rm){const t=rm.getBoundingClientRect().top;if(t<64||t>innerHeight*.6)rm.scrollIntoView({behavior:'smooth',block:'start'})}}
  else if(d.mres){menuSel=+d.mres;recDraft=null;location.hash='resep'}
  else if(d.act==='addbahan'){bahanDlg(null,'')}
  else if(d.act==='rtpl'){recipeTemplate()}
