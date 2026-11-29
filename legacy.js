@@ -70,14 +70,63 @@ const players=CLOUD?['Pemain 1','Pemain 2','Pemain 3','Pemain 4']:['Sinta','Budi
 const RULES={
  sederhana:{n:'Sederhana (aturan rumah)',u:'Jumlah fan',d:'1 fan = 1.000 poin. Zimo: ketiga lawan bayar 1× nilai. Dari buangan: pembuang bayar 3× nilai.',start:0,
   sample:[{w:0,how:'zimo',d:null,f:3},{w:2,how:'buang',d:1,f:5},{w:1,how:'buang',d:3,f:2}]},
- hk:{n:'Hong Kong (tabel fan)',u:'Jumlah fan',d:'Fan diubah lewat tabel: 3 fan = 8, 4 = 16, 5 = 24, 6 = 32, 7 = 48, 8 = 64, 9 = 96, 10 ke atas = 128 poin. Zimo: tiap lawan bayar 1× nilai. Dari buangan: pembuang bayar 2×, dua pemain lain 1×.',start:0,
+ hk:{n:'Hong Kong (tabel fan)',u:'Jumlah fan',d:'Fan diubah lewat tabel resmi: 0 fan = 1, 1 = 2, 2 = 4, 3 = 8, 4 sampai 6 = 16, 7 sampai 9 = 32, 10 fan ke atas (batas) = 64 poin. Zimo: tiap lawan bayar 2× poin. Dari buangan: pembuang bayar 2×, dua pemain lain 1×. Minimal 3 fan (pemula 1 fan). Dealer tetap kalau dealer menang atau seri; 4 ronde angin, minimal 16 tangan.',start:0,
   sample:[{w:0,how:'zimo',d:null,f:4},{w:2,how:'buang',d:1,f:6},{w:1,how:'buang',d:3,f:3}]},
- tw:{n:'Taiwan (dasar + tai)',u:'Jumlah tai',d:'Nilai = 30 poin dasar + 10 poin per tai. Zimo: ketiga lawan bayar nilai. Dari buangan: hanya pembuang yang bayar.',start:0,
-  sample:[{w:0,how:'zimo',d:null,f:4},{w:2,how:'buang',d:1,f:8},{w:1,how:'buang',d:3,f:3}]},
- riichi:{n:'Riichi Jepang',u:'Nilai tangan (poin)',d:'Semua mulai dari 25.000. Masukkan nilai tangan langsung (misalnya 3.900). Zimo dibagi rata ke tiga lawan, ron dibayar penuh oleh pembuang. Skor akhir = (poin − 30.000) ÷ 1.000 + uma (+15, +5, −5, −15), juara dapat oka +20.',start:25000,
+ tw:{n:'Taiwan (poin pola)',u:'Jumlah poin',min:5,d:'Mengikuti Taiwanese Mahjong (San Diego Mahjong Club): 16 ubin, 5 set + 1 pasang. Poin pola dijumlah, minimal 5 poin untuk menang. Zimo: ketiga lawan bayar nilai tangan. Dari buangan: hanya pembuang yang bayar. Dealer tetap kalau dealer menang.',start:0,
+  sample:[{w:0,how:'zimo',d:null,f:11},{w:2,how:'buang',d:1,f:20},{w:1,how:'buang',d:3,f:6}]},
+ riichi:{n:'Riichi Jepang',u:'Nilai tangan (poin)',d:'Semua mulai dari 25.000. Masukkan nilai ron dari tabel (non-dealer misalnya 3.900, dealer 1,5× misalnya 5.800). Ron dibayar penuh oleh pembuang. Zimo non-dealer: dealer bayar setengah, dua lainnya seperempat. Zimo dealer: dibagi rata ke tiga lawan. Dealer tetap kalau menang atau seri. Skor akhir = (poin − 30.000) ÷ 1.000 + uma (+15, +5, −5, −15), juara dapat oka +20.',start:25000,
   sample:[{w:0,how:'zimo',d:null,f:3900},{w:2,how:'buang',d:1,f:8000},{w:1,how:'buang',d:3,f:2000}]},
+ trad:{n:'Traditional Chinese (poin + double)',u:'',d:'Traditional Chinese-Style Mah Jong. Tiap pemain menghitung skor tangannya sendiri: poin pung/kong/pasangan/bunga (pemenang +20 Mah Jong), lalu digandakan sesuai daftar double. Semua pemain bayar pemenang sebesar skor pemenang, lalu yang kalah saling bayar selisih skornya. Dealer selalu bayar atau terima 2×. Dealer pindah tiap tangan: 4 ronde angin × 4 tangan = 16 tangan.',start:0,
+  sample:[{w:0,how:'zimo',d:null,f:84,ls:[84,16,8,0],dl:0},{w:2,how:'zimo',d:null,f:40,ls:[12,4,40,24],dl:1}]},
  menang:{n:'Hitung menang saja',u:'',d:'Tanpa fan. Menang dari buangan +2, zimo +3, pembuang −1. Paling mudah untuk pemula atau turnamen santai.',start:0,
-  sample:[{w:0,how:'zimo',d:null,f:0},{w:2,how:'buang',d:1,f:0},{w:1,how:'buang',d:3,f:0}]}};
+  sample:[{w:0,how:'zimo',d:null,f:0},{w:2,how:'buang',d:1,f:0},{w:1,how:'buang',d:3,f:0}]},
+ orama:{n:'ORAMA 108 (PB ORAMA)',u:'Total poin tangan',d:'Peraturan Poin 108 PB ORAMA (Versi Kejuaraan 2026). 1 babak = 8 permainan, dealer pindah ke kanan. Poin kombinasi dijumlah, minimal 5 untuk Hu (tingkat pemula tanpa minimum). Skor tanpa minus: zimo, pemenang dapat poin × 8. Hu dari buangan, pemenang dapat poin × 6, pembuang 0, dua pemain lain masing-masing poin × 1. Kuartet langsung dicatat walau tidak menang: tertutup +6, terbuka +3. Sanksi pelanggaran: tiap pemain lain +5.',start:0,
+  sample:[{w:0,how:'zimo',d:null,f:10},{k:2,v:6},{w:1,how:'buang',d:2,f:5},{w:3,how:'buang',d:0,f:6}]}};
+let oramaPemula=false,oSel={},oJk=0,tQ={},trPre=[0,0,0,0];
+function curDealer(){let d=0;rounds.forEach(r=>{if(r.k!=null||r.pen!=null)return;if(rule==='orama'||rule==='trad'||(r.w!=null&&r.w!==d))d=(d+1)%4});return d}
+const DEALER_RULES=['hk','tw','riichi','orama','trad'];
+const ORAMA_MIN=5,ORAMA_GAMES=8,isEv=r=>r.k!=null||r.pen!=null,games=()=>rounds.filter(r=>!isEv(r)).length;
+// Panduan Ringkas Peraturan Poin 108 PB ORAMA. f = poin tanpa joker (atau satu-satunya), fj = poin dengan joker, x = nomor yang tidak dijumlah bersamanya.
+const OR35=[
+ {no:1,g:'Struktur utama',n:'4 Deret Urut',en:'All Sequences',f:2,d:'4 kelompok deret urut. Tidak boleh ada angin meja/angin duduk pemain itu dan tidak boleh ada surat.',h:'1w2w3w 4t5t6t 7s8s9s 2w3w4w 5s5s'},
+ {no:2,g:'Struktur utama',n:'4 Trio',en:'All Triplets',f:3,d:'Empat kelompok trio. Kuartet juga dihitung sebagai trio.',h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w'},
+ {no:3,g:'Struktur utama',n:'Setengah Seragam',en:'Mixed Flush',f:3,d:'Satu motif saja (aksara, bambu, atau koin) ditambah angin dan/atau surat.',h:'1t2t3t 5t5t5t 7t8t9t FFF NN'},
+ {no:4,g:'Struktur utama',n:'Urutan Lengkap',en:'Pure Sequence',f:3,d:'Tiga deret urut 1 sampai 9 motif sama, satu kelompok lain bebas.',h:'1w2w3w 4w5w6w 7w8w9w 5s5s5s 2t2t'},
+ {no:5,g:'Struktur utama',n:'Campuran Terminal',en:'Mixed Terminals',f:3,d:'Hanya ubin 1 dan/atau 9, ditambah angin dan/atau surat.',h:'1w1w1w 9t9t9t 1s1s1s EEE PP'},
+ {no:6,g:'Struktur utama',n:'Tiga Surat Kecil',en:'Small 3 Dragons',f:3,d:'Dua trio/kuartet surat dan sepasang surat ketiga.',h:'CCC FFF PP 1w2w3w 5t6t7t'},
+ {no:7,g:'Struktur utama',n:'Tujuh Pasangan',en:'Seven Pairs',fj:10,f:20,x:[24],d:'7 pasangan. Poin tanpa joker tidak dijumlah dengan Tanpa Joker (no. 26). Tidak dijumlah dengan no. 24.',h:'1w1w 4w4w 3t3t 8t8t 2s2s EE CC'},
+ {no:8,g:'Struktur utama',n:'Seragam Lengkap',en:'All Flush',fj:15,f:25,d:'Hanya satu motif yang sama.',h:'1s2s3s 3s4s5s 6s6s6s 7s8s9s 9s9s'},
+ {no:9,g:'Struktur utama',n:'Tiga Surat Besar',en:'Big 3 Dragons',fj:20,f:30,x:[20,21],d:'3 trio/kuartet surat. Tidak dijumlah dengan no. 20/21.',h:'CCC FFF PPP 2s3s4s 7w7w'},
+ {no:10,g:'Struktur utama',n:'Semua Angin/Surat',en:'All Honors',fj:20,f:30,x:[2,20,21,22,23],d:'Hanya angin dan surat. Tidak dijumlah dengan no. 2, 20 sampai 23.',h:'EEE SSS CCC FFF NN'},
+ {no:11,g:'Struktur utama',n:'Semua Terminal',en:'All Terminals',fj:20,f:30,d:'Hanya ubin bernomor 1 dan/atau 9.',h:'1w1w1w 9w9w9w 1t1t1t 9s9s9s 1s1s'},
+ {no:12,g:'Struktur utama',n:'Empat Angin Kecil',en:'Small 4 Winds',fj:25,f:35,x:[22,23],d:'3 trio/kuartet angin dan sepasang angin keempat. Tidak dijumlah dengan no. 22/23.',h:'EEE SSS WWW NN 2w3w4w'},
+ {no:13,g:'Struktur utama',n:'Empat Angin Besar',en:'Big 4 Winds',fj:30,f:40,x:[2,22,23],d:'4 trio/kuartet angin. Tidak dijumlah dengan no. 2, 22, 23.',h:'EEE SSS WWW NNN 5t5t'},
+ {no:14,g:'Struktur utama',n:'13 Pusaka',en:'13 Orphans',fj:30,f:40,d:'Ubin 1 dan 9 tiap motif, ketiga surat, keempat angin, plus satu ubin kembar.',h:'1w9w1t9t1s9s ESWN CFP 1w'},
+ {no:15,g:'Struktur utama',n:'9 Pintu',en:'9 Gates',fj:30,f:40,x:[8],d:'1-1-1, 2 sampai 8, 9-9-9 satu motif, plus satu ubin motif sama. Tidak dijumlah dengan no. 8.',h:'1t1t1t 2t3t4t5t6t7t8t 9t9t9t 5t'},
+ {no:16,g:'Struktur utama',n:'Semua Kuartet',en:'All Quads',fj:40,f:50,x:[2],d:'4 kelompok kuartet. Tidak dijumlah dengan no. 2.'},
+ {no:17,g:'Cara kemenangan',n:'Menang Sendiri',en:'Zi-Mo',f:1,auto:'zimo',d:'Ubin kemenangan diambil sendiri dari dinding. Otomatis saat cara menang Zimo.'},
+ {no:18,g:'Cara kemenangan',n:'Tangan Tertutup',en:'Closed Hand',f:1,d:'Tidak pernah mengambil buangan pemain lain, kecuali ubin kemenangan terakhir.'},
+ {no:19,g:'Cara kemenangan',n:'Menang dari Dinding Seluruhnya',en:'Pure Win from Wall',f:3,x:[17,18],d:'Seluruh tangan didapat dari dinding. Tidak dijumlah dengan no. 17 dan 18.'},
+ {no:20,g:'Kelompok khusus',n:'Trio/Kuartet Surat Merah',en:'中',f:2,h:'CCC'},
+ {no:21,g:'Kelompok khusus',n:'Trio/Kuartet Surat Lainnya',en:'Putih atau hijau',f:1,max:2,d:'Per trio/kuartet surat putih atau hijau.',h:'FFF'},
+ {no:22,g:'Kelompok khusus',n:'Trio/Kuartet Angin Meja',en:'Round wind',f:1},
+ {no:23,g:'Kelompok khusus',n:'Trio/Kuartet Angin Duduk',en:'Seat wind',f:1,d:'Dapat dijumlah dengan no. 22.'},
+ {no:24,g:'Kelompok khusus',n:'Pasangan Angka 2 atau 8',en:'Pair of 2 or 8',f:1,h:'8s8s'},
+ {no:25,g:'Joker',n:'Setiap Joker',en:'Per joker',f:1,auto:'joker',d:'+1 untuk tiap joker. Otomatis dari jumlah joker.'},
+ {no:26,g:'Joker',n:'Tanpa Joker',en:'No joker',f:2,auto:'nojoker',d:'Tidak ada joker di tangan. Otomatis saat joker 0.'},
+ {no:27,g:'Joker',n:'Pasangan Joker',en:'2 jokers as a pair',f:10,x:[24,25],jk:2,d:'2 joker dipakai sebagai pasangan. Tidak dijumlah dengan no. 24 dan 25.'},
+ {no:28,g:'Joker',n:'Trio Joker',en:'3 jokers as a triplet',f:20,x:[25],jk:3,d:'3 joker dipakai sebagai trio. Tidak dijumlah dengan no. 25.'},
+ {no:29,g:'Joker',n:'4 Joker',en:'4 jokers',f:10,x:[25],jk:4,d:'Boleh langsung deklarasi menang tanpa struktur, hanya di giliran sendiri. Tidak dijumlah dengan no. 25.'},
+ {no:30,g:'Bunga',n:'Bunga Merah',en:'Red flower',f:1,max:4,d:'Per bunga merah.'},
+ {no:31,g:'Bunga',n:'Bunga Nomor Sesuai Tempat Duduk',en:'Seat flower',f:1,max:2,d:'Bunga dengan nomor sesuai angin kursi. Dapat dijumlah dengan no. 30.'},
+ {no:32,g:'Bunga',n:'4 Bunga Hitam',en:'4 black flowers',f:3,x:[31],d:'Tidak dijumlah dengan no. 31.'},
+ {no:33,g:'Bunga',n:'4 Bunga Merah',en:'4 red flowers',f:7,x:[30,31],d:'Tidak dijumlah dengan no. 30 dan 31.'},
+ {no:34,g:'Bunga',n:'8 Bunga Lengkap',en:'All 8 flowers',f:10,x:[30,31,32,33],d:'Boleh langsung deklarasi menang tanpa struktur, hanya di giliran sendiri. Tidak dijumlah dengan no. 30 sampai 33.'},
+ {no:35,g:'Bunga',n:'Tanpa Bunga, Surat, dan Angin',en:'No flowers, dragons, winds',f:2,d:'Tidak pernah dapat bunga dan tidak ada angin maupun surat di tangan.'}];
+const oCalc=()=>{const jk=oJk,sel={};Object.entries(oSel).forEach(([k,v])=>{if(v>0)sel[k]=v});if(cHow==='zimo')sel[17]=1;if(jk>0)sel[25]=jk;else sel[26]=1;
+ const bl=new Map();OR35.forEach(c=>{if(sel[c.no]&&!bl.has(c.no)){(c.x||[]).forEach(x=>{if(!bl.has(x))bl.set(x,c.no)});if(c.no===7&&jk===0&&!bl.has(26))bl.set(26,7)}});
+ const pv=c=>jk>0&&c.fj!=null?c.fj:c.f,lines=OR35.filter(c=>sel[c.no]&&!bl.has(c.no)).map(c=>[c,sel[c.no],pv(c)*sel[c.no]]);
+ return {jk,sel,bl,pv,lines,tot:lines.reduce((a,l)=>a+l[2],0)}};
 let rule='sederhana',rounds=CLOUD?[]:RULES[rule].sample.map(r=>({...r}));
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -147,35 +196,76 @@ const tile=(c,low)=>TN[c]?`<span class="tt ${c==='C'?'r':c==='F'?'g':''} ${low?'
 const hand=(str,lowAt=-1,lg)=>{let k=0;return `<div class="hand ${lg?'lg':''}">${str.split(' ').map(g=>`<span class="grp">${g.match(/\d[wts]|[ESWNCFP]/g).map(c=>tile(c,k++===lowAt)).join('')}</span>`).join('')}</div>`};
 const COMBOS={
  hk:[
- {n:'Tangan campuran (chicken hand)',f:0,d:'Gabungan chow dan pung tanpa pola khusus. Sah untuk menang di aturan rumah.',h:'1w2w3w 5t5t5t 7s8s9s 3w4w5w 8t8t'},
- {n:'Semua urutan (ping hu)',f:1,d:'Empat chow (urutan) ditambah satu pasang bukan honor.',h:'1w2w3w 4t5t6t 7s8s9s 2w3w4w 5s5s'},
- {n:'Pung naga',f:1,d:'Tiga tile naga sama (中, 發, atau 白). Tambah 1 fan untuk tiap pung naga.',h:'CCC'},
- {n:'Pung angin kursi / angin ronde',f:1,d:'Pung angin sesuai kursi pemain atau angin ronde.',h:'EEE'},
- {n:'Zimo (ambil sendiri)',f:1,d:'Tile penentu diambil sendiri dari tembok.',h:''},
- {n:'Tangan tertutup',f:1,d:'Tidak ada set yang diambil dari buangan lawan.',h:''},
- {n:'Semua pung (dui dui hu)',f:3,d:'Empat pung ditambah satu pasang.',h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w'},
- {n:'Setengah warna (hun yi se)',f:3,d:'Satu jenis suit saja, dicampur tile honor.',h:'1t2t3t 5t5t5t 7t8t9t CCC WW'},
- {n:'Tujuh pasang',f:4,d:'Tujuh pasang berbeda. Biasanya aturan rumah.',h:'1w1w 4w4w 3t3t 8t8t 2s2s EE CC'},
- {n:'Tiga naga kecil',f:5,d:'Dua pung naga dan sepasang naga ketiga.',h:'CCC FFF PP 1w2w3w 5t6t7t'},
- {n:'Satu warna penuh (qing yi se)',f:7,d:'Semua 14 tile dari satu suit, tanpa honor.',h:'1s2s3s 3s4s5s 6s6s6s 7s8s9s 9s9s'},
- {n:'Tiga naga besar',f:8,d:'Pung untuk ketiga naga.',h:'CCC FFF PPP 2s3s4s 7w7w'},
- {n:'Semua honor',f:10,d:'Hanya tile angin dan naga. Nilai batas.',h:'EEE SSS CCC FFF NN'},
- {n:'Tiga belas yatim',f:13,d:'Satu dari setiap tile 1, 9, angin, dan naga, plus satu pasangan. Nilai batas.',h:'1w9w1t9t1s9s ESWN CFP 1w'}],
+ {n:'Tangan campuran (chicken hand)',f:0,d:'Tidak ada pola. Banyak aturan melarangnya (minimal 3 fan).',h:'1w2w3w 5t5t5t 7s8s9s 3w4w5w 8t8t'},
+ {n:'Semua urutan (chow hand)',f:1,d:'Empat chow dan satu pasang.',h:'1w2w3w 4t5t6t 7s8s9s 2w3w4w 5s5s'},
+ {n:'Pung/kong naga',f:1,d:'1 fan untuk tiap pung atau kong naga.',h:'CCC'},
+ {n:'Pung/kong angin sendiri',f:1,d:'Pung atau kong angin kursi pemain.',h:'EEE'},
+ {n:'Pung/kong angin ronde',f:1,d:'Pung atau kong angin ronde. Bisa dijumlah dengan angin sendiri.',h:'EEE'},
+ {n:'Bunga sesuai angin sendiri',f:1,d:'Bunga bernomor sama dengan angin kursi.',h:''},
+ {n:'Musim sesuai angin sendiri',f:1,d:'Musim bernomor sama dengan angin kursi.',h:''},
+ {n:'Tanpa bunga dan musim',f:1,d:'Tidak punya satu pun bunga atau musim.',h:''},
+ {n:'Empat bunga lengkap',f:2,d:'Keempat bunga.',h:''},
+ {n:'Empat musim lengkap',f:2,d:'Keempat musim.',h:''},
+ {n:'Zimo (ambil sendiri)',f:1,d:'Ubin terakhir diambil sendiri dari tembok.',h:''},
+ {n:'Menang ubin terakhir tembok',f:1,d:'Menang dengan ubin terakhir di tembok.',h:''},
+ {n:'Menang buangan terakhir',f:1,d:'Menang dari buangan terakhir.',h:''},
+ {n:'Merampok kong',f:1,d:'Menang dari ubin yang dipakai lawan untuk menambah pung jadi kong.',h:''},
+ {n:'Menang ubin pengganti',f:1,d:'Menang dengan ubin pengganti setelah kong atau bunga.',h:''},
+ {n:'Semua pung (pung hand)',f:3,d:'Empat pung/kong ditambah satu pasang.',h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w'},
+ {n:'Satu suit dan honor (half flush)',f:3,d:'Satu jenis suit dicampur angin/naga.',h:'1t2t3t 5t5t5t 7t8t9t CCC WW'},
+ {n:'Tujuh pasang',f:4,d:'Tujuh pasang berbeda, plus fan komponen lain.',h:'1w1w 4w4w 3t3t 8t8t 2s2s EE CC'},
+ {n:'Tiga naga kecil',f:4,d:'Dua pung/kong naga dan sepasang naga ketiga.',h:'CCC FFF PP 1w2w3w 5t6t7t'},
+ {n:'Satu suit saja (full flush)',f:6,d:'Semua 14 ubin dari satu suit, tanpa honor.',h:'1s2s3s 3s4s5s 6s6s6s 7s8s9s 9s9s'},
+ {n:'Tiga naga besar (Three Great Scholars)',f:10,d:'Pung/kong ketiga naga. Nilai batas.',h:'CCC FFF PPP 2s3s4s 7w7w'},
+ {n:'Empat angin kecil',f:10,d:'Tiga pung/kong angin dan sepasang angin keempat. Nilai batas.',h:'EEE SSS WWW NN 2w3w4w'},
+ {n:'Empat angin besar',f:10,d:'Pung/kong keempat angin. Nilai batas.',h:'EEE SSS WWW NNN 5t5t'},
+ {n:'Semua honor',f:10,d:'Hanya angin dan naga. Nilai batas.',h:'EEE SSS CCC FFF NN'},
+ {n:'Semua terminal (1 dan 9)',f:10,d:'Empat pung/kong dan pasangan 1 atau 9. Nilai batas.',h:'1w1w1w 9w9w9w 1t1t1t 9s9s9s 1s1s'},
+ {n:'Sembilan pintu',f:10,d:'1-1-1, 2 sampai 8, 9-9-9 satu suit, plus satu ubin suit sama. Harus tertutup. Nilai batas.',h:'1t1t1t 2t3t4t5t6t7t8t 9t9t9t 5t'},
+ {n:'Tiga belas yatim',f:10,d:'1 dan 9 tiap suit, semua angin dan naga, plus satu kembar. Harus tertutup. Nilai batas.',h:'1w9w1t9t1s9s ESWN CFP 1w'},
+ {n:'Semua kong',f:10,d:'Empat kong dan satu pasang. Nilai batas.',h:''},
+ {n:'Harta tersembunyi',f:10,d:'Empat pung tertutup dan pasangan, menang zimo. Nilai batas.',h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w'},
+ {n:'Naga giok / rubi / mutiara',f:10,d:'Pung bambu + pung naga hijau, karakter + naga merah, atau bulatan + naga putih. Nilai batas.',h:'2s2s2s 4s5s6s 7s7s7s FFF 9s9s'},
+ {n:'Tangan surga / tangan bumi',f:10,d:'Dealer menang dari ubin awal, atau non-dealer menang dari buangan pertama dealer. Nilai batas.',h:''}],
  tw:[
- {n:'Ping hu (semua urutan)',f:2,d:'Lima urutan dan satu pasang, tanpa honor dan bunga, menang dari buangan.',h:'1w2w3w 4w5w6w 3t4t5t 6s7s8s 7t8t9t 2s2s'},
- {n:'Zimo (ambil sendiri)',f:1,d:'Tile penentu diambil sendiri.',h:''},
- {n:'Menqing (tangan tertutup)',f:1,d:'Tidak ada set dari buangan lawan.',h:''},
- {n:'Bunga / musim sesuai kursi',f:1,d:'1 tai untuk tiap bunga atau musim yang cocok dengan kursi.',h:''},
- {n:'Pung naga',f:1,d:'1 tai untuk tiap pung naga.',h:'CCC'},
- {n:'Pung angin kursi / ronde',f:1,d:'Pung angin sesuai kursi atau angin ronde.',h:'EEE'},
- {n:'Semua pung (peng peng hu)',f:4,d:'Lima pung dan satu pasang.',h:'2w2w2w 5t5t5t 8s8s8s EEE 7w7w7w 9t9t'},
- {n:'Setengah warna (hun yi se)',f:4,d:'Satu suit dicampur honor.',h:'1t2t3t 4t5t6t 7t7t7t 8t8t8t CCC NN'},
- {n:'Tiga naga kecil',f:4,d:'Dua pung naga dan sepasang naga ketiga.',h:'CCC FFF PP 1w2w3w 4s5s6s 7t8t9t'},
- {n:'Satu warna penuh (qing yi se)',f:8,d:'Semua 17 tile dari satu suit.',h:'1s2s3s 2s3s4s 5s5s5s 6s7s8s 9s9s9s 4s4s'},
- {n:'Tiga naga besar',f:8,d:'Pung untuk ketiga naga.',h:'CCC FFF PPP 1w2w3w 6t7t8t 5s5s'},
- {n:'Empat angin kecil',f:8,d:'Tiga pung angin dan sepasang angin keempat.',h:'EEE SSS WWW NN 2w3w4w 6t6t6t'},
- {n:'Empat angin besar',f:16,d:'Pung untuk keempat angin.',h:'EEE SSS WWW NNN 3s4s5s 9w9w'},
- {n:'Semua honor',f:16,d:'Hanya tile angin dan naga.',h:'EEE SSS WWW CCC FFF NN'}],
+ {n:'Tiap ubin bunga',f:1,d:'1 poin untuk tiap bunga yang dibuka.',h:''},
+ {n:'Tanpa bunga',f:1,d:'Tidak punya ubin bunga.',h:''},
+ {n:'Honor bernilai',f:1,d:'Pung/kong naga atau angin kursi sendiri, 1 poin per set.',h:'CCC'},
+ {n:'Tanpa honor',f:1,d:'Tidak ada naga dan angin.',h:''},
+ {n:'Zimo (ambil sendiri)',f:1,d:'Ubin kemenangan diambil dari tembok.',h:''},
+ {n:'Kong terbuka',f:1,d:'Per kong terbuka.',h:''},
+ {n:'Merampok kong',f:1,d:'Menang dari ubin yang dipakai lawan untuk menambah kong.',h:''},
+ {n:'Ubin terakhir tembok',f:1,d:'Menang saat mengambil ubin terakhir.',h:''},
+ {n:'Tangan tertutup',f:1,d:'Semua set tertutup, pasangan dari buangan.',h:''},
+ {n:'Kong tertutup',f:2,d:'Per kong tertutup.',h:''},
+ {n:'Tunggu tunggal (pasangan)',f:2,d:'Ubin terakhir melengkapi pasangan.',h:''},
+ {n:'Tunggu tengah',f:2,d:'Ubin terakhir di tengah chow, misalnya 5 di 4-5-6.',h:''},
+ {n:'Dua pung tertutup',f:2,d:'Dua pung/kong tertutup.',h:''},
+ {n:'Tanpa bunga dan tanpa honor',f:3,d:'Menggantikan Tanpa bunga dan Tanpa honor.',h:''},
+ {n:'Tangan tertutup penuh',f:3,d:'Semua set tertutup, pasangan dari zimo.',h:''},
+ {n:'Semua chow dengan bunga/honor',f:3,d:'Hanya chow.',h:'1w2w3w 4t5t6t 7s8s9s 2w3w4w 3t4t5t CC'},
+ {n:'Tiga pung tertutup',f:5,d:'',h:''},
+ {n:'Menang dalam 5 sampai 10 buangan',f:5,d:'',h:''},
+ {n:'Urutan lurus (1 sampai 9)',f:5,d:'Tiga chow 1 sampai 9 satu suit.',h:'1s2s3s 4s5s6s 7s8s9s'},
+ {n:'Tiga angin kecil',f:5,d:'Dua pung/kong angin dan sepasang angin.',h:'EEE SSS NN'},
+ {n:'Setengah warna (half flush)',f:10,d:'Satu suit dan honor.',h:'1t2t3t 4t5t6t 7t7t7t 8t8t8t NNN CC'},
+ {n:'Semua pung',f:10,d:'Hanya pung/kong.',h:'2w2w2w 5t5t5t 8s8s8s EEE 7w7w7w 9t9t'},
+ {n:'Semua chow tanpa honor dan bunga',f:10,d:'Hanya chow, pasangan bukan honor, tanpa bunga.',h:'1w2w3w 4w5w6w 3t4t5t 6s7s8s 7t8t9t 2s2s'},
+ {n:'Tangan terbuka penuh',f:10,d:'Semua set dan pasangan dari buangan lawan.',h:''},
+ {n:'Menang dalam 5 buangan',f:10,d:'',h:''},
+ {n:'Tiga naga kecil',f:10,d:'Dua pung/kong naga dan sepasang naga.',h:'CCC FFF PP'},
+ {n:'Riichi',f:10,d:'Deklarasi siap menang sebelum ambilan pertama, tangan tertutup.',h:''},
+ {n:'Tiga angin besar',f:10,d:'Pung/kong tiga angin.',h:'EEE SSS WWW'},
+ {n:'Empat pung tertutup',f:10,d:'',h:''},
+ {n:'Merampok bunga',f:20,d:'Punya 7 bunga lalu merebut bunga ke-8. Langsung menang, pola lain tidak dihitung.',h:''},
+ {n:'Semua bunga (8)',f:30,d:'Langsung menang, pola lain tidak dihitung.',h:''},
+ {n:'Empat angin kecil',f:30,d:'Tiga pung/kong angin dan sepasang angin keempat.',h:'EEE SSS WWW NN'},
+ {n:'Tiga naga besar',f:30,d:'Pung/kong ketiga naga.',h:'CCC FFF PPP'},
+ {n:'Tujuh pasang dan satu pung',f:30,d:'',h:''},
+ {n:'Empat angin besar',f:40,d:'Pung/kong keempat angin.',h:'EEE SSS WWW NNN'},
+ {n:'Satu suit penuh (full flush)',f:40,d:'Hanya satu suit.',h:'1s2s3s 2s3s4s 5s5s5s 6s7s8s 9s9s9s 4s4s'},
+ {n:'Berkah surga / berkah bumi',f:40,d:'Dealer menang dari 14 ubin awal, atau non-dealer menang dari buangan pertama dealer.',h:''},
+ {n:'Lima pung tertutup',f:40,d:'',h:''}],
  riichi:[
  {n:'Riichi',f:1,d:'Deklarasi siap menang dengan tangan tertutup.',h:''},
  {n:'Menzen tsumo',f:1,d:'Zimo dengan tangan tertutup.',h:''},
@@ -191,27 +281,71 @@ const COMBOS={
  {n:'Chinitsu (satu warna)',f:6,d:'Semua tile dari satu suit.',h:'1s2s3s 3s4s5s 6s6s6s 7s8s9s 9s9s'},
  {n:'Daisangen (tiga naga besar)',f:13,d:'Yakuman.',h:'CCC FFF PPP 2s3s4s 7w7w'},
  {n:'Kokushi musou (tiga belas yatim)',f:13,d:'Yakuman.',h:'1w9w1t9t1s9s ESWN CFP 1w'}],
- menang:[]};
+ menang:[],trad:[]};
+// Traditional Chinese-Style Mah Jong: poin dasar (p) dan double (2× tiap item).
+const TRP=[
+ {id:'mj',n:'Mah Jong (khusus pemenang)',p:20,max:1},
+ {id:'ps0',n:'Pung simples (2 sampai 8) terbuka',p:2,max:4},{id:'ps1',n:'Pung simples tertutup',p:4,max:4},
+ {id:'pt0',n:'Pung terminal/honor terbuka',p:4,max:4},{id:'pt1',n:'Pung terminal/honor tertutup',p:8,max:4},
+ {id:'ks0',n:'Kong simples terbuka',p:8,max:4},{id:'ks1',n:'Kong simples tertutup',p:16,max:4},
+ {id:'kt0',n:'Kong terminal/honor terbuka',p:16,max:4},{id:'kt1',n:'Kong terminal/honor tertutup',p:32,max:4},
+ {id:'pr',n:'Pasangan angin sendiri, naga, atau angin ronde',p:2,max:1},
+ {id:'fl',n:'Bunga',p:4,max:4},{id:'se',n:'Musim',p:4,max:4}];
+const TRD=[
+ {id:'d1',n:'Mah Jong semua chow',max:1},{id:'d2',n:'Mah Jong tanpa chow',max:1},{id:'d3',n:'Mah Jong tertutup',max:1},
+ {id:'d4',n:'Pung/kong angin sendiri',max:1},{id:'d5',n:'Pung/kong angin ronde',max:1},{id:'d6',n:'Pung/kong naga (per set)',max:3},
+ {id:'d7',n:'Semua pung/kong 1 dan 9',max:1},{id:'d8',n:'Semua pung/kong honor',max:1},{id:'d9',n:'Pung/kong 1, 9 dan honor saja',max:1},
+ {id:'d10',n:'Satu suit (dengan atau tanpa honor)',max:1},{id:'d11',n:'Bunga atau musim sendiri (per ubin)',max:2},{id:'d12',n:'Bouquet: 4 bunga atau 4 musim (per set)',max:2}];
+const tCalc=()=>{const base=TRP.reduce((a,c)=>a+(tQ[c.id]||0)*c.p,0),dbl=TRD.reduce((a,c)=>a+(tQ[c.id]||0),0);return {base,dbl,tot:base*2**dbl}};
 const fam=()=>rule==='sederhana'||rule==='hk'?'hk':rule;
-const UNIT={hk:'fan',tw:'tai',riichi:'han',menang:''};
+const UNIT={hk:'fan',tw:'poin',riichi:'han',menang:'',orama:'poin',trad:'poin'};
 const rP=h=>h>=13?32000:h>=11?24000:h>=8?16000:h>=6?12000:h>=5?8000:[0,1000,2000,3900,7700][h];
 const toF=t=>rule==='riichi'?rP(t):t;
-const ptsTxt=t=>rule==='sederhana'?(t*1000).toLocaleString('id-ID')+' poin':rule==='hk'?hkT(Math.min(t,10))+' poin':rule==='tw'?(30+10*t)+' poin':rule==='riichi'?rP(t).toLocaleString('id-ID')+' poin':'';
+const ptsTxt=t=>rule==='sederhana'?(t*1000).toLocaleString('id-ID')+' poin':rule==='hk'?hkT(Math.min(t,10))+' poin':rule==='tw'?(t<5?'kurang dari minimal 5':'sah untuk menang'):rule==='riichi'?rP(t).toLocaleString('id-ID')+' poin':rule==='orama'?`zimo ${8*t} · hu ${6*t} skor`:'';
 let calcSel=new Set(),cP=0,cHow='zimo',cD=1,scanP=0,scanN=0;
 const SCANS={hk:[{h:'1t2t3t 5t5t5t 7t8t9t CCC WW',low:7,found:[['Setengah warna',3],['Pung naga 中',1]]},{h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w',low:4,found:[['Semua pung',3],['Pung angin 東',1]]},{h:'1w2w3w 4t5t6t 7s8s9s 2w3w4w 5s5s',low:10,found:[['Semua urutan',1]]}],
- tw:[{h:'1t2t3t 4t5t6t 7t7t7t 8t8t8t CCC NN',low:9,found:[['Setengah warna',4],['Pung naga 中',1]]},{h:'1w2w3w 4w5w6w 3t4t5t 6s7s8s 7t8t9t 2s2s',low:3,found:[['Ping hu',2]]}],
+ tw:[{h:'1t2t3t 4t5t6t 7t7t7t 8t8t8t CCC NN',low:9,found:[['Setengah warna',10],['Honor bernilai 中',1]]},{h:'1w2w3w 4w5w6w 3t4t5t 6s7s8s 7t8t9t 2s2s',low:3,found:[['Semua chow tanpa honor dan bunga',10]]}],
+ trad:[{h:'2w2w2w 5t5t5t 8s8s8s EEE 9w9w',low:4,found:[['Mah Jong',20],['3 pung simples tertutup',12],['Pung angin tertutup',8]]}],
  riichi:[{h:'2w3w4w 5t6t7t 3s4s5s 6s6s6s 8t8t',low:5,found:[['Riichi',1],['Tanyao',1]]},{h:'1t2t3t 5t5t5t 7t8t9t CCC WW',low:7,found:[['Honitsu',3],['Yakuhai 中',1]]}],
- menang:[{h:'1w2w3w 5t5t5t 7s8s9s 3w4w5w 8t8t',low:2,found:[['Tangan sah untuk menang',0]]}]};
+ menang:[{h:'1w2w3w 5t5t5t 7s8s9s 3w4w5w 8t8t',low:2,found:[['Tangan sah untuk menang',0]]}],
+ orama:[{h:'1t2t3t 5t5t5t 7t8t9t FFF NN',low:7,found:[['Setengah Seragam (no. 3)',3],['Trio Surat Hijau (no. 21)',1],['Tanpa Joker (no. 26)',2]]},{h:'2w2w2w 5t5t5t 8s8s8s CCC 9w9w',low:4,found:[['4 Trio (no. 2)',3],['Trio Surat Merah (no. 20)',2],['Tanpa Joker (no. 26)',2]]}]};
 const curScan=()=>{const L=SCANS[fam()];return L[(scanN-1+L.length)%L.length]};
 const ruleSel=()=>`<label class="f" style="max-width:420px;margin:0"><span>Aturan skor</span><select id="ruleSel">${Object.entries(RULES).map(([k,x])=>`<option value="${k}" ${k===rule?'selected':''}>${x.n}</option>`).join('')}</select></label>`;
-function winPanel(total,src){const r={w:cP,how:cHow,d:cHow==='buang'?cD:null,f:toF(total)},dl=deltas(r);
+function winPanel(total,src){if(rule==='trad')return `<h2 style="margin-top:18px">Isi ke Papan skor</h2><p style="margin-top:0;color:var(--mut)">Skor tangan ini <b>${total}</b>. Pilih pemiliknya; angkanya terisi di kolom skor pemain itu di Papan skor.</p><div class="tabs">${players.map((p,i)=>`<button class="cat ${trPre[i]===total&&total?'on':''}" data-trf="${i}|${total}">${p}${trPre[i]?` · ${trPre[i]}`:''}</button>`).join('')}</div><p class="note">Hitung tangan tiap pemain bergantian, lalu simpan di Papan skor.</p>`;
+ const r={w:cP,how:cHow,d:cHow==='buang'?cD:null,f:toF(total),dl:curDealer()},dl=deltas(r);
  return `<h2 style="margin-top:18px">Hitung untuk pemain</h2><div class="tabs" style="margin-bottom:10px">${players.map((p,i)=>`<button class="cat ${i===cP?'on':''}" data-cp="${i}">${p}</button>`).join('')}</div>
  <div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:1"><span>Cara menang</span><select id="cHow"><option value="zimo" ${cHow==='zimo'?'selected':''}>Zimo</option><option value="buang" ${cHow==='buang'?'selected':''}>Dari buangan</option></select></label>
  ${cHow==='buang'?`<label class="f" style="flex:1"><span>Pembuang</span><select id="cD">${players.map((p,i)=>i===cP?'':`<option value="${i}" ${i===cD?'selected':''}>${p}</option>`).join('')}</select></label>`:''}</div>
  <table class="t2"><thead><tr><th>Pemain</th><th class="n">Perubahan poin</th></tr></thead><tbody>${players.map((p,i)=>`<tr><td>${p}${i===cP?' <span class="pill p-ok">menang</span>':''}${cHow==='buang'&&i===cD?' <span class="pill p-bad">membuang</span>':''}</td><td class="n"><b>${nf(dl[i])}</b></td></tr>`).join('')}</tbody></table>
  <button class="btn red" style="width:100%;margin-top:12px" data-save="${src}|${total}">Simpan sebagai ronde ${rounds.length+1}</button>
  <p class="note">Setelah disimpan, pilih pemain lain untuk menghitung tangan berikutnya. Semua ronde masuk ke Papan skor.</p>`}
-const skKomb=()=>{const L=COMBOS[fam()],u=UNIT[fam()];
+const skKombOrama=()=>{const C=oCalc(),G=[...new Set(OR35.map(c=>c.g))],val=c=>c.fj!=null?`${c.fj} / ${c.f}`:`${c.f}`;
+ const row=c=>{const b=C.bl.get(c.no),auto=c.auto,n=C.sel[c.no]||0,on=n>0&&!b;
+  const ctl=auto?`<input type="checkbox" disabled ${on?'checked':''}>`:c.max?`<span class="qty"><button type="button" data-oq="${c.no}|-1" aria-label="Kurangi">−</button><b>${oSel[c.no]||0}</b><button type="button" data-oq="${c.no}|1" aria-label="Tambah">+</button></span>`:`<input type="checkbox" class="ocb" value="${c.no}" ${oSel[c.no]?'checked':''}>`;
+  return `<label class="cbl" style="${b?'opacity:.5':''}">${c.max?'':ctl} <span style="flex:1">${c.no}. ${c.n}${auto?' <small style="color:var(--mut)">(otomatis)</small>':''}${b?`<br><small style="color:var(--mut)">tidak dijumlah dengan no. ${b}</small>`:''}</span>${c.max?ctl:''}<b style="min-width:34px;text-align:right">${on?'+'+(c.no===25?C.pv(c)*n:C.pv(c)*n):C.pv(c)}</b></label>`};
+ return `<div class="card" style="margin-bottom:16px">${ruleSel()}<p style="margin:10px 0 0;color:var(--mut)">${RULES[rule].d}</p></div>
+ <div class="grid g2"><div class="card"><h2>35 kombinasi Poin 108 <span class="code">S-03</span></h2><p style="margin-top:0;color:var(--mut)">Sumber: Panduan Ringkas Peraturan Poin 108 PB ORAMA, Versi Kejuaraan 2026. Dua angka (A / B) berarti A kalau ada joker di tangan, B kalau tanpa joker.</p>
+ ${G.map(g=>`<h3 style="margin:18px 0 6px">${g}</h3>${OR35.filter(c=>c.g===g).map(c=>`<div class="combo"><div class="ch"><b>${c.no}. ${c.n} <small style="color:var(--mut);font-weight:500">${c.en}</small></b><div class="fan"><b>+${val(c)}</b>${c.fj!=null?'<small>dengan / tanpa joker</small>':''}</div></div>${c.d?`<small style="color:var(--mut)">${c.d}</small>`:''}${c.h?hand(c.h,-1,true):''}</div>`).join('')}`).join('')}
+ <h3 style="margin:18px 0 6px">Poin langsung (walau tidak menang)</h3><div class="combo"><div class="ch"><b>Kuartet tertutup</b><div class="fan"><b>+6</b></div></div><small style="color:var(--mut)">Semua ubin kuartet didapat sendiri dari dinding.</small></div><div class="combo"><div class="ch"><b>Kuartet terbuka</b><div class="fan"><b>+3</b></div></div><small style="color:var(--mut)">Salah satu ubin didapat dari buangan pemain lain. Catat di Papan skor.</small></div></div>
+ <div class="card" style="align-self:start"><h2>Kalkulator poin</h2><p style="margin-top:0;color:var(--mut)">Isi jumlah joker, lalu centang kombinasi di tangan pemenang. Aturan tidak dijumlah diterapkan otomatis.</p>
+ <div class="price"><span><b>Joker di tangan</b> <small style="color:var(--mut)">(maks. 4)</small></span><span class="qty"><button type="button" data-ojk="-1" aria-label="Kurangi joker">−</button><b>${C.jk}</b><button type="button" data-ojk="1" aria-label="Tambah joker">+</button></span></div>
+ ${G.map(g=>`<h3 style="margin:14px 0 4px;font-size:15px">${g}</h3>${OR35.filter(c=>c.g===g).map(row).join('')}`).join('')}
+ <div class="price" style="margin-top:12px"><span>Total poin</span><b class="total">${C.tot} poin · ${C.tot<ORAMA_MIN&&!oramaPemula?'kurang dari minimal 5':'sah untuk Hu'}</b></div>
+ <p class="note" style="margin-top:4px">${C.lines.map(([c,n,v])=>`${c.n}${n>1?' ×'+n:''} ${v}`).join(' + ')||'Belum ada kombinasi'}</p>
+ ${winPanel(C.tot,'k')}</div></div>`};
+const skKombTrad=()=>{const C=tCalc(),q=(c,dis)=>`<span class="qty"><button type="button" data-tq="${c.id}|-1" aria-label="Kurangi">−</button><b>${tQ[c.id]||0}</b><button type="button" data-tq="${c.id}|1" aria-label="Tambah">+</button></span>`;
+ return `<div class="card" style="margin-bottom:16px">${ruleSel()}<p style="margin:10px 0 0;color:var(--mut)">${RULES[rule].d}</p></div>
+ <div class="grid g2"><div class="card"><h2>Tabel skor Traditional Chinese <span class="code">S-03</span></h2><p style="margin-top:0;color:var(--mut)">Chow tidak pernah dapat poin. Set tertutup bernilai 2× set terbuka. Pasangan hanya dapat poin kalau angin sendiri, naga, atau angin ronde.</p>
+ <table class="t2"><thead><tr><th>Poin</th><th class="n">Terbuka</th><th class="n">Tertutup</th></tr></thead><tbody><tr><td>Mah Jong</td><td class="n" colspan="2">20</td></tr><tr><td>Pung simples</td><td class="n">2</td><td class="n">4</td></tr><tr><td>Pung terminal / honor</td><td class="n">4</td><td class="n">8</td></tr><tr><td>Kong simples</td><td class="n">8</td><td class="n">16</td></tr><tr><td>Kong terminal / honor</td><td class="n">16</td><td class="n">32</td></tr><tr><td>Pasangan bernilai</td><td class="n" colspan="2">2</td></tr><tr><td>Tiap bunga / musim</td><td class="n" colspan="2">4</td></tr></tbody></table>
+ <h3 style="margin:18px 0 6px">Double (skor × 2 per item)</h3>${TRD.map(c=>`<div class="price"><span>${c.n}</span><b>×2</b></div>`).join('')}
+ ${hand('2w2w2w 5t5t5t 8s8s8s EEE 9w9w',-1,true)}<p class="note">Contoh: Mah Jong 20 + tiga pung simples tertutup 12 + pung angin sendiri tertutup 8 = 40, lalu double tanpa chow, tertutup, dan angin sendiri = 40 × 8 = 320.</p></div>
+ <div class="card" style="align-self:start"><h2>Kalkulator skor tangan</h2><p style="margin-top:0;color:var(--mut)">Hitung untuk tiap pemain, termasuk yang kalah (tanpa poin Mah Jong).</p>
+ <h3 style="margin:10px 0 4px;font-size:15px">Poin</h3>${TRP.map(c=>`<div class="price"><span>${c.n} <small style="color:var(--mut)">(${c.p})</small></span>${q(c)}</div>`).join('')}
+ <h3 style="margin:14px 0 4px;font-size:15px">Double</h3>${TRD.map(c=>`<div class="price"><span>${c.n}</span>${q(c)}</div>`).join('')}
+ <div class="price" style="margin-top:12px"><span>Skor tangan</span><b class="total">${C.base} × ${2**C.dbl} = ${C.tot}</b></div>
+ <button type="button" class="btn ghost" style="width:100%;margin-top:8px" data-act="treset">Kosongkan kalkulator</button>
+ ${winPanel(C.tot,'k')}</div></div>`};
+const skKomb=()=>{if(rule==='orama')return skKombOrama();if(rule==='trad')return skKombTrad();const L=COMBOS[fam()],u=UNIT[fam()];
  if(!L.length)return `<div class="card"><div class="row" style="justify-content:space-between;align-items:end">${ruleSel()}</div><p>${RULES[rule].d}</p><table class="t2"><thead><tr><th>Kejadian</th><th class="n">Poin</th></tr></thead><tbody><tr><td>Menang zimo</td><td class="n">+3</td></tr><tr><td>Menang dari buangan</td><td class="n">+2</td></tr><tr><td>Pembuang</td><td class="n">-1</td></tr></tbody></table>${winPanel(0,'k')}</div>`;
  const tot=[...calcSel].reduce((a,i)=>a+(L[i]?L[i].f:0),0);
  return `<div class="card" style="margin-bottom:16px">${ruleSel()}<p style="margin:10px 0 0;color:var(--mut)">${RULES[rule].d}${rule==='riichi'?' Poin di bawah adalah perkiraan ron pemain non-dealer dengan 30 fu.':''}</p></div>
@@ -221,7 +355,7 @@ const skKomb=()=>{const L=COMBOS[fam()],u=UNIT[fam()];
  ${L.map((c,i)=>`<label class="cbl"><input type="checkbox" class="cb" value="${i}" ${calcSel.has(i)?'checked':''}> <span style="flex:1">${c.n}</span><b>${c.f}</b></label>`).join('')}
  <div class="price" style="margin-top:8px"><span>Total ${u}</span><b class="total">${tot} ${u} · ${ptsTxt(tot)}</b></div>
  ${winPanel(tot,'k')}</div></div>`};
-const skFoto=()=>{const S=scan==='done'?curScan():null,u=UNIT[fam()],tot=S?S.found.reduce((a,x)=>a+x[1],0)+(cHow==='zimo'&&fam()!=='menang'?1:0):0;
+const skFoto=()=>{const S=scan==='done'?curScan():null,u=UNIT[fam()],tot=S?S.found.reduce((a,x)=>a+x[1],0)+(cHow==='zimo'&&fam()!=='menang'&&fam()!=='trad'?1:0):0;
  return `<div class="card" style="margin-bottom:16px">${ruleSel()}</div><div class="grid g2"><div class="card"><h2>Foto tile di meja <span class="code">S-06</span></h2>
  <div class="tabs" style="margin-bottom:10px">${players.map((p,i)=>`<button class="cat ${i===scanP?'on':''}" data-scp="${i}">Tangan ${p}</button>`).join('')}</div>
  <p style="margin-top:0">Foto tile pemenang dari atas. Susun berjajar, pastikan semua tile terlihat dan tidak silau. Setiap pemain bisa difoto bergantian.</p>
@@ -229,7 +363,7 @@ const skFoto=()=>{const S=scan==='done'?curScan():null,u=UNIT[fam()],tot=S?S.fou
  <button class="btn ghost" style="width:100%" data-act="sample">Coba dengan contoh tangan</button></div>
  <div class="card"><h2>Hasil hitung · ${players[scanP]}</h2>${!scan?'<p style="color:var(--mut)">Belum ada foto. Hasil pengenalan tile dan skornya akan muncul di sini.</p>':scan==='proc'?'<p><b>Mengenali tile...</b></p><div class="prog"><i style="width:60%"></i></div>':`
  <p style="margin:0">${S.h.replace(/ /g,'').match(/\d[wts]|[ESWNCFP]/g).length} tile terdeteksi. Tile bergaris kuning kurang yakin (71%), ketuk untuk koreksi.</p>${hand(S.h,S.low,true)}
- ${S.found.map(([n,f])=>`<div class="price"><span>${n}</span><b>${u?f+' '+u:''}</b></div>`).join('')}${cHow==='zimo'&&u?`<div class="price"><span>Zimo</span><b>1 ${u}</b></div>`:''}
+ ${S.found.map(([n,f])=>`<div class="price"><span>${n}</span><b>${u?f+' '+u:''}</b></div>`).join('')}${cHow==='zimo'&&u&&rule!=='trad'?`<div class="price"><span>Zimo</span><b>1 ${u}</b></div>`:''}
  ${u?`<div class="price"><span>Total</span><b class="total">${tot} ${u} · ${ptsTxt(tot)}</b></div>`:''}
  <button class="btn ghost" data-act="fix" style="margin-top:8px">Koreksi tile</button>${winPanel(tot,'f')}`}
  <p class="note">Simulasi tampilan. Di aplikasi asli, foto dikenali oleh model pengenal gambar, lalu petugas atau pemain mengonfirmasi sebelum skor disimpan.</p></div></div>`};
@@ -481,12 +615,16 @@ V.pesan=()=>{const cats=['Semua',...new Set(menu.map(m=>m.c))],list=menu.filter(
  <p class="note">Saat dikirim, stok bahan berkurang sesuai resep dan pesanan langsung masuk ke tagihan meja.</p></div>
  ${role()!=='tamu'&&tables.find(t=>t.n===posMeja&&t.fb)?`<div class="card"><h2>Tagihan ${posMeja} saat ini</h2>${billBox(tables.find(t=>t.n===posMeja))}<button class="btn ghost" style="width:100%;margin-top:10px" data-gokasir="${tables.findIndex(t=>t.n===posMeja)}">Buka di kasir</button></div>`:''}</div></div>`};
 
-const hkT=f=>[1,2,4,8,16,24,32,48,64,96,128][Math.min(Math.max(f,0),10)];
-const value=r=>rule==='sederhana'?r.f*1000:rule==='hk'?hkT(r.f):rule==='tw'?30+10*r.f:r.f;
-function deltas(r){const s=[0,0,0,0];if(r.w==null)return s;const o=[0,1,2,3].filter(i=>i!==r.w);
+const hkT=f=>[1,2,4,8,16,16,16,32,32,32,64][Math.min(Math.max(f,0),10)];
+const value=r=>rule==='sederhana'?r.f*1000:rule==='hk'?hkT(r.f):r.f;
+function deltas(r){const s=[0,0,0,0];if(r.k!=null){s[r.k]+=r.v;return s}if(r.pen!=null){[0,1,2,3].forEach(i=>{if(i!==r.pen)s[i]+=5});return s}if(r.w==null)return s;const o=[0,1,2,3].filter(i=>i!==r.w);
+ if(rule==='orama'){if(r.how==='zimo')s[r.w]+=8*r.f;else{s[r.w]+=6*r.f;o.forEach(i=>{if(i!==r.d)s[i]+=r.f})}return s}
+ if(rule==='trad'){const ls=r.ls||[0,1,2,3].map(i=>i===r.w?r.f:0),m=(a,b)=>a===r.dl||b===r.dl?2:1;
+  o.forEach(i=>{const p=ls[r.w]*m(i,r.w);s[i]-=p;s[r.w]+=p});
+  for(let a=0;a<o.length;a++)for(let b=a+1;b<o.length;b++){const i=o[a],j=o[b],df=(ls[i]-ls[j])*m(i,j);s[i]+=df;s[j]-=df}return s}
  if(rule==='menang'){if(r.how==='zimo')s[r.w]+=3;else{s[r.w]+=2;s[r.d]-=1}return s}
  const v=value(r);
- if(r.how==='zimo'){const each=rule==='riichi'?Math.ceil(v/300)*100:v;o.forEach(i=>{s[i]-=each;s[r.w]+=each})}
+ if(r.how==='zimo'){const up=x=>Math.ceil(x/100)*100;o.forEach(i=>{const each=rule==='riichi'?(r.dl==null||r.dl===r.w?up(v/3):i===r.dl?up(v/2):up(v/4)):rule==='hk'?2*v:v;s[i]-=each;s[r.w]+=each})}
  else if(rule==='hk')o.forEach(i=>{const p=i===r.d?2*v:v;s[i]-=p;s[r.w]+=p});
  else{const p=rule==='sederhana'?3*v:v;s[r.d]-=p;s[r.w]+=p}return s}
 function score(){const st=RULES[rule].start,s=[st,st,st,st];rounds.forEach(r=>deltas(r).forEach((d,i)=>s[i]+=d));return s}
@@ -494,18 +632,22 @@ function score(){const st=RULES[rule].start,s=[st,st,st,st];rounds.forEach(r=>de
 const nf=v=>(v>0?'+':'')+v.toLocaleString('id-ID');
 const skorPapan=()=>{const R=RULES[rule],s=score(),ord=s.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),wins=players.map((_,i)=>rounds.filter(r=>r.w===i).length),feed=players.map((_,i)=>rounds.filter(r=>r.d===i).length);
  const wind=['Timur','Selatan','Barat','Utara'],uma=[15,5,-5,-15],fin=k=>Math.round(((ord[k][0]-30000)/1000+uma[k]+(k===0?20:0))*10)/10;
+ const OR=rule==='orama',TR=rule==='trad',g=games(),dealer=curDealer(),showD=DEALER_RULES.includes(rule),kongs=players.map((_,i)=>rounds.filter(r=>r.k===i).length);
  return `<div class="card" style="margin-bottom:16px"><label class="f" style="max-width:420px"><span>Aturan skor sesi ini</span><select id="ruleSel">${Object.entries(RULES).map(([k,x])=>`<option value="${k}" ${k===rule?'selected':''}>${x.n}</option>`).join('')}</select></label>
  <p style="margin:0">${R.d}</p></div>
- <div class="players">${players.map((p,i)=>`<div class="pl ${ord[0][1]===i?'lead':''}"><div class="w">${wind[i]}</div><b>${p}</b><div class="s">${rule==='riichi'?s[i].toLocaleString('id-ID'):nf(s[i])}</div></div>`).join('')}</div>
- <div class="grid g2"><div class="card"><h2>Input ronde ${rounds.length+1}</h2><form id="rF">
+ <div class="players">${players.map((p,i)=>`<div class="pl ${ord[0][1]===i?'lead':''}"><div class="w">${wind[i]}${showD&&dealer===i&&!(OR&&g>=ORAMA_GAMES)?' · dealer':''}</div><b>${p}</b><div class="s">${rule==='riichi'?s[i].toLocaleString('id-ID'):nf(s[i])}</div></div>`).join('')}</div>
+ ${OR?`<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">${g<ORAMA_GAMES?`Permainan ${g+1} dari ${ORAMA_GAMES}`:'Babak selesai'}</h2><small style="color:var(--mut)">${g<ORAMA_GAMES?`Dealer: ${players[dealer]}. Dealer pindah ke kanan tiap permainan, termasuk saat seri.`:`8 permainan sudah dimainkan. Tutup sesi atau mulai babak berikutnya.`}</small></div><label class="cbl" style="margin:0"><input type="checkbox" id="oPemula" ${oramaPemula?'checked':''}> <span>Tingkat pemula (tanpa minimal 5)</span></label></div><div class="prog" style="margin-top:10px"><i style="width:${Math.min(g,ORAMA_GAMES)/ORAMA_GAMES*100}%"></i></div>
+ <h2 style="margin-top:16px">Poin langsung & sanksi</h2><p style="margin:0 0 8px;color:var(--mut)">Kuartet langsung dicatat walau pemain itu tidak menang. Sanksi pelanggaran: tiap pemain lain mendapat +5.</p><div class="row"><select id="kP" aria-label="Pilih pemain">${players.map((p,i)=>`<option value="${i}">${p}</option>`).join('')}</select><button type="button" class="btn ghost" data-kong="6">Kuartet tertutup +6</button><button type="button" class="btn ghost" data-kong="3">Kuartet terbuka +3</button><button type="button" class="btn ghost" data-pen="1">Sanksi (lawan +5)</button></div></div>`:''}
+ ${TR?`<div class="card" style="margin-bottom:16px"><h2 style="margin:0">${g<16?`Tangan ${g+1} dari 16 · Ronde angin ${wind[Math.floor(g/4)]}`:'Permainan selesai (16 tangan)'}</h2><small style="color:var(--mut)">Dealer: ${players[dealer]}. Dealer bayar dan terima 2×, lalu pindah ke kanan tiap tangan.</small><div class="prog" style="margin-top:10px"><i style="width:${Math.min(g,16)/16*100}%"></i></div></div>`:''}
+ <div class="grid g2"><div class="card"><h2>${OR?`Input permainan ${g+1}`:TR?`Input tangan ${g+1}`:`Input ronde ${rounds.length+1}`}</h2><form id="rF">
  <label class="f"><span>Pemenang</span><select id="rw">${players.map((p,i)=>`<option value="${i}">${p}</option>`).join('')}<option value="x">Seri (tidak ada pemenang)</option></select></label>
- <label class="f"><span>Cara menang</span><select id="rh"><option value="zimo">Zimo (ambil sendiri)</option><option value="buang">Dari buangan</option></select></label>
- <label class="f"><span>Pembuang</span><select id="rd">${players.map((p,i)=>`<option value="${i}" ${i===1?'selected':''}>${p}</option>`).join('')}</select></label>
- ${R.u?`<label class="f"><span>${R.u}</span><input id="rf" type="number" min="0" ${rule==='riichi'?'step="100" value="2000"':'max="13" value="'+(prefFan??3)+'"'} inputmode="numeric"></label>`:''}
- ${rule==='sederhana'||rule==='hk'?'<button type="button" class="btn ghost" style="width:100%;margin-bottom:12px" data-sk="kombinasi">Bantu hitung fan dari pola tangan (S-03)</button>':''}
+ ${TR?`<p style="margin:0 0 6px;color:var(--mut)">Skor tangan tiap pemain (pemenang sudah termasuk +20 Mah Jong). Pakai kalkulator untuk menghitungnya.</p><div class="grid g2" style="gap:10px">${players.map((p,i)=>`<label class="f" style="margin:0"><span>${p}</span><input id="tr${i}" type="number" min="0" value="${trPre[i]||0}" inputmode="numeric"></label>`).join('')}</div>`:`<label class="f"><span>Cara menang</span><select id="rh"><option value="zimo">Zimo (ambil sendiri)</option><option value="buang">Dari buangan</option></select></label>
+ <label class="f"><span>Pembuang</span><select id="rd">${players.map((p,i)=>`<option value="${i}" ${i===1?'selected':''}>${p}</option>`).join('')}</select></label>`}
+ ${R.u?`<label class="f"><span>${R.u}</span><input id="rf" type="number" min="0" ${rule==='riichi'?'step="100" value="2000"':rule==='orama'||rule==='tw'?'value="'+(prefFan??5)+'"':'max="13" value="'+(prefFan??3)+'"'} inputmode="numeric"></label>`:''}
+ ${OR?`<p class="note" style="margin-top:-4px">Zimo: pemenang dapat poin × 8. Hu dari buangan: pemenang poin × 6, pembuang 0, dua pemain lain poin × 1.</p>`:''}${rule==='riichi'?'<p class="note" style="margin-top:-4px">Dealer: masukkan nilai ron dealer (1,5× non-dealer).</p>':''}${rule==='sederhana'||rule==='hk'||rule==='tw'||OR||TR?`<button type="button" class="btn ghost" style="width:100%;margin-bottom:12px" data-sk="kombinasi">Bantu hitung ${OR?'poin dari 35 kombinasi':TR?'skor tangan':rule==='tw'?'poin dari pola tangan':'fan dari pola tangan'} (S-03)</button>`:''}
  <div class="row"><button class="btn red">Simpan ronde</button><button type="button" class="btn ghost" data-act="undo">Batalkan ronde terakhir</button></div></form>
- <h2 style="margin-top:18px">Riwayat ronde</h2><div class="scroll"><table class="t2"><thead><tr><th>#</th><th>Pemenang</th><th>Cara</th>${R.u?`<th class="n">${R.u.replace('Jumlah ','')}</th>`:''}</tr></thead><tbody>${rounds.map((r,i)=>`<tr><td>${i+1}</td><td>${r.w==null?'Seri':players[r.w]}</td><td>${r.w==null?'-':r.how==='zimo'?'Zimo':'Buangan '+players[r.d]}</td>${R.u?`<td class="n">${r.f.toLocaleString('id-ID')}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
- <div class="card"><h2>Peringkat sementara</h2>${ord.map(([v,i],k)=>`<div class="rank"><div class="no ${k===0?'g':''}">${k+1}</div><div style="flex:1"><b>${players[i]}</b><br><small style="color:var(--mut)">${wins[i]} menang · ${feed[i]}× membuang</small></div><b style="font-variant-numeric:tabular-nums;text-align:right">${v.toLocaleString('id-ID')}${rule==='riichi'?`<br><small style="color:var(--mut)">skor akhir ${nf(fin(k))}</small>`:''}</b></div>`).join('')}
+ <h2 style="margin-top:18px">Riwayat ronde</h2><div class="scroll"><table class="t2"><thead><tr><th>#</th><th>Pemenang</th><th>Cara</th>${R.u?`<th class="n">${R.u.replace('Jumlah ','')}</th>`:''}</tr></thead><tbody>${rounds.map((r,i)=>r.k!=null?`<tr><td>${i+1}</td><td>${players[r.k]}</td><td>Kuartet ${r.v===6?'tertutup':'terbuka'}</td>${R.u?`<td class="n">+${r.v}</td>`:''}</tr>`:r.pen!=null?`<tr><td>${i+1}</td><td>${players[r.pen]}</td><td>Sanksi, lawan +5</td>${R.u?'<td class="n">-</td>':''}</tr>`:`<tr><td>${i+1}</td><td>${r.w==null?'Seri':players[r.w]}</td><td>${r.w==null?'-':TR?`Mah Jong · skor ${r.f}`:r.how==='zimo'?'Zimo':'Buangan '+players[r.d]}</td>${R.u?`<td class="n">${r.f.toLocaleString('id-ID')}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h2>Peringkat sementara</h2>${ord.map(([v,i],k)=>`<div class="rank"><div class="no ${k===0?'g':''}">${k+1}</div><div style="flex:1"><b>${players[i]}</b><br><small style="color:var(--mut)">${wins[i]} menang · ${feed[i]}× membuang${OR&&kongs[i]?` · ${kongs[i]} kuartet`:''}</small></div><b style="font-variant-numeric:tabular-nums;text-align:right">${v.toLocaleString('id-ID')}${rule==='riichi'?`<br><small style="color:var(--mut)">skor akhir ${nf(fin(k))}</small>`:OR?'<br><small style="color:var(--mut)">skor pertandingan</small>':''}</b></div>`).join('')}
  <button class="btn" style="width:100%;margin-top:14px" data-act="finish">Tutup sesi & simpan ke papan peringkat</button>
  <p class="note">Papan peringkat cafe (S-05) mengumpulkan poin member per minggu dan bulan, dipisah per aturan karena skalanya berbeda.</p></div></div>`};
 const kk=p=>(p/1000).toLocaleString('id-ID',{maximumFractionDigits:1});
@@ -910,7 +1052,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.act==='pw'){const inp=b.previousElementSibling,sh=inp.type==='password';inp.type=sh?'text':'password';b.textContent=sh?'Sembunyikan':'Lihat';b.setAttribute('aria-label',sh?'Sembunyikan password':'Tampilkan password')}
  else if(d.cp){cP=+d.cp;if(cD===cP)cD=(cP+1)%4;rerender()}
  else if(d.scp){scanP=+d.scp;cP=scanP;if(cD===cP)cD=(cP+1)%4;scan=null;photoURL='';rerender()}
- else if(d.save){const[src,t]=d.save.split('|');rounds.push({w:cP,how:cHow,d:cHow==='buang'?cD:null,f:toF(+t)});toast(`Ronde ${rounds.length} disimpan untuk ${players[cP]}. Pilih pemain berikutnya.`);calcSel=new Set();if(src==='f'){scan=null;photoURL=''}const n=(cP+1)%4;cP=n;scanP=n;if(cD===cP)cD=(cP+1)%4;rerender()}
+ else if(d.kong){const k=+$('#kP').value;rounds.push({k,v:+d.kong});toast(`Kuartet ${d.kong==='6'?'tertutup':'terbuka'} dicatat: ${players[k]} +${d.kong}.`);rerender()}
+ else if(d.pen){const k=+$('#kP').value;rounds.push({pen:k});toast(`Sanksi untuk ${players[k]}: tiap pemain lain +5.`);rerender()}
+ else if(d.ojk){oJk=Math.max(0,Math.min(4,oJk+ +d.ojk));rerender()}
+ else if(d.oq){const[no,dl]=d.oq.split('|').map(Number),c=OR35.find(x=>x.no===no);oSel[no]=Math.max(0,Math.min(c.max||1,(oSel[no]||0)+dl));rerender()}
+ else if(d.tq){const[id,dl]=d.tq.split('|'),c=TRP.concat(TRD).find(x=>x.id===id);tQ[id]=Math.max(0,Math.min(c.max,(tQ[id]||0)+ +dl));rerender()}
+ else if(d.trf){const[i,t]=d.trf.split('|').map(Number);trPre[i]=t;toast(`Skor ${t} diisi untuk ${players[i]}. Kosongkan kalkulator untuk pemain berikutnya.`);rerender()}
+ else if(d.act==='treset'){tQ={};rerender()}
+ else if(d.save){const[src,t]=d.save.split('|');if(RULES[rule].min&&+t<RULES[rule].min){toast(`Minimal ${RULES[rule].min} ${UNIT[fam()]} untuk menang`);return}if(rule==='orama'&&!oramaPemula&&+t<ORAMA_MIN){toast('Minimal 5 poin untuk Hu di Poin 108. Centang tingkat pemula di Papan skor kalau tanpa minimum.');return}if(rule==='orama'){oSel={};oJk=0}rounds.push({w:cP,how:cHow,d:cHow==='buang'?cD:null,f:toF(+t),dl:curDealer()});toast(`Ronde ${rounds.length} disimpan untuk ${players[cP]}. Pilih pemain berikutnya.`);calcSel=new Set();if(src==='f'){scan=null;photoURL=''}const n=(cP+1)%4;cP=n;scanP=n;if(cD===cP)cD=(cP+1)%4;rerender()}
  else if(d.act==='chpw'){toast('Password diganti. Kode OTP konfirmasi dikirim ke email.')}
  else if(d.act==='who'){$('#whoMenu').classList.toggle('hide')}
  else if(d.act==='sample'){scanN++;scan='proc';rerender();setTimeout(()=>{scan='done';rerender()},1200)}
@@ -944,15 +1093,17 @@ document.addEventListener('change',e=>{const g=e.target;
  if(g.classList.contains('rch')){readDraft();rerender();return}
  if(g.id==='posSel'){posMeja=g.value;rerender();return}
  if(g.classList.contains('cb')){g.checked?calcSel.add(+g.value):calcSel.delete(+g.value);rerender();return}
+ if(g.id==='oPemula'){oramaPemula=g.checked;rerender();return}
+ if(g.classList.contains('ocb')){const no=+g.value,c=OR35.find(x=>x.no===no);oSel[no]=g.checked?1:0;if(g.checked&&c.jk)oJk=Math.max(oJk,c.jk);rerender();return}
  if(g.id==='cHow'){cHow=g.value;if(cD===cP)cD=(cP+1)%4;rerender();return}
  if(g.id==='cD'){cD=+g.value;rerender();return}
  if(g.id==='tileImg'&&g.files[0]){try{photoURL=URL.createObjectURL(g.files[0])}catch(_){photoURL=''}scanN++;scan='proc';rerender();setTimeout(()=>{scan='done';rerender()},1500);return}
- if(e.target.id==='ruleSel'){rule=e.target.value;rounds=CLOUD?[]:RULES[rule].sample.map(r=>({...r}));calcSel=new Set();scan=null;rerender()}});
+ if(e.target.id==='ruleSel'){rule=e.target.value;tQ={};trPre=[0,0,0,0];oSel={};oJk=0;rounds=CLOUD?[]:RULES[rule].sample.map(r=>({...r}));calcSel=new Set();scan=null;rerender()}});
 document.addEventListener('click',e=>{if(!e.target.closest('.whoW'))$('#whoMenu').classList.add('hide')});
 document.addEventListener('input',e=>{if(thDraft&&(e.target.id==='thT'||e.target.id==='thS')){thDraft[e.target.id==='thT'?'title':'sub']=e.target.value;thPrev();return}if(e.target.id==='cashIn'){cashIn=+e.target.value||0;const b=bill(tables[selTable]),k=$('#kembali');if(k)k.textContent=cashIn>=b.tot?rp(cashIn-b.tot):'-'}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgOpen)closeDlg()});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
- if(f.id==='rF'){const w=$('#rw').value;if(w==='x')rounds.push({w:null,f:0});else{const how=$('#rh').value,dd=+$('#rd').value;if(how==='buang'&&dd==+w){toast('Pembuang tidak boleh sama dengan pemenang');return}const fi=$('#rf');rounds.push({w:+w,how,d:how==='buang'?dd:null,f:fi?Math.max(0,+fi.value||0):0})}rerender()}
+ if(f.id==='rF'){const w=$('#rw').value,dl0=curDealer();if(w==='x')rounds.push({w:null,f:0,dl:dl0});else if(rule==='trad'){const ls=[0,1,2,3].map(i=>Math.max(0,+$('#tr'+i).value||0));rounds.push({w:+w,how:'zimo',d:null,f:ls[+w],ls,dl:dl0});trPre=[0,0,0,0];tQ={}}else{const how=$('#rh').value,dd=+$('#rd').value;if(how==='buang'&&dd==+w){toast('Pembuang tidak boleh sama dengan pemenang');return}const fi=$('#rf'),fv=fi?Math.max(0,+fi.value||0):0;if(rule==='orama'&&!oramaPemula&&fv<ORAMA_MIN){toast('Minimal 5 poin untuk Hu di Poin 108. Centang tingkat pemula kalau tanpa minimum.');return}if(RULES[rule].min&&fv<RULES[rule].min){toast(`Minimal ${RULES[rule].min} ${UNIT[fam()]} untuk menang`);return}rounds.push({w:+w,how,d:how==='buang'?dd:null,f:fv,dl:dl0})}rerender()}
  else if(f.id==='startF'){const pl=+$('#sPlan').value;if(!pl){toast('Isi rencana lama bermain dulu');return}const t=tables[selTable];Object.assign(t,{st:'play',startMs:Date.now(),planMin:pl,extra:0,skip:0,warned:pl<=15,warned0:false,pl:+$('#sPl').value,lockRate:t.bkRate||t.rate,who:$('#sWho').value||'Walk-in',fb:t.fb||[],dp:t.dp||0});toast(`${t.n} mulai, rencana ${hm(pl)} jam`);rerender()}
  else if(f.id==='regF'){if($('#rgP').value!==$('#rgP2').value){toast('Password tidak sama');return}const ru=uNorm($('#rgU').value),re=$('#rgE').value.trim().toLowerCase();if(!uOk(ru)){toast('Username: '+U_HINT);return}if(CLOUD){const P={nama:$('#rgN').value.trim(),u:ru,email:re,hp:$('#rgH').value,pw:$('#rgP').value,tenant:curT||''};const bt=f.querySelector('button.red');bt.disabled=true;CMB.register(P).then(()=>{pend={nama:P.nama,u:P.u,email:P.email,hp:P.hp,neu:true};authStep='otp';authMode='daftar';toast('Kode OTP dikirim ke '+P.email);rerender()}).catch(err=>{bt.disabled=false;toast(err.message)});return}if(uTaken(ru)){toast('Username '+ru+' sudah dipakai. Pilih yang lain.');return}if(eTaken(re)){toast('Email ini sudah terdaftar. Silakan masuk.');return}pend={nama:$('#rgN').value.trim(),u:ru,email:re,hp:$('#rgH').value,pw:$('#rgP').value,neu:true};authStep='otp';authMode='daftar';toast('Kode OTP dikirim ke '+pend.email);rerender()}
  else if(f.id==='loginF'&&CLOUD){const bt=f.querySelector('button.red');bt.disabled=true;CMB.login($('#lgE').value,$('#lgP').value).catch(err=>toast(err.message)).finally(()=>{bt.disabled=false})}
