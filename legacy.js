@@ -87,6 +87,10 @@ function dealerInfo(){let d=0,p=0;rounds.forEach(r=>{if(r.k!=null||r.pen!=null)r
 function curDealer(){return dealerInfo().d}
 // Pilihan ronde: jumlah ronde/permainan sesi (0 = bebas) dan angin ronde (-1 = otomatis dari perpindahan dealer).
 let rCfg={n:null,rw:-1};
+// Histori permainan per tenant (ikut tersinkron ke server untuk staf, cadangan di perangkat).
+const SKHIST={},hKey=()=>'cm-skhist-'+(curT||'x');let rstArm=0,savedLen=-1;
+const histOf=()=>{if(!SKHIST[curT]){let L=[];try{L=JSON.parse(localStorage.getItem(hKey())||'[]')}catch(_){}SKHIST[curT]=Array.isArray(L)?L:[]}return SKHIST[curT]};
+const histPut=L=>{SKHIST[curT]=L;try{localStorage.setItem(hKey(),JSON.stringify(L))}catch(_){}};
 const DEALER_RULES=['hk','tw','riichi','orama','trad'];
 const ORAMA_MIN=5,ORAMA_GAMES=8,isEv=r=>r.k!=null||r.pen!=null,games=()=>rounds.filter(r=>!isEv(r)).length;
 const W4=['Timur','Selatan','Barat','Utara'],gTarget=()=>rCfg.n!=null?rCfg.n:rule==='orama'?ORAMA_GAMES:rule==='trad'?16:0;
@@ -753,8 +757,9 @@ const skorPapan=()=>{const R=RULES[rule],s=score(),ord=s.map((v,i)=>[v,i]).sort(
  <div class="row"><button class="btn red">Simpan ronde</button><button type="button" class="btn ghost" data-act="undo">Batalkan ronde terakhir</button></div></form>
  <h2 style="margin-top:18px">Riwayat ronde</h2><div class="scroll"><table class="t2"><thead><tr><th>#</th><th>Pemenang</th><th>Cara</th>${R.u?`<th class="n">${R.u.replace('Jumlah ','')}</th>`:''}</tr></thead><tbody>${rounds.map((r,i)=>r.k!=null?`<tr><td>${i+1}</td><td>${players[r.k]}</td><td>Kuartet ${r.v===6?'tertutup':'terbuka'}</td>${R.u?`<td class="n">+${r.v}</td>`:''}</tr>`:r.pen!=null?`<tr><td>${i+1}</td><td>${players[r.pen]}</td><td>Sanksi, lawan +5</td>${R.u?'<td class="n">-</td>':''}</tr>`:`<tr><td>${i+1}</td><td>${r.w==null?'Seri':players[r.w]}</td><td>${r.w==null?'-':TR?`Mah Jong · skor ${r.f}`:r.how==='zimo'?'Zimo':'Buangan '+players[r.d]}</td>${R.u?`<td class="n">${r.f.toLocaleString('id-ID')}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
  <div class="card"><h2>Peringkat sementara</h2>${ord.map(([v,i],k)=>`<div class="rank"><div class="no ${k===0?'g':''}">${k+1}</div><div style="flex:1"><b>${players[i]}</b><br><small style="color:var(--mut)">${wins[i]} menang · ${feed[i]}× membuang${OR&&kongs[i]?` · ${kongs[i]} kuartet`:''}</small></div><b style="font-variant-numeric:tabular-nums;text-align:right">${v.toLocaleString('id-ID')}${rule==='riichi'?`<br><small style="color:var(--mut)">skor akhir ${nf(fin(k))}</small>`:OR?'<br><small style="color:var(--mut)">skor pertandingan</small>':''}</b></div>`).join('')}
- <button class="btn" style="width:100%;margin-top:14px" data-act="finish">Tutup sesi & simpan ke papan peringkat</button>
- <p class="note">Papan peringkat cafe (S-05) mengumpulkan poin member per minggu dan bulan, dipisah per aturan karena skalanya berbeda.</p></div></div>`};
+ <div class="row" style="margin-top:14px;gap:8px"><button class="btn red" style="flex:1" data-act="skSave">Simpan ke histori</button><button class="btn ghost" style="flex:1" data-act="skReset">${rstArm>Date.now()?(savedLen===rounds.length?'Ketuk lagi untuk reset':'Belum disimpan. Ketuk lagi untuk reset'):'Reset papan ke nol'}</button></div>
+ <p class="note">Simpan ke histori setelah semua game selesai, lalu reset papan ke nol untuk sesi berikutnya. Papan peringkat cafe (S-05) mengumpulkan poin member per minggu dan bulan.</p></div></div>${histCard()}`};
+const histCard=()=>{const L=histOf();return `<div class="card" style="margin-top:16px"><h2>Histori permainan</h2>${L.length?`<div class="grid g2" style="gap:12px">${L.map((h,k)=>{const P=h.p.map((x,i)=>[x,i]).sort((a,b)=>b[0][1]-a[0][1]);return `<div class="combo"><div class="ch"><b>${xe(h.d)}<br><small style="color:var(--mut);font-weight:500">${xe(h.rn)} · ${h.n} ${h.rule==='orama'?'permainan':h.rule==='trad'?'tangan':'ronde'}</small></b><button type="button" class="btn ghost" style="padding:4px 12px;min-height:32px;font-size:13px" data-hdel="${h.id}">Hapus</button></div>${P.map(([x],j)=>`<div class="price"><span>${j+1}. ${xe(x[0])}</span><b>${Number(x[1]).toLocaleString('id-ID')}</b></div>`).join('')}</div>`}).join('')}</div>`:'<p style="color:var(--mut);margin:0">Belum ada permainan yang disimpan. Tekan Simpan ke histori di bawah peringkat setelah semua game selesai.</p>'}</div>`};
 const kk=p=>(p/1000).toLocaleString('id-ID',{maximumFractionDigits:1});
 /* ===== Excel mini (xlsx tulis & baca, tanpa library) ===== */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -1093,7 +1098,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   const oi=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>[menu.find(x=>x.id==id).n,q]),nt=($('#ordNote')||{}).value||'';ordAdd({t:posMeja,who:role()==='tamu'&&member?member.nama:(T.who||'Walk-in'),items:oi,note:nt.trim(),src:role()==='tamu'?'Pelanggan':RL[role()]+' '+(staff?staff.nama.split(' ')[0]:'')});
   cart={};const nl=low().length;toast(nl>before?`Pesanan terkirim. ${nl-before} bahan baru masuk stok minimum!`:`Pesanan ${posMeja}${T.who?' atas nama '+T.who:''} terkirim ke dapur dan masuk tagihan.`);rerender()}
  else if(d.act==='undo'){rounds.pop();rerender()}
- else if(d.act==='finish'){toast('Sesi disimpan. Poin masuk papan peringkat member.')}
+ else if(d.act==='skSave'){if(!rounds.length){toast('Belum ada ronde untuk disimpan');return}if(savedLen===rounds.length){toast('Sesi ini sudah tersimpan di histori');return}const sc=score(),now=new Date(),L=histOf().slice();L.unshift({id:now.getTime().toString(36),at:now.toISOString(),d:now.toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),rule,rn:RULES[rule].n,n:games(),p:players.map((nm,i)=>[nm,sc[i]]),r:rounds.map(r=>({...r}))});histPut(L.slice(0,200));savedLen=rounds.length;toast(`Tersimpan ke histori: ${games()} ${rule==='orama'?'permainan':'ronde'}. Tekan Reset papan ke nol untuk mulai lagi.`);rerender()}
+ else if(d.act==='skReset'){if(rstArm<Date.now()){rstArm=Date.now()+4000;rerender();setTimeout(()=>{if(rstArm&&rstArm<=Date.now()){rstArm=0;rerender()}},4100);return}rstArm=0;rounds=[];trPre=[0,0,0,0];tQ={};oSel={};oJk=0;cSel={};scan=null;scanStr='';photoURL='';cP=0;scanP=0;cD=1;savedLen=-1;toast('Papan skor direset ke nol');rerender()}
+ else if(d.hdel){histPut(histOf().filter(h=>h.id!==d.hdel));toast('Histori dihapus');rerender()}
  else if(d.act==='fanhelp'){toast('S-03: centang pola tangan (all pungs, half flush, dragon pungs...), fan terisi otomatis')}
  else if(d.auth){authStep=d.auth;authMode=d.auth;rerender()}
  else if(d.act==='resend'){if(CLOUD)CMB.resend(pend.email).then(()=>toast('Kode OTP baru dikirim ke '+pend.email)).catch(err=>toast(err.message));else toast('Kode OTP baru dikirim ke '+pend.email)}
@@ -1707,7 +1714,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="botmo
 const BK_DAY=864e5;
 const bkToDates=B=>{const o={};Object.entries(B||{}).forEach(([d,L])=>{if(L&&L.length)o[isoD(+d)]=L});return o};
 const bkFromDates=B=>{const o={},t0=new Date(D0[0],D0[1],D0[2]).getTime();Object.entries(B||{}).forEach(([d,L])=>{const [y,m,dd]=d.split('-').map(Number);const off=Math.round((new Date(y,m-1,dd).getTime()-t0)/BK_DAY);o[off]=L});return o};
-const T_KEYS=['tables','menu','HH','week','stock','bookings','stockLog','tarLog','cfg','orders','adj','opx','notif','sales'];
+const T_KEYS=['tables','menu','HH','week','stock','bookings','stockLog','tarLog','cfg','orders','adj','opx','notif','sales','skorHist'];
 const blankT=()=>{const c=seedT('new');c.cfg={minH:2,dpPct:30};c.menu=[];c.stock={};c.HH=[];return c};
 const ensureT=id=>{if(!tStore[id]&&id!==curT)tStore[id]=blankT();return id===curT?null:tStore[id]};
 const BR={
@@ -1717,8 +1724,9 @@ const BR={
  toast,render,rerender,openDlg,closeDlg,xe,isoD,
  exportTenant(id){if(id===curT)saveT();const d=tStore[id];if(!d)return null;
   return {tables:d.tables,menu:d.menu,HH:d.HH,week:d.week,stock:d.stock,bookings:bkToDates(d.bookings),stockLog:d.stockLog||[],tarLog:d.tarLog||[],cfg:d.cfg||{minH:2,dpPct:30},
-   orders:ORDS[id]||[],adj:STADJ[id]||[],opx:OPX[id]||null,notif:tNotif[id]||[],sales:SALES[id]||[]}},
+   orders:ORDS[id]||[],adj:STADJ[id]||[],opx:OPX[id]||null,notif:tNotif[id]||[],sales:SALES[id]||[],skorHist:SKHIST[id]||undefined}},
  importTenant(id,key,v){if(v==null)return;
+  if(key==='skorHist'){if(Array.isArray(v)){SKHIST[id]=v;if(id===curT)try{localStorage.setItem(hKey(),JSON.stringify(v))}catch(_){}}return}
   if(['orders','adj','opx','notif','sales'].includes(key)){({orders:ORDS,adj:STADJ,opx:OPX,notif:tNotif,sales:SALES})[key][id]=v;return}
   if(key==='bookings')v=bkFromDates(v);
   if(id!==curT){ensureT(id)[key]=v;return}
@@ -1751,7 +1759,7 @@ const BR={
   if(p.tenant_id)this.useTenant(p.tenant_id)},
  goHome(){const h=HOME[curRole];if(h&&location.hash!=='#'+h)location.hash=h;else render()},
  applyCustomerOrder(o){const T=tables.find(t=>t.n===o.t);(o.items||[]).forEach(([n,q])=>{const m=menu.find(x=>x.n===n);if(!m)return;Object.entries(rOf(m)).forEach(([k,v])=>{if(stock[k])stock[k].q-=v*q});if(T&&T.st!=='free'){T.fb=T.fb||[];const ex=T.fb.find(x=>x[0]===m.n);ex?ex[1]+=q:T.fb.push([m.n,q,m.p])}});saveT()},
- resetCloud(){putA(TEN,[]);putA(ACCS,[]);putA(INV,[]);Object.keys(tStore).forEach(k=>delete tStore[k]);[ORDS,OPX,STADJ,tNotif,SALES].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));curT=''},
+ resetCloud(){putA(TEN,[]);putA(ACCS,[]);putA(INV,[]);Object.keys(tStore).forEach(k=>delete tStore[k]);[ORDS,OPX,STADJ,tNotif,SALES,SKHIST].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));curT=''},
  pickFirstTenant(){if(TEN.some(t=>t.id===curT)||!TEN.length)return;const on=TEN.filter(x=>x.on),L=on.length?on:TEN;let pk='';try{pk=localStorage.getItem('cm_pick_t')||''}catch(_){}
   const nat=!!(window.__CM_TEST_NATIVE||window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
   const h0=decodeURIComponent(location.hash.slice(1)),bs=TEN.filter(x=>x.slug&&(h0===x.slug||h0.startsWith(x.slug+'-'))).sort((a,b)=>b.slug.length-a.slug.length)[0];const t=bs||L.find(x=>x.id===pk)||L[0];this.useTenant(t.id);if(bs)return;
