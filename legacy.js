@@ -197,7 +197,7 @@ V.akun=()=>{if(member){return profHtml()}
  :`<form class="card" id="loginF" style="max-width:520px"><label class="f"><span>Username</span><input id="lgE" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh: kasir.kemang"></label>
  ${pw('lgP','Password','current-password','minlength="1"')}
  <button class="btn red" style="width:100%">Masuk</button><button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-act="forgot">Lupa password</button>
- <p class="note" style="margin-bottom:0">Satu halaman masuk untuk semua. Level akun (pelanggan, kasir, supervisor, admin) dibaca dari akun yang login, lalu menu menyesuaikan. Semua level masuk dengan username, bukan email. Pelanggan tetap menerima OTP di email yang didaftarkan; akun staf dibuat oleh admin.</p></form>
+</form>
  ${CLOUD?'':`<div class="card scroll" style="max-width:760px;margin-top:14px"><h2 style="margin-bottom:4px">Akun contoh untuk mencoba</h2><p style="margin-top:0;color:var(--mut);font-size:14px">Hanya ada di prototipe. Tekan Pakai untuk mengisi form, lalu Masuk. Setiap cafe punya alamat sendiri: ${TEN.map(t=>`<a href="#${t.slug}">#${t.slug}</a>`).join(', ')}. Staf yang masuk dari alamat cafe lain dialihkan ke alamat cafenya.</p>
  <table class="t2" style="width:100%"><thead><tr><th>Level</th><th>Tenant</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role]}</b></td><td style="font-size:14px">${a.t?xe(tName(a.t).replace('Cafe Mahjong ','')):a.role==='owner'?'Semua':'-'}</td><td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
 const TN={E:'東',S:'南',W:'西',N:'北',C:'中',F:'發',P:'白'},SU={w:'萬',t:'筒',s:'條'};
@@ -1442,7 +1442,7 @@ const slugify=n=>n.toLowerCase().replace(/^cafe\s+mahjong\s*/,'').normalize('NFD
 const slugOk=(sl,id)=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sl)&&!RESV.includes(sl)&&!sl.startsWith('comment')&&!views.some(v=>v.id===sl)&&!TEN.some(t=>t.slug===sl&&t.id!==id);
 const uniqSlug=n=>{let b=slugify(n),s=b,i=2;while(!slugOk(s))s=b+'-'+i++;return s};
 const tOf=id=>TEN.find(t=>t.id===id);
-const WEBU=(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname))?location.origin+location.pathname.replace(/[^/]*$/,''):'https://kalamtukiman3.github.io/cafecafe-mahjong-web/';const prodUrl=t=>`${WEBU.replace('https://','')}#${t.slug}`;
+const WEBU=(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname))?location.origin+location.pathname.replace(/[^/]*$/,''):'https://appmahjongcafe.github.io/cafecafe-mahjong-web/';const prodUrl=t=>`${WEBU.replace('https://','')}#${t.slug}`;
 function parseRoute(h){for(const t of [...TEN].sort((a,b)=>b.slug.length-a.slug.length)){if(h===t.slug)return{t:t.id,v:'beranda'};if(h.startsWith(t.slug+'-')){const v=h.slice(t.slug.length+1);if(views.some(x=>x.id===v))return{t:t.id,v}}}return{t:null,v:h}}
 const ctxSlug=()=>role()==='owner'&&!ownerIn?'':(tOf(curT)||{}).slug||'';
 const addrOf=(t,v)=>v&&v!=='beranda'?t.slug+'-'+v:t.slug;
