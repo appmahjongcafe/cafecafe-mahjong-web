@@ -653,23 +653,44 @@ V.verif=()=>{const P=allBk().filter(({b})=>b.k==='verif');
 V.booking=()=>dpFor&&findBk(dpFor)?dpPage():role()==='tamu'?bookingPub():`<h1>Booking pelanggan <span class="code">K-10</span></h1><p class="sub">Semua booking dari pengguna. Konfirmasi saat pelanggan datang, atau pindahkan meja kalau meja yang dibooking masih dipakai.</p>${staffBk()}
  <h2 style="margin:28px 0 12px;font-size:22px">Jadwal & booking baru</h2>${bookingPub().replace(/^<h1>[\s\S]*?<\/p>/,'')}`;
 const QR=(()=>{let r='',x=7;for(let i=0;i<21;i++)for(let j=0;j<21;j++){x=(x*1103515245+12345)&0x7fffffff;const fin=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);const on=fin?((i%14===0||i%14===6||j%14===0||j%14===6||(i%14>1&&i%14<5&&j%14>1&&j%14<5))):(x>>16)%2;if(on)r+=`<rect x="${j}" y="${i}" width="1" height="1"/>`}return `<svg viewBox="-1 -1 23 23" width="150" height="150" style="background:#fff;border-radius:8px"><g fill="#111">${r}</g></svg>`})();
-let payM='QRIS',cashIn=0,splitN=0,parts=[];
+let payM='QRIS',cashIn=0,splitN=0,parts=[],splitA={};
+// Pisah tagihan: sewa meja (setelah promo jam khusus dan DP) dibagi rata ke semua orang. Tiap porsi F&B
+// dipilih dibayar oleh orang yang mana. Diskon member F&B, service, dan pajak ikut proporsional.
+const spKey=(x,r)=>r+'|'+x[0]+'|'+x[2];
+function spUnits(tb){const U=[];(tb.fb||[]).forEach((x,r)=>{const k=spKey(x,r),q=Math.max(0,Math.round(+x[1]||0));let a=splitA[k]||[];if(a.length!==q){a=a.slice(0,q);while(a.length<q)a.push(-1);splitA[k]=a}a.forEach((p,j)=>U.push({r,k,j,n:x[0],pr:+x[2]||0,q,p}))});return U}
+function spCalc(tb,b){const n=splitN,U=spUnits(tb),ok=p=>p>=0&&p<n,left=U.filter(u=>!ok(u.p)).length,fd=Array(n).fill(0),its=Array.from({length:n},()=>({}));
+ U.forEach(u=>{if(ok(u.p)){fd[u.p]+=u.pr;its[u.p][u.n]=(its[u.p][u.n]||0)+1}});
+ const mej=(b.sewa-b.hh)/n,base=b.sewa-b.hh+b.f-b.mb,ex=b.sv+b.tax,
+  pre=fd.map(f=>{const bi=mej+f-(b.f?f/b.f*b.mb:0),x=base?bi/base*ex:ex/n;return{bi,x,tot:bi+x}});
+ let dp=pre.map(()=>b.dp/n);if(pre.some((x,i)=>x.tot<dp[i])){const sm=pre.reduce((a,x)=>a+x.tot,0);dp=pre.map(x=>sm?b.dp*x.tot/sm:b.dp/n)}
+ const raw=pre.map((x,i)=>x.tot-dp[i]),amt=raw.map((v,i)=>parts[i]&&parts[i].paid&&parts[i].amt!=null?parts[i].amt:Math.max(0,Math.round(v/100)*100)),open=amt.map((_,i)=>i).filter(i=>!(parts[i]&&parts[i].paid));
+ if(open.length&&!left){const last=open[open.length-1];amt[last]=Math.max(0,b.tot-amt.reduce((a,v,i)=>i===last?a:a+v,0))}
+ const itxt=its.map(o=>Object.entries(o).map(([nm,q])=>(q>1?q+'× ':'')+nm).join(', '));
+ return{U,left,amt,itxt,mej:Math.round(mej-b.dp/n),fd,x:pre.map(p=>Math.round(p.x)),dp:dp.map(Math.round)}}
+const spLbl=()=>'Pisah tagihan '+parts.length+' orang';
+function spDone(t){const m=spLbl()+' ('+[...new Set(parts.map(p=>p.m))].join(', ')+')';receipt(t,m);recSale(t,m);freeTable(t)}
 const payBody=(m,amt,idx='')=>m==='Tunai'?`<label class="f"><span>Uang diterima</span><input id="cashIn${idx}" type="number" inputmode="numeric" value="${idx===''?cashIn||'':''}" placeholder="0"></label>
  <div class="row" style="gap:6px;margin:-4px 0 10px">${[amt,Math.ceil(amt/50000)*50000,Math.ceil(amt/100000)*100000+ (Math.ceil(amt/100000)*100000===amt?100000:0)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="cat" data-cash="${v}${idx!==''?'|'+idx:''}">${v===amt?'Uang pas':rp(v)}</button>`).join('')}</div>
  ${idx===''?`<div class="price"><span>Kembalian</span><b class="total" id="kembali">${cashIn>=amt?rp(cashIn-amt):'-'}</b></div>`:''}`
  :m==='Debit'?`<div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:1"><span>Mesin EDC</span><select><option>BCA</option><option>Mandiri</option><option>BRI</option><option>BNI</option></select></label><label class="f" style="flex:1"><span>No. approval</span><input inputmode="numeric" placeholder="6 digit"></label></div>`
  :m==='QRIS'?qzBox(amt,idx)
  :`<p style="margin:0">${rekOf().length?'Transfer ke '+rekOf().map(([b,n,a])=>xe(b+' '+n+' a.n. '+a)).join(' atau '):'Transfer ke rekening cafe'}. Cek mutasi sebelum menekan proses.</p>`;
-function payPanel(tb,b){if(shNeed()&&!shOpen())return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2><div class="shlock"><b>Shift kas belum dibuka</b><p style="margin:4px 0 10px">Buka shift dulu supaya pembayaran ini masuk laporan kas shift kamu.</p><button type="button" class="btn red" data-sh="opendlg">Buka shift</button></div>`;const n=splitN,each=n?Math.ceil(b.tot/n/100)*100:0;
+function payPanel(tb,b){if(shNeed()&&!shOpen())return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2><div class="shlock"><b>Shift kas belum dibuka</b><p style="margin:4px 0 10px">Buka shift dulu supaya pembayaran ini masuk laporan kas shift kamu.</p><button type="button" class="btn red" data-sh="opendlg">Buka shift</button></div>`;const n=splitN,S=n?spCalc(tb,b):null,anyPaid=parts.some(p=>p.paid),lk=p=>!!(parts[p]&&parts[p].paid);
  return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2>
- <label class="cbl"><input type="checkbox" id="splitT" ${n?'checked':''}> <span style="flex:1"><b>Split bill</b> · bagi rata ke beberapa orang</span></label>
- ${n?`<label class="f" style="margin-top:10px"><span>Jumlah orang</span><select id="splitN">${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
- ${parts.map((p,i)=>{const amt=i===n-1?b.tot-each*(n-1):each;return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}</b><b>${rp(amt)}</b></div>
- ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='Tunai'?'':payBody(p.m,amt,i)}${p.m==='QRIS'&&qzAuto()?'':`<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}`}</div>`}).join('')}
- <p class="note">Split per item (tiap orang membayar pesanannya sendiri) juga tersedia di aplikasi penuh.</p>`
+ <label class="cbl"><input type="checkbox" id="splitT" ${n?'checked':''}> <span style="flex:1"><b>Pisah tagihan</b> · meja dibagi rata, F&B sesuai pesanan tiap orang</span></label>
+ ${n?`<label class="f" style="margin-top:10px"><span>Jumlah orang</span><select id="splitN" ${anyPaid?'disabled':''}>${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
+ ${(()=>{if(!S.U.length)return '<p class="note" style="margin:6px 0 0">Tidak ada pesanan F&B. Tagihan meja dibagi rata.</p>';
+  const ch=(r,j,cur)=>Array.from({length:n},(_,p)=>`<button type="button" class="cat ${cur===p?'on':''}" data-sa="${r}|${j}|${p}" aria-label="Orang ${p+1}" ${lk(p)||(cur>=0&&lk(cur))?'disabled':''}>${p+1}</button>`).join('');
+  return `<div class="spf"><b>Pesanan F&B dibayar siapa?</b><p class="note" style="margin:2px 0 6px">Ketuk nomor orang di tiap pesanan.${S.left?` <b style="color:var(--red)">Masih ${S.left} porsi belum dipilih.</b>`:' Semua pesanan sudah dibagi.'}</p>
+  ${tb.fb.map((x,r)=>{const a=splitA[spKey(x,r)]||[],q=a.length;if(!q)return '';const all=a.every(p=>p===a[0])?a[0]:-1;
+   return q===1?`<div class="spr"><span>${xe(x[0])}<br><small>${rp(x[2])}</small></span><span class="spc">${ch(r,0,a[0])}</span></div>`
+   :`<div class="spr"><span>${q}× ${xe(x[0])}<br><small>${rp(x[2])} per porsi · ketuk untuk semua porsi</small></span><span class="spc">${ch(r,'all',all)}</span></div>${a.map((p,j)=>`<div class="spr sub"><span>Porsi ${j+1}</span><span class="spc">${ch(r,j,p)}</span></div>`).join('')}`}).join('')}</div>`})()}
+ ${parts.map((p,i)=>{const amt=S.amt[i];return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}</b><b>${rp(amt)}</b></div>
+ <small class="spd">Meja${b.dp?' (setelah DP)':''} ${rp(S.mej)}${S.itxt[i]?' · '+xe(S.itxt[i])+' '+rp(S.fd[i]):''} · service & pajak ${rp(S.x[i])}</small>
+ ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:S.left?'<p class="note" style="margin:6px 0 0">Pilih dulu siapa yang bayar semua pesanan di atas.</p>':`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='Tunai'?'':payBody(p.m,amt,i)}${p.m==='QRIS'&&qzAuto()?'':`<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}`}</div>`}).join('')}`
  :`<div class="tabs" style="margin-top:10px">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${payM===m?'on':''}" data-pm="${m}">${m}</button>`).join('')}</div>
  ${payBody(payM,b.tot)}${payM==='QRIS'&&qzAuto()?'':`<button class="btn red" style="width:100%;margin-top:6px" data-act="paynow">Proses pembayaran ${rp(b.tot)}</button>`}`}`}
-function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[]}
+function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[];splitA={}}
 
 const hm=m=>`${Math.floor(m/60)}:${String(Math.floor(m%60)).padStart(2,'0')}`;
 const fmtT=m=>{const a=Math.abs(m),s=Math.floor(a*60);return (m<0?'+':'')+Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -1019,7 +1040,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='mbQ'){mbQv=e.t
 const SALES={};const salesOf=id=>SALES[id]||(SALES[id]=[]);const SHIFTS={};const shOf=id=>SHIFTS[id]||(SHIFTS[id]=[]);
 const dKey=x=>{const d=new Date(x);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 function recSale(t,method){try{const b=bill(t),items=(t.fb||[]).map(([n,q,p])=>[n,q,p]),cogs=Math.round(items.reduce((a,[n,q])=>{const m=menu.find(x=>x.n===n);return a+(m?hpp(m)*q:0)},0)),now=Date.now();
- const L=salesOf(curT),sh=shOf(curT).find(s=>!s.tutup),pm={};if(/^Split/.test(method)&&parts.length){const n=parts.length,each=Math.ceil(b.tot/n/100)*100;parts.forEach((p,i)=>{const a=i===n-1?b.tot-each*(n-1):each;pm[p.m]=(pm[p.m]||0)+a})}else pm[method]=b.tot;L.unshift({id:'TR-'+now.toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),at:now,d:dKey(now),t:t.n,m:method,sewa:Math.round(b.sewa-b.hh),fb:Math.round(b.f-b.mb),sv:b.sv,tax:b.tax,dp:b.dp,tot:b.tot,cogs,items,min:b.billed,pl:t.pl||4,who:t.who||'',by:staff?staff.nama:(role()==='owner'?'Owner':''),pm,...(sh?{sh:sh.id}:{})});if(L.length>2000)L.length=2000}catch(e){console.error(e)}}
+ const L=salesOf(curT),sh=shOf(curT).find(s=>!s.tutup),pm={};if(/^(Split|Pisah)/.test(method)&&parts.length){let rest=b.tot;parts.forEach((p,i)=>{const a=i===parts.length-1?rest:(p.amt!=null?p.amt:Math.round(b.tot/parts.length));rest-=a;pm[p.m]=(pm[p.m]||0)+a})}else pm[method]=b.tot;L.unshift({id:'TR-'+now.toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),at:now,d:dKey(now),t:t.n,m:method,sewa:Math.round(b.sewa-b.hh),fb:Math.round(b.f-b.mb),sv:b.sv,tax:b.tax,dp:b.dp,tot:b.tot,cogs,items,min:b.billed,pl:t.pl||4,who:t.who||'',by:staff?staff.nama:(role()==='owner'?'Owner':''),pm,...(sh?{sh:sh.id}:{})});if(L.length>2000)L.length=2000}catch(e){console.error(e)}}
 let finP='7';
 const finRange=()=>{const now=new Date(),end=dKey(now);if(finP==='bulan'){const s=new Date(now.getFullYear(),now.getMonth(),1);return {s:dKey(s),e:end,n:now.getDate(),lbl:now.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}}const n=+finP,s=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(n-1));return {s:dKey(s),e:end,n,lbl:n===1?'Hari ini, '+now.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):s.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' sampai '+now.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}};
 const finOpex=(R)=>{const O=opxOf(curT),m={};O.items.forEach(it=>{const v=it.rut?(it.d<=R.e?Math.round(it.a*R.n/30):0):(it.d>=R.s&&it.d<=R.e?it.a:0);if(v)m[it.c]=(m[it.c]||0)+v});const cats=Object.entries(m).sort((a,b)=>b[1]-a[1]);return {total:cats.reduce((a,x)=>a+x[1],0),cats}};
@@ -1062,7 +1083,7 @@ function receipt(t,method,pre){const b=bill(t),L=(a,v)=>`<div class="rl"><span>$
  openDlg(`<h2>${pre?'Tagihan sementara':'Struk pembayaran'} <span class="code">K-04</span></h2><div class="rcpt"><div style="text-align:center"><b>${xe(((tOf(curT)||{}).n||'CAFE MAHJONG').toUpperCase())}</b>${(tOf(curT)||{}).alamat?'<br>'+xe(tOf(curT).alamat):''}${(tOf(curT)||{}).telp?'<br>Telp '+xe(tOf(curT).telp):''}<br>${DMY()} ${hhmm(Date.now())}</div>${hr}
  ${L('No',pre?'-':'INV-'+Date.now().toString(36).toUpperCase())}${L('Meja',xe(t.n))}${L('Kasir',xe(staff?staff.nama:'-'))}${L('Lama main',hm(b.e)+' jam')}${hr}
  ${L('Sewa '+b.billed/60+' jam x '+(t.pl||4)+' org',rp(b.sewa))}${t.fb.map(x=>L(x[1]+'x '+x[0],rp(x[1]*x[2]))).join('')}${b.hh?L('Promo jam khusus','-'+rp(b.hh)):''}${b.mb?L(xe((mbR()||{n:'Promo member'}).n),'-'+rp(b.mb)):''}${L('Service '+pctL(svcPct)+'%',rp(b.sv))}${L('PB1 '+pctL(taxPct)+'%',rp(b.tax))}${b.dp?L('DP booking','-'+rp(b.dp)):''}${hr}
- ${L('<b>TOTAL</b>','<b>'+rp(b.tot)+'</b>')}${pre?'':L('Bayar',method)}<div style="text-align:center;margin-top:8px">Terima kasih, sampai main lagi</div></div>
+ ${L('<b>TOTAL</b>','<b>'+rp(b.tot)+'</b>')}${pre?'':L('Bayar',method)}${!pre&&/^Pisah/.test(method)&&parts.length?hr+parts.map((p,i)=>L('Orang '+(i+1)+' · '+p.m+(p.it?'<br><small>'+xe(p.it)+'</small>':''),rp(p.amt||0))).join(''):''}<div style="text-align:center;margin-top:8px">Terima kasih, sampai main lagi</div></div>
  <div class="row" style="margin-top:14px"><button class="btn" data-act="print">Cetak ke printer thermal 58 mm</button><button class="btn ghost" data-act="close">Tutup</button></div>`)}
 function ext(i,m){const t=tables[i];t.planMin+=m;const tl=(bookings[0]||[]).find(b=>b.t===t.n&&b.k==='main');if(tl)tl.l=t.planMin/60;t.extra=(t.extra||0)+m;if(remain(t)>15)t.warned=false;if(remain(t)>0)t.warned0=false;closeDlg();toast(`${t.n} diperpanjang ${hm(m)} jam`);rerender()}
 function endT(i){const t=tables[i];t.endEl=elapsed(t);t.st='bill';closeDlg();selTable=i;toast(t.n+' selesai. Tagihan siap dibayar.');if(location.hash!=='#kasir')location.hash='kasir';else rerender()}
@@ -1071,7 +1092,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.tpick){const c=d.tpick;if(c!=='X'){const G=scanTok();if(tFix===-2){if(/^[fg]/.test(c)){let F=G.find(g=>g.t.length&&g.t.every(x=>/^[fg]/.test(x)));if(!F){F={op:false,t:[]};G.push(F)}F.t.push(c)}else{let C=G.find(g=>!g.op&&!g.t.every(x=>/^[fg]/.test(x)));if(!C){C={op:false,t:[]};G.unshift(C)}C.t.push(c)}scanUnc=[]}else{let k=0,u=0,up=-1;G.forEach(g=>{g.t=g.t.flatMap(x=>{const i=k++;if(!/^[fg]/.test(x)){if(i===tFix)up=u;u++}return i!==tFix?[x]:c==='DEL'?[]:[c]})});scanUnc=c==='DEL'?[]:scanUnc.filter(q=>q!==up)}scanStr=scanJoin(G);evalScan()}tFix=-1;rerender()}
  else if(d.day){dayI=+d.day;bookSel=null;rerender()}
  else if(d.slot){const[t,h]=d.slot.split('|');const i=+h;if(!bookSel||bookSel.t!==t)bookSel={t,h:[i]};else{const hs=bookSel.h;if(hs.includes(i))bookSel.h=hs.filter(x=>x<i);else{const lo=Math.min(...hs,i),hi=Math.max(...hs,i);const r=[];for(let k=lo;k<=hi;k++){if(occ(dayI,t,k)){toast('Ada jam yang sudah dipesan di rentang itu');return}r.push(k)}bookSel.h=r}}rerender()}
- else if(d.tb){selTable=+d.tb;startPl=tables[+d.tb].pl||4;payM='QRIS';cashIn=0;splitN=0;parts=[];rerender()}
+ else if(d.tb){selTable=+d.tb;startPl=tables[+d.tb].pl||4;payM='QRIS';cashIn=0;splitN=0;parts=[];splitA={};rerender()}
  else if(d.ext){const[i,m]=d.ext.split('|');ext(+i,+m)}
  else if(d.end){endT(+d.end)}
  else if(d.ff){const t=tables[+d.ff];t.skip=(t.skip||0)+10;rerender()}
@@ -1123,7 +1144,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.cash){cashIn=+d.cash;rerender()}
  else if(d.act==='paynow'){const t=tables[selTable],b=bill(t);if(payM==='Tunai'){const v=+($('#cashIn').value||0);if(v<b.tot){toast('Uang diterima kurang dari total tagihan');return}receipt(t,`Tunai ${rp(v)}, kembali ${rp(v-b.tot)}`);recSale(t,'Tunai')}else receipt(t,payM);recSale(t,payM);freeTable(t);rerender()}
  else if(d.ppm){const[i,m]=d.ppm.split('|');parts[+i].m=m;rerender()}
- else if(d.pp){const i=+d.pp;parts[i].paid=true;if(parts.every(p=>p.paid)){const t=tables[selTable];receipt(t,'Split '+parts.length+' orang ('+parts.map(p=>p.m).join(', ')+')');recSale(t,'Split '+parts.length+' orang ('+[...new Set(parts.map(p=>p.m))].join(', ')+')');freeTable(t)}else toast('Orang '+(i+1)+' lunas');rerender()}
+ else if(d.sa){const t=tables[selTable];if(!t||!splitN)return;const[r,j,p]=d.sa.split('|'),x=t.fb[+r];if(!x)return;spUnits(t);const a=splitA[spKey(x,+r)],P=+p;if(!a||(parts[P]&&parts[P].paid))return;
+  const set=k=>{if(a[k]>=0&&parts[a[k]]&&parts[a[k]].paid)return;a[k]=a[k]===P&&j!=='all'?-1:P};if(j==='all'){const on=a.every(v=>v===P);a.forEach((_,k)=>{if(!(a[k]>=0&&parts[a[k]]&&parts[a[k]].paid))a[k]=on?-1:P})}else set(+j);rerender()}
+ else if(d.pp){const i=+d.pp,t=tables[selTable];if(!t||!parts[i])return;const S=spCalc(t,bill(t));if(S.left){toast('Pilih dulu siapa yang bayar semua pesanan');return}Object.assign(parts[i],{paid:true,amt:S.amt[i],it:S.itxt[i]});if(parts.every(p=>p.paid))spDone(t);else toast('Orang '+(i+1)+' lunas');rerender()}
  else if(d.bkf){bkF=d.bkf;rerender()}
  else if(d.mvopen){moveId=d.mvopen;rerender()}
  else if(d.gokasir){selTable=+d.gokasir;location.hash='kasir'}
@@ -1239,7 +1262,7 @@ document.addEventListener('change',e=>{const g=e.target;
  if(g.id==='tenSel'){switchT(g.value);toast('Cafe dipilih: '+tName(g.value));render();return}
  if(g.id==='stkFile'&&g.files[0]){const f=g.files[0];readSheet(f).then(rows=>{if(!rows.length)throw new Error('File kosong');stCsv=/\.csv$/i.test(f.name);const r=parseStockRows(rows);if(!r.items.length)throw new Error(r.err[0]||'Tidak ada baris bahan yang valid');stkPrev={...r,file:f.name};stkDlg()}).catch(err=>toast('Gagal membaca file: '+err.message));g.value='';return}
  if(g.id==='recFile'&&g.files[0]){const f=g.files[0];readSheet(f).then(rows=>{if(!rows.length)throw new Error('File kosong');const r=parseRecipeRows(rows);if(!r.menus.length)throw new Error('Tidak ada baris resep yang valid');impPrev={...r,file:f.name};impDlg()}).catch(err=>toast('Gagal membaca file: '+err.message));g.value='';return}
- if(g.id==='splitT'||g.id==='splitN'){splitN=g.id==='splitT'?(g.checked?2:0):+g.value;parts=Array.from({length:splitN},()=>({m:'QRIS',paid:false}));rerender();return}
+ if(g.id==='splitT'||g.id==='splitN'){if(parts.some(p=>p.paid)){toast('Sudah ada yang lunas. Selesaikan pembayaran orang lain dulu.');rerender();return}const tb=tables[selTable],pl=tb&&tb.pl>=2&&tb.pl<=6?tb.pl:2;splitN=g.id==='splitT'?(g.checked?pl:0):+g.value;if(g.id==='splitT')splitA={};parts=Array.from({length:splitN},()=>({m:'QRIS',paid:false}));rerender();return}
  if(g.id==='upImg'&&g.files[0]){readImg(g.files[0],u=>{proofTmp=u;rerender()});return}
  if(g.id==='mFoto'&&g.files[0]){const m=menu.find(x=>x.id===menuSel);if(!m)return;toast('Mengunggah foto...');readImg(g.files[0],u=>{(CMB.uploadImg?CMB.uploadImg(curT,u):Promise.resolve(u)).then(url=>{m.img=url;toast('Foto '+m.n+' tersimpan');rerender()}).catch(err=>toast('Gagal mengunggah foto: '+err.message))},640);return}
  if(g.id==='bkPl'){bookPl=+g.value;rerender();return}
@@ -1316,7 +1339,7 @@ const SEED=structuredClone({tables,menu,HH,week,stock,bookings,stockLog});
 const putA=(a,b)=>a.splice(0,a.length,...b),putO=(o,b)=>{Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,b)};
 function saveT(){tStore[curT]={tables:tables.slice(),menu:menu.slice(),HH:HH.slice(),week:week.slice(),stock:{...stock},bookings:{...bookings},stockLog,tarLog,cfg:{minH,dpPct,dpReq,svcPct,taxPct,types:tTypes.slice()}}}
 function loadT(id){const d=tStore[id];putA(tables,d.tables);putA(menu,d.menu);putA(HH,d.HH);putA(week,d.week);putO(stock,d.stock);putO(bookings,d.bookings);stockLog=d.stockLog;tarLog=d.tarLog;if(d.cfg){minH=d.cfg.minH??minH;dpPct=d.cfg.dpPct??dpPct}dpReq=!(d.cfg&&d.cfg.dpReq===false);svcPct=d.cfg&&d.cfg.svcPct!=null?+d.cfg.svcPct:5;taxPct=d.cfg&&d.cfg.taxPct!=null?+d.cfg.taxPct:10;tTypes=((d.cfg&&d.cfg.types)||[]).slice();curT=id;
- subPlanSel='';selTable=Math.max(0,tables.findIndex(t=>t.st!=='free'));menuSel=menu[0]?menu[0].id:1;recDraft=null;cart={};bookSel=null;dpFor=null;moveId=null;inSel=Object.keys(stock)[0]||'';posMeja='';splitN=0;parts=[]}
+ subPlanSel='';selTable=Math.max(0,tables.findIndex(t=>t.st!=='free'));menuSel=menu[0]?menu[0].id:1;recDraft=null;cart={};bookSel=null;dpFor=null;moveId=null;inSel=Object.keys(stock)[0]||'';posMeja='';splitN=0;parts=[];splitA={}}
 function switchT(id){if(id===curT)return;saveT();loadT(id)}
 function seedT(kind){const c=structuredClone(SEED);const free=(n,type,rate,wk)=>({n,type,rate,wk,st:'free'});c.stockLog=[];c.tarLog=[];
  if(kind==='kgd'){const p=c.tables[0];c.tables=[{...p,lockRate:14000,bkRate:14000,rate:14000,wk:17000,n:'Meja A',who:'Yohanes + 3',bk:'BK-201',dp:31500,fb:[['Kopi susu aren',3,25000]]},free('Meja B','Reguler',14000,17000),free('Meja C','Reguler',14000,17000),free('VIP Gading','VIP',24000,28000),free('Private Gading','Private room',32000,38000)];
@@ -1832,7 +1855,7 @@ function qzBox(amt,idx){
  if(!CLOUD)return `<div class="row" style="align-items:center">${QR}<p style="flex:1;margin:0">Mode demo. Di aplikasi asli, QR berisi nominal ${rp(amt)} dan status lunas masuk otomatis.</p></div>`;
  qzLoad(curT);const c=qzCfg[curT];
  if(!c||c.loading)return '<p class="note" style="margin:0 0 8px">Memeriksa QRIS dinamis...</p>';
- if(!c.on){const img=qrisImg();return `<div class="row" style="align-items:center">${img}<p style="flex:1;margin:0">${img?'QRIS statis cafe. Pelanggan mengetik nominal '+rp(amt)+' sendiri. Cek notifikasi dana masuk sebelum menekan proses.':'QRIS dinamis belum aktif. Admin cafe bisa mengaktifkannya di menu Profil cafe.'}</p></div>`}
+ if(!c.on){const img=qrisImg(),adm=['owner','admin'].includes(role());return `<div class="row" style="align-items:center">${img}<p style="flex:1;margin:0">${img?'QRIS statis cafe. Pelanggan mengetik nominal <b>'+rp(amt)+'</b> sendiri. Cek notifikasi dana masuk sebelum menekan Terima.':'<b>Gambar QRIS cafe belum diunggah</b> dan QRIS dinamis belum aktif, jadi belum ada QR yang bisa ditampilkan. '+(adm?'Buka <a href="#profilcafe">Profil cafe</a>: unggah gambar QRIS statis, atau isi Server Key Midtrans untuk QRIS dinamis.':'Minta admin cafe mengunggah gambar QRIS di menu Profil cafe.')}${c.err?'<br><small style="color:var(--mut)">Cek QRIS dinamis gagal: '+xe(c.err)+'</small>':''}</p></div>`}
  const k=qzKey(idx),cur=qz&&qz.key===k?qz:null;
  if(cur&&cur.busy)return '<p class="note" style="margin:0 0 8px">Membuat QR...</p>';
  if(cur&&cur.st==='pending'&&cur.amt!==amt)return `<p class="note" style="margin:0 0 8px">Tagihan berubah dari ${rp(cur.amt)} menjadi ${rp(amt)}. Batalkan QR lama, lalu buat QR baru.</p><button class="btn ghost" data-qzx="${idx}">Batalkan QR lama</button>`;
@@ -1844,9 +1867,9 @@ function qzBox(amt,idx){
 function qzPoll(){clearInterval(qzTimer);qzTimer=setInterval(()=>{if(!qz||qz.st!=='pending'){clearInterval(qzTimer);return}if(qz.inflight)return;qz.inflight=true;const me=qz;CMB.qrisStatus(me.tid,me.id).then(r=>{me.inflight=false;if(qz!==me)return;if(r.status!==me.st){me.st=r.status;if(r.status==='paid')qzPaid(me);else rerender()}}).catch(()=>{me.inflight=false})},3000)}
 function qzPaid(z){const t=tables[z.tb];if(!t){qz=null;return}
  if(z.idx===''){receipt(t,'QRIS · '+z.id);recSale(t,'QRIS');freeTable(t);toast('QRIS '+rp(z.amt)+' lunas');qz=null;rerender();return}
- const i=+z.idx;if(selTable!==z.tb||!parts[i]){toast('QRIS '+rp(z.amt)+' lunas ('+t.n+'). Tandai manual di split bill.');qz=null;rerender();return}
- parts[i].paid=true;parts[i].m='QRIS';qz=null;
- if(parts.every(p=>p.paid)){receipt(t,'Split '+parts.length+' orang ('+parts.map(p=>p.m).join(', ')+')');recSale(t,'Split '+parts.length+' orang ('+[...new Set(parts.map(p=>p.m))].join(', ')+')');freeTable(t)}else toast('Orang '+(i+1)+' lunas lewat QRIS');rerender()}
+ const i=+z.idx;if(selTable!==z.tb||!parts[i]){toast('QRIS '+rp(z.amt)+' lunas ('+t.n+'). Tandai manual di pisah tagihan.');qz=null;rerender();return}
+ const S=spCalc(t,bill(t));Object.assign(parts[i],{paid:true,m:'QRIS',amt:z.amt,it:S.itxt[i]});qz=null;
+ if(parts.every(p=>p.paid))spDone(t);else toast('Orang '+(i+1)+' lunas lewat QRIS');rerender()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qzmk],[data-qzx],[data-qzcopy],[data-act="qzsave"],[data-act="qzdel"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset;
  if(d.qzmk){const[idx,a]=d.qzmk.split('|'),amt=+a,t=tables[selTable];if(qz&&qz.st==='pending'&&qz.key!==qzKey(idx)){toast('Masih ada QR lain yang menunggu dibayar. Batalkan dulu.');return}qz={key:qzKey(idx),tb:selTable,idx,amt,tid:curT,busy:true};rerender();const z=qz;
   CMB.qrisCreate(curT,amt,t?t.n:'').then(r=>{if(qz!==z)return;Object.assign(z,{busy:false,id:r.id,qr:r.qr_string,url:r.qr_url,exp:r.expires_at,production:r.production,st:r.status});qzPoll();rerender()}).catch(err=>{if(qz!==z)return;z.busy=false;z.err=err.message;rerender()});return}
