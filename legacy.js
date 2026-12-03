@@ -657,17 +657,17 @@ const payBody=(m,amt,idx='')=>m==='Tunai'?`<label class="f"><span>Uang diterima<
  <div class="row" style="gap:6px;margin:-4px 0 10px">${[amt,Math.ceil(amt/50000)*50000,Math.ceil(amt/100000)*100000+ (Math.ceil(amt/100000)*100000===amt?100000:0)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="cat" data-cash="${v}${idx!==''?'|'+idx:''}">${v===amt?'Uang pas':rp(v)}</button>`).join('')}</div>
  ${idx===''?`<div class="price"><span>Kembalian</span><b class="total" id="kembali">${cashIn>=amt?rp(cashIn-amt):'-'}</b></div>`:''}`
  :m==='Debit'?`<div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:1"><span>Mesin EDC</span><select><option>BCA</option><option>Mandiri</option><option>BRI</option><option>BNI</option></select></label><label class="f" style="flex:1"><span>No. approval</span><input inputmode="numeric" placeholder="6 digit"></label></div>`
- :m==='QRIS'?`<div class="row" style="align-items:center">${QR}<p style="flex:1;margin:0">Tampilkan QR ke pelanggan. Status lunas masuk otomatis dari payment gateway.</p></div>`
+ :m==='QRIS'?qzBox(amt,idx)
  :`<p style="margin:0">${rekOf().length?'Transfer ke '+rekOf().map(([b,n,a])=>xe(b+' '+n+' a.n. '+a)).join(' atau '):'Transfer ke rekening cafe'}. Cek mutasi sebelum menekan proses.</p>`;
 function payPanel(tb,b){const n=splitN,each=n?Math.ceil(b.tot/n/100)*100:0;
  return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2>
  <label class="cbl"><input type="checkbox" id="splitT" ${n?'checked':''}> <span style="flex:1"><b>Split bill</b> · bagi rata ke beberapa orang</span></label>
  ${n?`<label class="f" style="margin-top:10px"><span>Jumlah orang</span><select id="splitN">${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
  ${parts.map((p,i)=>{const amt=i===n-1?b.tot-each*(n-1):each;return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}</b><b>${rp(amt)}</b></div>
- ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='QRIS'?'<p class="note" style="margin:0 0 8px">QR khusus untuk Rp'+amt.toLocaleString('id-ID')+' muncul di layar pelanggan.</p>':p.m==='Tunai'?'':payBody(p.m,amt,i)}<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}</div>`}).join('')}
+ ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='Tunai'?'':payBody(p.m,amt,i)}${p.m==='QRIS'&&qzAuto()?'':`<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}`}</div>`}).join('')}
  <p class="note">Split per item (tiap orang membayar pesanannya sendiri) juga tersedia di aplikasi penuh.</p>`
  :`<div class="tabs" style="margin-top:10px">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${payM===m?'on':''}" data-pm="${m}">${m}</button>`).join('')}</div>
- ${payBody(payM,b.tot)}<button class="btn red" style="width:100%;margin-top:6px" data-act="paynow">Proses pembayaran ${rp(b.tot)}</button>`}`}
+ ${payBody(payM,b.tot)}${payM==='QRIS'&&qzAuto()?'':`<button class="btn red" style="width:100%;margin-top:6px" data-act="paynow">Proses pembayaran ${rp(b.tot)}</button>`}`}`}
 function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[]}
 
 const hm=m=>`${Math.floor(m/60)}:${String(Math.floor(m%60)).padStart(2,'0')}`;
@@ -1817,7 +1817,57 @@ const BR={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lgo]');if(!b)return;closeDlg();const x=document.querySelector(`[data-tedit="${b.dataset.lgo}"]`);x&&x.click()});
 function pickCafeDlg(L){openDlg(`<h2>Pilih cafe</h2><p style="margin:0 0 10px">Aplikasi ini dipakai beberapa cafe. Pilih cafe yang mau dibuka.</p>${L.map(t=>`<button type="button" class="btn ghost" style="display:block;width:100%;margin:6px 0;text-align:left" data-pickt="${xe(t.id)}">${xe(t.n||t.slug)}</button>`).join('')}`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pickt]');if(!b)return;const t=TEN.find(x=>x.id===b.dataset.pickt);if(!t)return;try{localStorage.setItem('cm_pick_t',t.id)}catch(_){}closeDlg();BR.useTenant(t.id);location.hash='#'+t.slug;rerender()});
+// ---------- QRIS dinamis (Midtrans) ----------
+// Kasir menekan "Buat QR", server membuat QR sesuai nominal tagihan. Aplikasi menanyakan status tiap 3 detik;
+// begitu Midtrans mengabarkan lunas, pembayaran diproses otomatis (struk + catatan penjualan + meja kosong).
+// Server Key tiap cafe disimpan terenkripsi di server, aplikasi tidak pernah memegangnya.
+const qzCfg={};let qz=null,qzTimer=null,qzMsg='';
+const QZ_SIM='https://simulator.sandbox.midtrans.com/v2/qris/index';
+const qzKasir=()=>['owner','admin','spv','user'].includes(role());
+function qzLoad(tid,force){if(!CLOUD||!tid||!qzKasir())return;if(qzCfg[tid]&&!force)return;qzCfg[tid]={loading:true};CMB.qrisCfg(tid).then(c=>{qzCfg[tid]=c;rerender()}).catch(err=>{qzCfg[tid]={on:false,err:err.message};rerender()})}
+const qzAuto=()=>{if(!CLOUD)return false;const c=qzCfg[curT];if(!c)qzLoad(curT);return !!(c&&c.on)};
+const qzKey=idx=>selTable+'|'+idx;
+function qzBox(amt,idx){
+ if(!CLOUD)return `<div class="row" style="align-items:center">${QR}<p style="flex:1;margin:0">Mode demo. Di aplikasi asli, QR berisi nominal ${rp(amt)} dan status lunas masuk otomatis.</p></div>`;
+ qzLoad(curT);const c=qzCfg[curT];
+ if(!c||c.loading)return '<p class="note" style="margin:0 0 8px">Memeriksa QRIS dinamis...</p>';
+ if(!c.on){const img=qrisImg();return `<div class="row" style="align-items:center">${img}<p style="flex:1;margin:0">${img?'QRIS statis cafe. Pelanggan mengetik nominal '+rp(amt)+' sendiri. Cek notifikasi dana masuk sebelum menekan proses.':'QRIS dinamis belum aktif. Admin cafe bisa mengaktifkannya di menu Profil cafe.'}</p></div>`}
+ const k=qzKey(idx),cur=qz&&qz.key===k?qz:null;
+ if(cur&&cur.busy)return '<p class="note" style="margin:0 0 8px">Membuat QR...</p>';
+ if(cur&&cur.st==='pending'&&cur.amt!==amt)return `<p class="note" style="margin:0 0 8px">Tagihan berubah dari ${rp(cur.amt)} menjadi ${rp(amt)}. Batalkan QR lama, lalu buat QR baru.</p><button class="btn ghost" data-qzx="${idx}">Batalkan QR lama</button>`;
+ if(cur&&cur.st==='pending'){const sb=!cur.production,ex=cur.exp?hhmm(Date.parse(cur.exp)):'';
+  return `<div class="row" style="align-items:center;gap:14px"><div>${cur.qr?CMB.qrSvg(cur.qr,220):`<img src="${xe(cur.url)}" alt="QRIS ${rp(cur.amt)}" width="220" height="220" style="background:#fff;border-radius:10px;max-width:100%;height:auto">`}</div><div style="flex:1;min-width:180px"><b style="font-size:22px">${rp(cur.amt)}</b><p style="margin:6px 0">Minta pelanggan scan dengan m-banking atau e-wallet apa saja. Nominal sudah terisi.</p><p style="margin:6px 0"><span class="pill p-warn">Menunggu pembayaran</span>${ex?' <small style="color:var(--mut)">berlaku sampai '+ex+'</small>':''}</p>
+  ${sb?`<p class="note" style="margin:6px 0">Mode uji coba (sandbox): uang tidak sungguhan. Untuk mencoba lunas, tekan Salin link QR, buka <a href="${QZ_SIM}" target="_blank" rel="noopener">simulator Midtrans</a>, tempel link-nya, lalu Pay.</p><button class="btn ghost" data-qzcopy="${idx}">Salin link QR</button> `:''}<button class="btn ghost" data-qzx="${idx}">Batalkan</button></div></div>`}
+ const prev=cur&&cur.st&&cur.st!=='pending'?`<p class="note" style="margin:0 0 8px">${cur.st==='expired'?'QR sebelumnya kedaluwarsa.':cur.st==='canceled'?'QR sebelumnya dibatalkan.':'Pembayaran QR sebelumnya gagal.'}</p>`:'';
+ return `${prev}${cur&&cur.err?`<p class="note" style="margin:0 0 8px;color:var(--red)">${xe(cur.err)}</p>`:''}<p style="margin:0 0 8px">QR berisi nominal ${rp(amt)}. Status lunas masuk otomatis, kasir tidak perlu cek mutasi.${c.production?'':' <span class="pill p-warn">Uji coba</span>'}</p><button class="btn red" data-qzmk="${idx}|${amt}">${prev?'Buat QR baru':'Buat QR'} ${rp(amt)}</button>`}
+function qzPoll(){clearInterval(qzTimer);qzTimer=setInterval(()=>{if(!qz||qz.st!=='pending'){clearInterval(qzTimer);return}if(qz.inflight)return;qz.inflight=true;const me=qz;CMB.qrisStatus(me.tid,me.id).then(r=>{me.inflight=false;if(qz!==me)return;if(r.status!==me.st){me.st=r.status;if(r.status==='paid')qzPaid(me);else rerender()}}).catch(()=>{me.inflight=false})},3000)}
+function qzPaid(z){const t=tables[z.tb];if(!t){qz=null;return}
+ if(z.idx===''){receipt(t,'QRIS · '+z.id);recSale(t,'QRIS');freeTable(t);toast('QRIS '+rp(z.amt)+' lunas');qz=null;rerender();return}
+ const i=+z.idx;if(selTable!==z.tb||!parts[i]){toast('QRIS '+rp(z.amt)+' lunas ('+t.n+'). Tandai manual di split bill.');qz=null;rerender();return}
+ parts[i].paid=true;parts[i].m='QRIS';qz=null;
+ if(parts.every(p=>p.paid)){receipt(t,'Split '+parts.length+' orang ('+parts.map(p=>p.m).join(', ')+')');recSale(t,'Split '+parts.length+' orang ('+[...new Set(parts.map(p=>p.m))].join(', ')+')');freeTable(t)}else toast('Orang '+(i+1)+' lunas lewat QRIS');rerender()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qzmk],[data-qzx],[data-qzcopy],[data-act="qzsave"],[data-act="qzdel"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset;
+ if(d.qzmk){const[idx,a]=d.qzmk.split('|'),amt=+a,t=tables[selTable];if(qz&&qz.st==='pending'&&qz.key!==qzKey(idx)){toast('Masih ada QR lain yang menunggu dibayar. Batalkan dulu.');return}qz={key:qzKey(idx),tb:selTable,idx,amt,tid:curT,busy:true};rerender();const z=qz;
+  CMB.qrisCreate(curT,amt,t?t.n:'').then(r=>{if(qz!==z)return;Object.assign(z,{busy:false,id:r.id,qr:r.qr_string,url:r.qr_url,exp:r.expires_at,production:r.production,st:r.status});qzPoll();rerender()}).catch(err=>{if(qz!==z)return;z.busy=false;z.err=err.message;rerender()});return}
+ if(d.qzx!=null){const z=qz;if(!z||!z.id){qz=null;rerender();return}CMB.qrisCancel(z.tid,z.id).then(r=>{if(r.status==='paid'){z.st='paid';qzPaid(z);return}z.st=r.status;rerender()}).catch(err=>toast(err.message));return}
+ if(d.qzcopy!=null){const u=qz&&qz.url;if(!u)return;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link QR disalin')).catch(()=>{prompt('Salin link QR ini',u)});return}
+ if(d.act==='qzsave'){const k=($('#qzK')||{}).value||'';if(!k.trim()){toast('Tempel Server Key dulu');return}b.disabled=true;qzMsg='Memeriksa kunci ke Midtrans...';rerender();CMB.qrisSetKey(curT,k.trim()).then(c=>{qzCfg[curT]=c;qzMsg='';toast(c.production?'QRIS dinamis aktif (uang asli)':'QRIS dinamis aktif (mode uji coba)');rerender()}).catch(err=>{qzMsg=err.message;rerender()});return}
+ if(d.act==='qzdel'){CMB.qrisRemoveKey(curT).then(c=>{qzCfg[curT]=c;toast('QRIS dinamis dimatikan');rerender()}).catch(err=>toast(err.message));return}
+},true);
+let qzRecent={tid:'',L:null};
+function qzCard(){if(!CLOUD||!['owner','admin'].includes(role()))return '';qzLoad(curT);const c=qzCfg[curT]||{loading:true};
+ if(qzRecent.tid!==curT){qzRecent={tid:curT,L:null};CMB.qrisRecent(curT).then(L=>{if(qzRecent.tid===curT){qzRecent.L=L;rerender()}})}
+ const ST={paid:['Lunas','p-ok'],pending:['Menunggu','p-warn'],expired:['Kedaluwarsa','p-bad'],canceled:['Dibatalkan','p-bad'],failed:['Gagal','p-bad']};
+ return `<div class="card" style="max-width:640px;margin-top:16px"><h2>QRIS dinamis (Midtrans)</h2><p style="color:var(--mut);margin-top:0;font-size:14px">Kasir menampilkan QR yang sudah berisi total tagihan, dan status lunas masuk sendiri ke aplikasi. Uang masuk ke akun Midtrans cafe ini, lalu dicairkan ke rekening yang didaftarkan di Midtrans.</p>
+ ${c.loading?'<p>Memeriksa...</p>':c.on?`<p><span class="pill p-ok">Aktif</span> ${c.production?'Uang asli (production)':'<b>Mode uji coba (sandbox)</b>'} · kunci <code>${xe(c.hint||'')}</code></p>`:'<p><span class="pill p-bad">Belum aktif</span></p>'}
+ <label class="f"><span>${c.on?'Ganti Server Key':'Server Key Midtrans'}</span><input id="qzK" type="password" autocomplete="off" spellcheck="false" placeholder="SB-Mid-server-... atau Mid-server-..."></label>
+ <p class="note" style="margin:0 0 8px">Ambil di dashboard.midtrans.com > Settings > Access Keys. Kunci diawali SB- untuk uji coba. Kunci disimpan terenkripsi di server dan tidak bisa dilihat lagi dari aplikasi.</p>
+ ${qzMsg?`<p class="note" style="color:var(--red)">${xe(qzMsg)}</p>`:''}
+ <div class="row" style="gap:8px"><button class="btn red" data-act="qzsave">Simpan kunci</button>${c.on?'<button class="btn ghost" data-act="qzdel">Matikan QRIS dinamis</button>':''}</div>
+ ${qzRecent.L&&qzRecent.L.length?`<h2 style="margin-top:18px;font-size:17px">QRIS terakhir</h2>${qzRecent.L.slice(0,15).map(x=>`<div class="price"><span>${new Date(x.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${xe(x.ref||'-')}${x.production?'':' · uji coba'}</span><b>${rp(x.amount)} <span class="pill ${(ST[x.status]||ST.failed)[1]}">${(ST[x.status]||ST.failed)[0]}</span></b></div>`).join('')}`:''}</div>`}
+{const _pc=V.profilcafe;V.profilcafe=()=>{const h=_pc();return h?h+qzCard():h}}
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
+
 
 }
