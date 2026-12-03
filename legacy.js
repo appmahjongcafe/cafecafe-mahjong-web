@@ -23,6 +23,7 @@ const views=[
  {id:'gudang',t:'Gudang',s:'Stok & resep',i:'box',r:['spv','admin'],g:'Menu & stok'},
  {id:'mutasi',t:'Mutasi stok harian',s:'Awal, masuk, terpakai, akhir',i:'box',r:['spv','admin'],g:'Menu & stok'},
  {id:'rekap',t:'Rekap bahan',s:'Pemakaian dari pesanan',i:'chart',r:['spv','admin'],g:'Menu & stok'},
+ {id:'shift',t:'Shift kas',s:'Buka, tutup & selisih',i:'chart',r:['user','spv','admin'],g:'Keuangan'},
  {id:'keuangan',t:'Keuangan',s:'Laba & COGS',i:'chart',r:['spv','admin'],g:'Keuangan'},
  {id:'biaya',t:'Biaya operasional',s:'Gaji, listrik, sewa',i:'box',r:['admin'],g:'Keuangan'},
  {id:'profilcafe',t:'Profil cafe',s:'Nama, alamat & telepon',i:'home',r:['admin'],g:'Pengaturan cafe'},
@@ -659,7 +660,7 @@ const payBody=(m,amt,idx='')=>m==='Tunai'?`<label class="f"><span>Uang diterima<
  :m==='Debit'?`<div class="row" style="flex-wrap:nowrap"><label class="f" style="flex:1"><span>Mesin EDC</span><select><option>BCA</option><option>Mandiri</option><option>BRI</option><option>BNI</option></select></label><label class="f" style="flex:1"><span>No. approval</span><input inputmode="numeric" placeholder="6 digit"></label></div>`
  :m==='QRIS'?qzBox(amt,idx)
  :`<p style="margin:0">${rekOf().length?'Transfer ke '+rekOf().map(([b,n,a])=>xe(b+' '+n+' a.n. '+a)).join(' atau '):'Transfer ke rekening cafe'}. Cek mutasi sebelum menekan proses.</p>`;
-function payPanel(tb,b){const n=splitN,each=n?Math.ceil(b.tot/n/100)*100:0;
+function payPanel(tb,b){if(shNeed()&&!shOpen())return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2><div class="shlock"><b>Shift kas belum dibuka</b><p style="margin:4px 0 10px">Buka shift dulu supaya pembayaran ini masuk laporan kas shift kamu.</p><button type="button" class="btn red" data-sh="opendlg">Buka shift</button></div>`;const n=splitN,each=n?Math.ceil(b.tot/n/100)*100:0;
  return `<h2 style="margin-top:16px">Bayar <span class="code">K-04</span></h2>
  <label class="cbl"><input type="checkbox" id="splitT" ${n?'checked':''}> <span style="flex:1"><b>Split bill</b> · bagi rata ke beberapa orang</span></label>
  ${n?`<label class="f" style="margin-top:10px"><span>Jumlah orang</span><select id="splitN">${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
@@ -1015,10 +1016,10 @@ function mbXl(){const all=mbScope()==='*',L=(mbL||[]).filter(mbOk),t=TEN.find(x=
  const rows=[H,...L.map((m,i)=>[i+1,m.nama||'',m.username||'',m.email||'',m.hp||'',mbJoin(m),...(all?[m.home_tenant?tName(m.home_tenant):'']:[]),m.n_booking||0,m.last_booking?fmtD(String(m.last_booking).slice(0,10)):'',m.active===false?'Nonaktif':'Aktif'])];
  dl(makeXlsx([{name:'Member',rows,w:[5,24,18,28,16,14,...(all?[22]:[]),10,16,10]}]),'member-'+(all?'semua-cafe':(t?t.slug:'cafe'))+'-'+DMY().replace(/\//g,'-')+'.xlsx')}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mbQ'){mbQv=e.target.value.trim().toLowerCase();let n=0;document.querySelectorAll('tr[data-mbq]').forEach(r=>{const ok=!mbQv||r.dataset.mbq.includes(mbQv);r.style.display=ok?'':'none';if(ok)n++});const z=$('#mbNone');if(z)z.style.display=n?'none':''}});
-const SALES={};const salesOf=id=>SALES[id]||(SALES[id]=[]);
+const SALES={};const salesOf=id=>SALES[id]||(SALES[id]=[]);const SHIFTS={};const shOf=id=>SHIFTS[id]||(SHIFTS[id]=[]);
 const dKey=x=>{const d=new Date(x);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 function recSale(t,method){try{const b=bill(t),items=(t.fb||[]).map(([n,q,p])=>[n,q,p]),cogs=Math.round(items.reduce((a,[n,q])=>{const m=menu.find(x=>x.n===n);return a+(m?hpp(m)*q:0)},0)),now=Date.now();
- const L=salesOf(curT);L.unshift({id:'TR-'+now.toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),at:now,d:dKey(now),t:t.n,m:method,sewa:Math.round(b.sewa-b.hh),fb:Math.round(b.f-b.mb),sv:b.sv,tax:b.tax,dp:b.dp,tot:b.tot,cogs,items,min:b.billed,pl:t.pl||4,who:t.who||'',by:staff?staff.nama:(role()==='owner'?'Owner':'')});if(L.length>2000)L.length=2000}catch(e){console.error(e)}}
+ const L=salesOf(curT),sh=shOf(curT).find(s=>!s.tutup),pm={};if(/^Split/.test(method)&&parts.length){const n=parts.length,each=Math.ceil(b.tot/n/100)*100;parts.forEach((p,i)=>{const a=i===n-1?b.tot-each*(n-1):each;pm[p.m]=(pm[p.m]||0)+a})}else pm[method]=b.tot;L.unshift({id:'TR-'+now.toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),at:now,d:dKey(now),t:t.n,m:method,sewa:Math.round(b.sewa-b.hh),fb:Math.round(b.f-b.mb),sv:b.sv,tax:b.tax,dp:b.dp,tot:b.tot,cogs,items,min:b.billed,pl:t.pl||4,who:t.who||'',by:staff?staff.nama:(role()==='owner'?'Owner':''),pm,...(sh?{sh:sh.id}:{})});if(L.length>2000)L.length=2000}catch(e){console.error(e)}}
 let finP='7';
 const finRange=()=>{const now=new Date(),end=dKey(now);if(finP==='bulan'){const s=new Date(now.getFullYear(),now.getMonth(),1);return {s:dKey(s),e:end,n:now.getDate(),lbl:now.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}}const n=+finP,s=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(n-1));return {s:dKey(s),e:end,n,lbl:n===1?'Hari ini, '+now.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):s.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' sampai '+now.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}};
 const finOpex=(R)=>{const O=opxOf(curT),m={};O.items.forEach(it=>{const v=it.rut?(it.d<=R.e?Math.round(it.a*R.n/30):0):(it.d>=R.s&&it.d<=R.e?it.a:0);if(v)m[it.c]=(m[it.c]||0)+v});const cats=Object.entries(m).sort((a,b)=>b[1]-a[1]);return {total:cats.reduce((a,x)=>a+x[1],0),cats}};
@@ -1763,7 +1764,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="botmo
 const BK_DAY=864e5;
 const bkToDates=B=>{const o={};Object.entries(B||{}).forEach(([d,L])=>{if(L&&L.length)o[isoD(+d)]=L});return o};
 const bkFromDates=B=>{const o={},t0=new Date(D0[0],D0[1],D0[2]).getTime();Object.entries(B||{}).forEach(([d,L])=>{const [y,m,dd]=d.split('-').map(Number);const off=Math.round((new Date(y,m-1,dd).getTime()-t0)/BK_DAY);o[off]=L});return o};
-const T_KEYS=['tables','menu','HH','week','stock','bookings','stockLog','tarLog','cfg','orders','adj','opx','notif','sales','skorHist'];
+const T_KEYS=['tables','menu','HH','week','stock','bookings','stockLog','tarLog','cfg','orders','adj','opx','notif','sales','skorHist','shifts'];
 const blankT=()=>{const c=seedT('new');c.cfg={minH:2,dpPct:30};c.menu=[];c.stock={};c.HH=[];return c};
 const ensureT=id=>{if(!tStore[id]&&id!==curT)tStore[id]=blankT();return id===curT?null:tStore[id]};
 const BR={
@@ -1773,10 +1774,10 @@ const BR={
  toast,render,rerender,openDlg,closeDlg,xe,isoD,
  exportTenant(id){if(id===curT)saveT();const d=tStore[id];if(!d)return null;
   return {tables:d.tables,menu:d.menu,HH:d.HH,week:d.week,stock:d.stock,bookings:bkToDates(d.bookings),stockLog:d.stockLog||[],tarLog:d.tarLog||[],cfg:d.cfg||{minH:2,dpPct:30},
-   orders:ORDS[id]||[],adj:STADJ[id]||[],opx:OPX[id]||null,notif:tNotif[id]||[],sales:SALES[id]||[],skorHist:SKHIST[id]||undefined}},
+   orders:ORDS[id]||[],adj:STADJ[id]||[],opx:OPX[id]||null,notif:tNotif[id]||[],sales:SALES[id]||[],skorHist:SKHIST[id]||undefined,shifts:SHIFTS[id]||[]}},
  importTenant(id,key,v){if(v==null)return;
   if(key==='skorHist'){if(Array.isArray(v)){SKHIST[id]=v;if(id===curT)try{localStorage.setItem(hKey(),JSON.stringify(v))}catch(_){}}return}
-  if(['orders','adj','opx','notif','sales'].includes(key)){({orders:ORDS,adj:STADJ,opx:OPX,notif:tNotif,sales:SALES})[key][id]=v;return}
+  if(['orders','adj','opx','notif','sales','shifts'].includes(key)){({orders:ORDS,adj:STADJ,opx:OPX,notif:tNotif,sales:SALES,shifts:SHIFTS})[key][id]=v;return}
   if(key==='bookings')v=bkFromDates(v);
   if(id!==curT){ensureT(id)[key]=v;return}
   if(key==='tables')putA(tables,v);else if(key==='menu')putA(menu,v);else if(key==='HH')putA(HH,v);else if(key==='week')putA(week,v);
@@ -1866,6 +1867,96 @@ function qzCard(){if(!CLOUD||!['owner','admin'].includes(role()))return '';qzLoa
  <div class="row" style="gap:8px"><button class="btn red" data-act="qzsave">Simpan kunci</button>${c.on?'<button class="btn ghost" data-act="qzdel">Matikan QRIS dinamis</button>':''}</div>
  ${qzRecent.L&&qzRecent.L.length?`<h2 style="margin-top:18px;font-size:17px">QRIS terakhir</h2>${qzRecent.L.slice(0,15).map(x=>`<div class="price"><span>${new Date(x.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${xe(x.ref||'-')}${x.production?'':' · uji coba'}</span><b>${rp(x.amount)} <span class="pill ${(ST[x.status]||ST.failed)[1]}">${(ST[x.status]||ST.failed)[0]}</span></b></div>`).join('')}`:''}</div>`}
 {const _pc=V.profilcafe;V.profilcafe=()=>{const h=_pc();return h?h+qzCard():h}}
+/* ===== Shift kas: buka shift dengan modal awal, tutup dengan hitung aktual, selisih, laporan ===== */
+const SH_M=['QRIS','Debit','Transfer'],SH_PEC=[100000,50000,20000,10000,5000,2000,1000,500,200,100];
+const SH_HINT={QRIS:'Total di dashboard QRIS',Debit:'Total settlement mesin EDC',Transfer:'Total masuk di mutasi rekening'};
+const shOpen=()=>shOf(curT).find(s=>!s.tutup)||null;
+const shNeed=()=>['user','spv','admin'].includes(role());
+const shCan=()=>shNeed()||(role()==='owner'&&ownerIn);
+const shWho=()=>staff?staff.nama:(role()==='owner'?'Owner':'-');
+const shDT=ms=>new Date(ms).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const shDur=(a,b)=>{const m=Math.max(0,Math.round((b-a)/MIN));return Math.floor(m/60)+' jam '+(m%60)+' menit'};
+function shSum(s){const L=salesOf(curT).filter(x=>x.sh===s.id),o={n:L.length,tot:0,sewa:0,fb:0,sv:0,tax:0,dp:0,pm:{}};SH_M.forEach(m=>o.pm[m]=0);
+ L.forEach(x=>{['tot','sewa','fb','sv','tax','dp'].forEach(k=>o[k]+=(+x[k]||0));const pm=x.pm||{[SH_M.includes(x.m)?x.m:'Lainnya']:+x.tot||0};Object.entries(pm).forEach(([m,v])=>o.pm[m]=(o.pm[m]||0)+(+v||0))});return o}
+const shSelCls=v=>v===0?'p-ok':v>0?'p-info':'p-bad';
+const shSelTxt=v=>v===0?'Pas':(v>0?'Lebih ':'Kurang ')+rp(Math.abs(v));
+const qzOn=()=>{try{return qzAuto()}catch(_){return false}};
+/* kartu status shift di atas peta meja */
+function shBar(){if(!shCan())return '';const s=shOpen();
+ if(!s)return `<div class="card shbar off"><div><b>Shift kas belum dibuka</b><br><small>Buka shift dan isi modal awal sebelum menerima pembayaran.</small></div><button type="button" class="btn red" data-sh="opendlg">Buka shift</button></div>`;
+ const o=shSum(s);return `<div class="card shbar"><div><b>Shift berjalan</b> · dibuka ${hhmm(s.buka)} oleh ${xe(s.by)}<br><small>Modal awal ${rp(s.modal)} · ${o.n} transaksi · ${rp(o.tot)}</small></div><div class="row" style="gap:8px"><a class="btn ghost" href="#shift" style="text-decoration:none">Laporan shift</a><button type="button" class="btn red" data-sh="closedlg">Tutup shift</button></div></div>`}
+function shOpenDlg(){const prev=shOf(curT).find(s=>s.tutup),def=prev&&prev.act?(+prev.act.kas||0):0;
+ openDlg(`<h2>Buka shift kas</h2><p style="margin-top:0">Kasir <b>${xe(shWho())}</b> · ${shDT(Date.now())}</p>
+ <label class="f"><span>Modal awal kas (uang di laci)</span><input id="shModal" type="number" inputmode="numeric" min="0" step="500" value="${def}"></label>
+ <p class="note" style="margin-top:-4px">Uang tunai di laci untuk kembalian atau kas kecil. Isi 0 kalau laci kosong.${prev?' Terisi dari kas fisik shift sebelumnya.':''}</p>
+ <label class="f"><span>Catatan (tidak wajib)</span><input id="shNb" maxlength="120" placeholder="Contoh: shift malam"></label>
+ <p class="note">Semua pembayaran di kasir setelah ini masuk ke shift ini sampai shift ditutup.</p>
+ <div class="row"><button type="button" class="btn red" data-sh="open">Buka shift</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`)}
+function shCloseDlg(){const s=shOpen();if(!s){toast('Tidak ada shift yang sedang berjalan');return}const o=shSum(s),auto=qzOn(),run=tables.filter(t=>t.st==='play'||t.st==='bill');
+ const row=m=>{const sys=o.pm[m]||0,lock=m==='QRIS'&&auto;return `<tr><td data-l="Metode"><b>${m}</b><br><small style="color:var(--mut)">${lock?'QRIS dinamis, dikonfirmasi Midtrans':SH_HINT[m]}</small></td><td class="n" data-l="Sistem">${rp(sys)}</td><td data-l="Aktual">${lock?`<b>${rp(sys)}</b><input type="hidden" id="shA_${m}" value="${sys}">`:`<input id="shA_${m}" class="shin" type="number" inputmode="numeric" min="0" placeholder="${sys}" value="${sys?'':0}" aria-label="Aktual ${m}">`}</td><td class="n" data-l="Selisih"><span id="shD_${m}">${lock||!sys?'<span class="pill p-ok">Pas</span>':'-'}</span></td></tr>`};
+ openDlg(`<h2>Tutup shift kas</h2><p style="margin-top:0">Dibuka ${shDT(s.buka)} oleh ${xe(s.by)} · ${shDur(s.buka,Date.now())} · ${o.n} transaksi</p>
+ <h3 class="shh">1. Cocokkan pembayaran non-tunai</h3><p class="note" style="margin-top:0">Isi jumlah yang benar-benar masuk menurut bukti (EDC, mutasi, dashboard QRIS). Angka sistem hanya sebagai pembanding.</p>
+ <table class="t2 stack"><thead><tr><th>Metode</th><th class="n">Sistem</th><th>Aktual</th><th class="n">Selisih</th></tr></thead><tbody>${SH_M.map(row).join('')}${Object.keys(o.pm).filter(m=>!SH_M.includes(m)&&o.pm[m]).map(m=>`<tr><td data-l="Metode">${xe(m)}</td><td class="n" data-l="Sistem">${rp(o.pm[m])}</td><td data-l="Aktual">-</td><td class="n" data-l="Selisih">-</td></tr>`).join('')}</tbody></table>
+ <h3 class="shh">2. Hitung uang di laci</h3><p class="note" style="margin-top:0">Isi jumlah lembar atau keping per pecahan. Seharusnya sama dengan modal awal ${rp(s.modal)}, karena kasir tidak menerima tunai.</p>
+ <div class="shpec">${SH_PEC.map(v=>`<label class="f"><span>${rp(v)}</span><input id="shP_${v}" class="shin" type="number" inputmode="numeric" min="0" placeholder="0"></label>`).join('')}</div>
+ <div class="price"><span>Kas fisik dihitung</span><b id="shKas">${rp(0)}</b></div><div class="price"><span>Selisih kas (dihitung - modal awal)</span><b id="shDK">-</b></div>
+ <h3 class="shh">3. Selisih & catatan</h3><div class="price"><span>Total selisih shift</span><b class="total" id="shSel">-</b></div>
+ <label class="f"><span id="shNL">Catatan</span><textarea id="shNote" rows="2" maxlength="300" placeholder="Wajib diisi kalau ada selisih. Contoh: EDC belum settlement"></textarea></label>
+ ${run.length?`<p class="note">${run.length} meja masih berjalan (${run.map(t=>xe(t.n)).join(', ')}). Tagihannya masuk ke shift berikutnya saat dibayar.</p>`:''}
+ <div class="row"><button type="button" class="btn red" data-sh="close">Tutup shift & buat laporan</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`);shCalc()}
+function shRead(){const s=shOpen();if(!s)return null;const o=shSum(s),act={},sel={};let tot=0,miss='';
+ SH_M.forEach(m=>{const el=$('#shA_'+m),v=el?el.value.trim():'';if(v===''){if(!miss)miss=m;sel[m]=null;return}act[m]=Math.max(0,Math.round(+v||0));sel[m]=act[m]-(o.pm[m]||0);tot+=sel[m]});
+ const pec={};let kas=0;SH_PEC.forEach(v=>{const n=Math.max(0,Math.floor(+(($('#shP_'+v)||{}).value||0)));if(n){pec[v]=n;kas+=n*v}});act.kas=kas;sel.kas=kas-(+s.modal||0);tot+=sel.kas;
+ return {s,o,act,sel,tot,pec,miss}}
+function shCalc(){const r=shRead();if(!r)return;const pill=v=>`<span class="pill ${shSelCls(v)}">${shSelTxt(v)}</span>`;
+ SH_M.forEach(m=>{const el=$('#shD_'+m);if(el)el.innerHTML=r.sel[m]==null?'-':pill(r.sel[m])});
+ $('#shKas').textContent=rp(r.act.kas);$('#shDK').innerHTML=pill(r.sel.kas);$('#shSel').innerHTML=r.miss?'Isi semua metode dulu':pill(r.tot);
+ const nl=$('#shNL');if(nl)nl.textContent=r.tot||SH_M.some(m=>r.sel[m])||r.sel.kas?'Catatan selisih (wajib)':'Catatan (tidak wajib)'}
+function shClose(){const r=shRead();if(!r)return;if(r.miss){toast('Isi jumlah aktual '+r.miss+' (isi 0 kalau tidak ada)');$('#shA_'+r.miss).focus();return}
+ const note=$('#shNote').value.trim(),any=SH_M.some(m=>r.sel[m])||r.sel.kas;if(any&&note.length<3){toast('Ada selisih. Tulis catatan penyebabnya dulu.');$('#shNote').focus();return}
+ const s=r.s;Object.assign(s,{tutup:Date.now(),cby:shWho(),sys:r.o,act:r.act,sel:r.sel,selT:r.tot,pec:r.pec,note,meja:tables.filter(t=>t.st==='play'||t.st==='bill').map(t=>t.n)});
+ toast('Shift ditutup'+(r.tot?', selisih: '+shSelTxt(r.tot):', semua pas'));shRep(s.id)}
+/* laporan satu shift (format struk 58 mm) */
+function shRep(id){const s=shOf(curT).find(x=>x.id===id);if(!s)return;const o=s.tutup?s.sys:shSum(s),L=(a,v)=>`<div class="rl"><span>${a}</span><span>${v}</span></div>`,hr='<div class="hr"></div>',t=tOf(curT)||{};
+ openDlg(`<h2>Laporan shift ${s.tutup?'':'(berjalan)'}</h2><div class="rcpt"><div style="text-align:center"><b>${xe((t.n||'CAFE MAHJONG').toUpperCase())}</b><br>LAPORAN SHIFT KAS<br>${xe(s.id)}</div>${hr}
+ ${L('Buka',shDT(s.buka))}${L('Oleh',xe(s.by))}${s.tutup?L('Tutup',shDT(s.tutup))+L('Oleh',xe(s.cby||'-'))+L('Lama shift',shDur(s.buka,s.tutup)):''}${s.nb?L('Catatan buka',xe(s.nb)):''}${hr}
+ ${L('Transaksi',o.n)}${L('Sewa meja',rp(o.sewa))}${L('F&B',rp(o.fb))}${L('Service',rp(o.sv))}${L('PB1',rp(o.tax))}${o.dp?L('DP booking dipotong','-'+rp(o.dp)):''}${L('<b>Total diterima</b>','<b>'+rp(o.tot)+'</b>')}${hr}
+ ${Object.entries(o.pm).filter(([m,v])=>v||SH_M.includes(m)).map(([m,v])=>L(xe(m)+' sistem',rp(v))+(s.act&&s.act[m]!=null?L('&nbsp; aktual',rp(s.act[m]))+L('&nbsp; selisih',shSelTxt(s.sel[m])):'')).join('')}${hr}
+ ${L('Modal awal kas',rp(s.modal))}${s.act?L('Kas fisik dihitung',rp(s.act.kas))+L('Selisih kas',shSelTxt(s.sel.kas)):''}
+ ${s.tutup?hr+L('<b>TOTAL SELISIH</b>','<b>'+shSelTxt(s.selT)+'</b>')+(s.note?L('Catatan',xe(s.note)):'')+(s.meja&&s.meja.length?L('Pindah ke shift berikut',xe(s.meja.join(', '))):''):''}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" data-act="print">Cetak ke printer thermal 58 mm</button><button type="button" class="btn ghost" data-shx="${xe(s.id)}">Excel</button><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`)}
+function shXl(ids){const S=shOf(curT).filter(s=>ids.includes(s.id)),t=tOf(curT)||{};if(!S.length){toast('Tidak ada shift untuk di-export');return}
+ const H=['No','ID shift','Buka','Dibuka oleh','Tutup','Ditutup oleh','Transaksi','Total diterima','Modal awal',...SH_M.flatMap(m=>[m+' sistem',m+' aktual',m+' selisih']),'Kas fisik','Selisih kas','Total selisih','Catatan'];
+ const rows=[H,...S.map((s,i)=>{const o=s.tutup?s.sys:shSum(s),a=s.act||{},e=s.sel||{};return [i+1,s.id,shDT(s.buka),s.by,s.tutup?shDT(s.tutup):'Berjalan',s.cby||'',o.n,o.tot,s.modal,...SH_M.flatMap(m=>[o.pm[m]||0,a[m]??'',e[m]??'']),a.kas??'',e.kas??'',s.selT??'',s.note||''] })];
+ const tr=S.flatMap(s=>salesOf(curT).filter(x=>x.sh===s.id).map(x=>[s.id,new Date(x.at).toLocaleString('id-ID'),x.id,x.t,x.m,x.tot,x.by||'']));
+ dl(makeXlsx([{name:'Shift',rows,w:[5,16,20,16,20,16,10,14,12,...SH_M.flatMap(()=>[12,12,12]),12,12,12,40]},{name:'Transaksi',rows:[['ID shift','Waktu','No transaksi','Meja','Metode','Total','Kasir'],...tr],w:[16,20,16,10,26,12,16]}]),'shift-'+(t.slug||'cafe')+'-'+(S.length===1?S[0].id:DMY().replace(/\//g,'-'))+'.xlsx')}
+let shP='7';
+V.shift=()=>{const s=shOpen(),now=Date.now(),lim={'7':7,'30':30,all:1e5}[shP],L=shOf(curT).filter(x=>x.tutup&&now-x.buka<=lim*864e5),sumSel=L.reduce((a,x)=>a+(+x.selT||0),0),o=s?shSum(s):null;
+ return `<h1>Shift kas <span class="code">K-05</span></h1><p class="sub">Buka shift dengan modal awal, tutup dengan menghitung uang dan bukti pembayaran, lalu lihat selisihnya per kasir.</p>
+ <div class="card" style="margin-bottom:16px">${s?`<div class="row" style="justify-content:space-between;align-items:start"><div><h2 style="margin:0">Shift berjalan <span class="pill p-ok">Buka</span></h2><p style="margin:6px 0 0;color:var(--mut)">Dibuka ${shDT(s.buka)} oleh ${xe(s.by)} · ${shDur(s.buka,now)}</p></div>${shCan()?`<button type="button" class="btn red" data-sh="closedlg">Tutup shift</button>`:''}</div>
+  <div class="kpis" style="margin-top:12px"><div class="card kpi"><div class="l">Modal awal</div><div class="v"><small>Rp</small>${Math.round(s.modal).toLocaleString('id-ID')}</div></div><div class="card kpi"><div class="l">Transaksi</div><div class="v">${o.n}</div></div><div class="card kpi"><div class="l">Total diterima</div><div class="v"><small>Rp</small>${Math.round(o.tot).toLocaleString('id-ID')}</div><div class="d" style="color:var(--mut)">${SH_M.map(m=>m+' '+rp(o.pm[m]||0)).join(' · ')}</div></div></div>
+  <button type="button" class="btn ghost" style="margin-top:10px" data-shr="${xe(s.id)}">Lihat laporan sementara</button>`
+ :`<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Tidak ada shift berjalan</h2><p style="margin:6px 0 0;color:var(--mut)">Pembayaran di kasir terkunci sampai shift dibuka.</p></div>${shCan()?'<button type="button" class="btn red" data-sh="opendlg">Buka shift</button>':''}</div>`}</div>
+ <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Riwayat shift</h2><div class="row" style="gap:8px"><div class="tabs" style="margin:0">${[['7','7 hari'],['30','30 hari'],['all','Semua']].map(([k,l])=>`<button type="button" class="cat ${shP===k?'on':''}" data-shp="${k}">${l}</button>`).join('')}</div><button type="button" class="btn ghost" data-shxa="1">Export Excel</button></div></div>
+ ${L.length?`<p style="margin:10px 0 0;color:var(--mut)">${L.length} shift · total selisih <span class="pill ${shSelCls(sumSel)}">${shSelTxt(sumSel)}</span></p>
+ <table class="t2 stack" style="margin-top:10px"><thead><tr><th>Buka</th><th>Kasir</th><th>Lama</th><th class="n">Transaksi</th><th class="n">Diterima</th><th class="n">Selisih</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td data-l="Buka">${shDT(x.buka)}</td><td data-l="Kasir">${xe(x.by)}${x.cby&&x.cby!==x.by?' → '+xe(x.cby):''}</td><td data-l="Lama">${shDur(x.buka,x.tutup)}</td><td class="n" data-l="Transaksi">${x.sys?x.sys.n:0}</td><td class="n" data-l="Diterima">${rp(x.sys?x.sys.tot:0)}</td><td class="n" data-l="Selisih"><span class="pill ${shSelCls(+x.selT||0)}">${shSelTxt(+x.selT||0)}</span>${x.note?`<br><small style="color:var(--mut)">${xe(x.note)}</small>`:''}</td><td><button type="button" class="btn ghost" data-shr="${xe(x.id)}">Lihat</button></td></tr>`).join('')}</tbody></table>`
+ :'<p style="color:var(--mut);margin:10px 0 0">Belum ada shift yang ditutup di periode ini.</p>'}</div>`};
+{const _vk=V.kasir;V.kasir=()=>{const h=_vk(),b=shBar();if(!b)return h;const i=h.indexOf('</p>');return i<0?b+h:h.slice(0,i+4)+b+h.slice(i+4)}}
+/* tombol shift; pembayaran dikunci selama shift belum dibuka */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sh],[data-shr],[data-shx],[data-shxa],[data-shp],[data-act="paynow"],[data-pp],[data-qzmk]');if(!b)return;const d=b.dataset;
+ if(d.act==='paynow'||d.pp!=null||d.qzmk!=null){if(shNeed()&&!shOpen()){e.preventDefault();e.stopImmediatePropagation();toast('Buka shift kas dulu sebelum menerima pembayaran');shOpenDlg()}return}
+ e.preventDefault();e.stopImmediatePropagation();
+ if(d.sh==='opendlg'){if(shOpen()){toast('Shift sudah dibuka');rerender();return}shOpenDlg()}
+ else if(d.sh==='open'){if(shOpen()){closeDlg();rerender();return}const v=+$('#shModal').value;if(!(v>=0)||$('#shModal').value===''){toast('Isi modal awal kas (boleh 0)');return}const now=Date.now();
+  shOf(curT).unshift({id:'SH-'+now.toString(36).toUpperCase()+Math.floor(Math.random()*36).toString(36).toUpperCase(),buka:now,by:shWho(),uid:staff?staff.id:'',modal:Math.round(v),nb:$('#shNb').value.trim().slice(0,120),tutup:null});
+  closeDlg();toast('Shift dibuka dengan modal '+rp(v));rerender()}
+ else if(d.sh==='closedlg')shCloseDlg();
+ else if(d.sh==='close'){shClose();rerender()}
+ else if(d.shr)shRep(d.shr);
+ else if(d.shx)shXl([d.shx]);
+ else if(d.shxa){const now=Date.now(),lim={'7':7,'30':30,all:1e5}[shP];shXl(shOf(curT).filter(x=>now-x.buka<=lim*864e5).map(x=>x.id))}
+ else if(d.shp){shP=d.shp;rerender()}},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('shin'))shCalc()});
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
