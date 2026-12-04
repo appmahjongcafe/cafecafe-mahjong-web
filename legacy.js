@@ -2656,6 +2656,113 @@ document.addEventListener('change',e=>{const g=e.target;if(!g)return;
  else if(g.dataset&&g.dataset.skizin){SKA.skorSimpan(g.dataset.skizin,[{t:'catat',on:g.checked}]).then(x=>{SKM[x.meja]=x;if(SKB&&SKB.tok===x.token)SKB.d=x;toast(g.checked?'Member yang duduk sekarang bisa mencatat skor':'Hanya kasir yang mencatat skor')}).catch(err=>{g.checked=!g.checked;toast(err.message)})}
  else if(g.dataset&&g.dataset.skn!=null&&SKB){const i=+g.dataset.skn,n=skClean(g.value)||('Pemain '+(i+1));players[i]=n;if(SEATS[i])SEATS[i].n=n;skPush();rerender()}});
 
+/* ===== Layar TV papan skor =====
+   Link khusus per cafe (server: tabel layar_tv) dibuka di TV/monitor cafe tanpa login: ?tv=<token>#<slug>-tv.
+   Menampilkan skor semua meja yang mencatat skor lewat QR kursi (meja_skor), meja lain yang sedang main, dan
+   klasemen turnamen yang sedang berjalan kalau fitur turnamen sudah ada. Admin cafe membuat dan mencabut link
+   di menu Layar TV. Perhitungan skor memakai skHitung (aturan yang sama dengan Papan skor). */
+const TVD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab lewat BroadcastChannel)
+ const K='cm-tv-demo',bc=('BroadcastChannel' in window)?new BroadcastChannel('cm-tv-demo'):null;
+ const db=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(_){return {}}},put=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(_){}};
+ const hx=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const isAd=()=>role()==='admin'||role()==='owner';
+ const js=r=>({id:r.id,tenant:r.tenant,nama:r.nama,aktif:r.aktif,dibuat_at:r.dibuat_at,dicabut_at:r.dicabut_at||null,dilihat_at:r.dilihat_at||null,...(r.aktif?{token:r.token}:{})});
+ const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
+ const skAktif=r=>r.status==='aktif'&&Date.now()-r.at<18*3600e3;
+ return {
+  tvBuat:(tid,nama)=>P(()=>{if(!isAd())throw new Error('Hanya admin cafe ini atau owner yang bisa membuat link layar TV');let n=String(nama||'').replace(/\s+/g,' ').trim();if(!n)n='Layar TV';
+   if(/[<>"'&`]/.test(n))throw new Error('Nama layar tidak boleh berisi < > " \' & `');const o=db();if(Object.values(o).filter(x=>x.tenant===tid&&x.aktif).length>=10)throw new Error('Maksimal 10 link layar TV aktif per cafe. Cabut link yang tidak dipakai dulu.');
+   const r={id:hx(),token:hx(),tenant:tid,nama:n.slice(0,40),aktif:true,dibuat_at:new Date().toISOString()};o[r.id]=r;put(o);return js(r)}),
+  tvDaftar:tid=>P(()=>{if(!isAd())throw new Error('Hanya admin cafe ini atau owner');const L=Object.values(db()).filter(x=>x.tenant===tid);
+   return [...L.filter(x=>x.aktif).sort((a,b)=>b.dibuat_at<a.dibuat_at?-1:1),...L.filter(x=>!x.aktif).sort((a,b)=>(b.dicabut_at||'')<(a.dicabut_at||'')?-1:1).slice(0,20)].map(js)}),
+  tvCabut:id=>P(()=>{const o=db(),r=o[id];if(!r||!isAd())throw new Error('Link layar TV tidak ditemukan');if(r.aktif){r.aktif=false;r.dicabut_at=new Date().toISOString();put(o);bc&&bc.postMessage({tok:r.token,st:'cabut'})}return js(r)}),
+  tvLihat:tok=>P(()=>{const o=db(),r=Object.values(o).find(x=>x.token===tok);if(!r)return null;const t=tOf(r.tenant)||{};
+   if(!r.aktif)return {status:'cabut',cafe:t.n||'',slug:t.slug||'',tenant:r.tenant};
+   if(!r.dilihat_at||Date.now()-Date.parse(r.dilihat_at)>60000){r.dilihat_at=new Date().toISOString();put(o)}
+   let sk={};try{sk=JSON.parse(localStorage.getItem('cm-skor-demo')||'{}')}catch(_){}
+   const meja=Object.values(sk).filter(x=>x.tenant===r.tenant&&skAktif(x)).sort((a,b)=>a.meja<b.meja?-1:1).map(x=>({meja:x.meja,rule:x.rule,kursi:x.kursi.map(k=>({n:k.n,akun:!!k.uid})),rounds:JSON.parse(JSON.stringify(x.rounds)),rcfg:{...x.rcfg},pemula:!!x.pemula,versi:x.versi,dibuat_at:new Date(x.at).toISOString()}));
+   let tur=[];try{const f=window.CM_TURNAMEN_TV;const v=typeof f==='function'?f(r.tenant):[];tur=Array.isArray(v)?v:[]}catch(_){}
+   return {status:'aktif',cafe:t.n||'',slug:t.slug||'',tenant:r.tenant,nama:r.nama,meja,main:r.tenant===curT?tables.filter(x=>x.st==='play'||x.st==='bill').map(x=>({n:x.n,st:x.st})):[],turnamen:tur,waktu:new Date().toISOString()}}),
+  tvDengar:(tok,cb)=>{const sb=('BroadcastChannel' in window)?new BroadcastChannel('cm-skor-demo'):null,f=e=>cb({v:Date.now()}),g=e=>{const m=e.data||{};if(m.tok===tok)cb({st:m.st})},h=e=>{if(e.key==='cm-skor-demo'||e.key===K)cb({})};
+   sb&&sb.addEventListener('message',f);bc&&bc.addEventListener('message',g);addEventListener('storage',h);setTimeout(()=>cb({sub:'SUBSCRIBED'}),0);
+   return ()=>{try{sb&&sb.close()}catch(_){}bc&&bc.removeEventListener('message',g);removeEventListener('storage',h)}}};
+})();
+const TVA=CLOUD?CMB:TVD;
+if(!ico.tv)ico.tv='M3 5h18v12H3zM8 21h8M12 17v4';
+views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'layartv',t:'Layar TV',s:'Papan skor di TV cafe',i:'tv',r:['admin'],g:'Pengaturan cafe'});
+views.push({id:'tv',t:'Layar TV',s:'',i:'tv',r:['tamu','user','spv','admin','dapur','owner'],hide:true});
+const tvUrl=x=>{const s=(tOf(x.tenant)||{}).slug||'';return `${WEBU}?tv=${x.token}#${s?s+'-':''}tv`};
+const TVS={tok:'',on:'',d:null,err:'',un:null,iv:0,live:false,busy:false,at:0,pg:0,tick:0,clk:0,lock:null,deb:0,cur:0};
+const tvIsHash=()=>/(^#|-)tv$/.test(location.hash);
+function tvTok(){if(TVS.tok)return TVS.tok;const t=(new URLSearchParams(location.search).get('tv')||'').toLowerCase();if(/^[a-f0-9]{32}$/.test(t))TVS.tok=t;return TVS.tok}
+function tvTarik(){if(!TVS.tok||TVS.busy)return;TVS.busy=true;TVS.at=Date.now();const t=TVS.tok;
+ TVA.tvLihat(t).then(d=>{TVS.busy=false;if(TVS.tok!==t)return;const a=JSON.stringify({...(TVS.d||{}),waktu:0}),n=d||{status:'hilang'},hadErr=!!TVS.err;TVS.d=n;TVS.err='';if((a!==JSON.stringify({...n,waktu:0})||hadErr)&&tvIsHash())rerender()})
+ .catch(err=>{TVS.busy=false;const had=TVS.err;TVS.err=err.message||'Koneksi terputus';if(!had&&tvIsHash())rerender()})}
+function tvOn(){const t=TVS.tok;if(!t||TVS.on===t)return;tvOff();TVS.on=t;
+ TVS.un=TVA.tvDengar(t,p=>{if(p.sub){const l=p.sub==='SUBSCRIBED';if(l!==TVS.live){TVS.live=l;if(tvIsHash())rerender()}return}if(p.st==='cabut'){TVS.d={...(TVS.d||{}),status:'cabut'};if(tvIsHash())rerender();return}clearTimeout(TVS.deb);TVS.deb=setTimeout(tvTarik,400)});
+ TVS.iv=setInterval(()=>{if(document.hidden||!tvIsHash())return;if(!TVS.live||Date.now()-TVS.at>20000)tvTarik()},5000);
+ TVS.tick=setInterval(()=>{if(!tvIsHash()||!TVS.d||TVS.d.status!=='aktif')return;TVS.pg++;const e=document.querySelector('.tv');if(e&&e.dataset.rot==='1')rerender()},12000);
+ TVS.clk=setInterval(()=>{const e=document.getElementById('tvJam');if(e)e.textContent=tvJam()},10000);tvTarik()}
+function tvOff(){try{TVS.un&&TVS.un()}catch(_){}TVS.un=null;TVS.on='';clearInterval(TVS.iv);clearInterval(TVS.tick);clearInterval(TVS.clk)}
+const tvJam=()=>{const d=new Date();return p2(d.getHours())+'.'+p2(d.getMinutes())};
+function tvLock(){try{if(!TVS.lock&&navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').then(l=>{TVS.lock=l;l.addEventListener('release',()=>{TVS.lock=null})}).catch(()=>{})}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('tvmode')){tvLock();tvTarik()}});
+addEventListener('hashchange',()=>{const on=tvIsHash();document.body.classList.toggle('tvmode',on);if(!on)tvOff()});
+document.addEventListener('fullscreenchange',()=>{if(tvIsHash())rerender()});
+document.addEventListener('mousemove',()=>{const e=document.querySelector('.tv');if(!e)return;e.classList.remove('nocur');clearTimeout(TVS.cur);TVS.cur=setTimeout(()=>{const x=document.querySelector('.tv');x&&x.classList.add('nocur')},3000)});
+function tvCara(d,r){const nm=i=>xe(((d.kursi||[])[i]||{}).n||('Kursi '+(i+1))),RU=RULES[d.rule]||RULES.sederhana;
+ return r.k!=null?`${nm(r.k)} kuartet ${r.v===6?'tertutup':'terbuka'}`:r.pen!=null?`Sanksi untuk ${nm(r.pen)}`:r.w==null?'Seri':`${nm(r.w)} ${d.rule==='trad'?'Mah Jong':r.how==='zimo'?'menang zimo':r.d!=null?'menang dari buangan '+nm(r.d):'menang'}${RU.u&&r.f!=null?' · '+Number(r.f).toLocaleString('id-ID'):''}`}
+function tvKartu(d){let R;try{R=skHitung(d)}catch(_){return ''}const RU=RULES[d.rule]||RULES.sederhana,lb=skLbl(d),fin=R.N&&R.g>=R.N,last=(d.rounds||[])[d.rounds.length-1];
+ const st=fin?`Selesai · ${R.N} ${lb.toLowerCase()}`:`${lb} ${R.g+1}${R.N?' dari '+R.N:''}${R.showD?' · Angin '+W4[R.rw]:''}`;
+ return `<div class="tvc"><div class="tvch"><b>${xe(d.meja)}</b><span>${xe(RU.n)}<br>${st}</span></div>
+ ${R.ord.map(([v,i],j)=>`<div class="tvr ${j===0&&R.g?'r1':''}"><span class="no">${j+1}</span><span class="nm">${xe((d.kursi[i]||{}).n||'')}<small>Kursi ${i+1} · ${W4[R.win[i]]}${R.showD&&R.dl===i&&!fin?' · dealer':''}${fin&&j===0&&R.g?' · juara':''}</small></span><span class="sc ${v<0?'neg':''}">${d.rule==='riichi'?v.toLocaleString('id-ID'):nf(v)}</span></div>`).join('')}
+ <div class="tvlast">${last?'Terakhir: '+tvCara(d,last):'Belum ada skor yang dicatat'}</div></div>`}
+function tvTurnamen(T,pg){const t=T[pg%T.length],K=(t.klasemen||[]).slice(0,12);
+ return `<div class="tvt"><h2>${xe(t.nama||'Turnamen')}</h2><div class="bb">Klasemen${t.babak?' · '+xe(t.babak):''}${T.length>1?` · ${pg%T.length+1}/${T.length}`:''}</div>
+ ${K.length?`<table><tbody>${K.map((k,j)=>`<tr><td style="width:2.2em">${xe(k.no!=null?k.no:j+1)}</td><td>${xe(k.nama||'')}</td><td class="n">${xe(k.poin!=null?Number(k.poin).toLocaleString('id-ID'):'')}</td>${K.some(x=>x.main!=null)?`<td class="n" style="opacity:.7;font-weight:500">${k.main!=null?xe(k.main)+' main':''}</td>`:''}</tr>`).join('')}</tbody></table>`:'<p style="opacity:.75;margin:0">Klasemen belum ada.</p>'}</div>`}
+V.tv=()=>{document.body.classList.add('tvmode');tvTok();tvLock();const d=TVS.d,t=d&&d.tenant?tOf(d.tenant):null,fs=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const head=(sub)=>`<div class="tvtop">${t?tLogo(t,Math.round(Math.max(44,Math.min(96,innerWidth*.035)))):''}<div><h1>${xe((d&&d.cafe)||(t&&t.n)||window.APP_NAME||'Cafe Mahjong')}</h1><div class="sub">${sub}</div></div>
+  <span class="tvlive ${TVS.err||!TVS.live?'off':''}"><i></i>${TVS.err?'Koneksi terputus, mencoba lagi':TVS.live?'Langsung':'Diperbarui tiap 5 detik'}</span><span class="tvjam" id="tvJam">${tvJam()}</span>${fs?'':'<button type="button" class="tvfs" data-tvfs="1">Layar penuh</button>'}</div>`;
+ const msg=(h,p)=>`<div class="tv">${head('Papan skor')}<div class="tvmsg"><div><h2>${h}</h2><p>${p}</p></div></div></div>`;
+ if(!TVS.tok)return msg('Layar TV papan skor','Buka link layar TV yang dibuat admin cafe di menu <b>Layar TV</b>. Link itu berisi kode khusus cafe.');
+ tvOn();if(!d)return msg(TVS.err?'Tidak bisa memuat skor':'Memuat papan skor...',TVS.err?xe(TVS.err)+'. Mencoba lagi otomatis.':'Sebentar ya.');
+ if(d.status==='hilang')return msg('Link tidak dikenal','Kode di link ini tidak ditemukan. Minta admin cafe membuat link layar TV yang baru.');
+ if(d.status==='cabut')return msg('Link layar TV sudah dicabut','Admin cafe sudah mencabut link ini, jadi skor tidak ditampilkan lagi. Minta admin membuat link baru di menu Layar TV.');
+ if(d.status!=='aktif')return msg('Cafe sedang tidak aktif','Papan skor cafe ini sementara tidak ditampilkan.');
+ const M=d.meja||[],T=(d.turnamen||[]).filter(x=>x&&typeof x==='object'),wt=T.length>0,cap=wt?4:6,pages=Math.max(1,Math.ceil(M.length/cap)),pg=TVS.pg%pages,P=M.slice(pg*cap,pg*cap+cap);
+ const n=P.length,cols=n<=1?1:wt?2:n<=4?2:3,ada=new Set(M.map(x=>x.meja)),lain=(d.main||[]).filter(x=>!ada.has(x.n)),rot=pages>1||T.length>1;
+ const grid=n?`<div class="tvgrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${P.map(tvKartu).join('')}</div>`
+  :`<div class="tvmsg"><div><h2>Belum ada meja yang mencatat skor</h2><p>Skor tampil di sini begitu kasir membuat QR kursi di meja yang sedang main (Kasir > ketuk meja > Buat QR kursi & skor sinkron).</p></div></div>`;
+ return `<div class="tv" data-rot="${rot?1:0}">${head(`Papan skor langsung · ${M.length} meja mencatat skor`)}
+ <div class="tvbody ${wt?'wt':''}">${grid}${wt?tvTurnamen(T,TVS.pg):''}</div>
+ <div class="tvfoot">${lain.length?`<span>Juga sedang main: ${lain.map(x=>xe(x.n)+(x.st==='bill'?' (menunggu bayar)':'')).join(' · ')}</span>`:''}<span>Scan QR di kursi untuk melihat skor mejamu di HP.</span>${pages>1?`<span class="pg">Halaman ${pg+1} dari ${pages}</span>`:''}</div></div>`};
+// admin: kelola link TV
+const TVL={L:null,for:'',busy:false,err:''};
+function tvlLoad(force){if(!curT)return;if(!force&&(TVL.busy||(TVL.for===curT&&TVL.L)))return;TVL.busy=true;const t0=curT;
+ TVA.tvDaftar(t0).then(L=>{TVL.busy=false;if(curT!==t0)return;TVL.for=t0;TVL.L=L||[];TVL.err='';if(/layartv$/.test(location.hash))rerender()})
+ .catch(e=>{TVL.busy=false;if(curT!==t0)return;TVL.for=t0;TVL.L=[];TVL.err=e.message;if(/layartv$/.test(location.hash))rerender()})}
+const tvTgl=s=>s?new Date(s).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+V.layartv=()=>{document.body.classList.remove('tvmode');tvlLoad();const L=TVL.for===curT?TVL.L:null,A=L?L.filter(x=>x.aktif):[],C=L?L.filter(x=>!x.aktif):[];
+ const row=x=>{const u=tvUrl(x),wa='https://wa.me/?text='+encodeURIComponent('Link layar TV papan skor '+tName(curT)+' ('+x.nama+'): '+u);
+  return `<div class="part" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><b>${xe(x.nama)}</b><br><small style="color:var(--mut)">Dibuat ${xe(tvTgl(x.dibuat_at))} · ${x.dilihat_at?'terakhir tampil '+xe(lyAgo(x.dilihat_at)):'belum pernah dibuka'}</small></div><span class="pill p-ok">Aktif</span></div>
+  <div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><input readonly value="${xe(u)}" style="flex:1;min-width:0;font-size:12px" aria-label="Link ${xe(x.nama)}"><button type="button" class="btn ghost sm" style="flex:none" data-lcp="${xe(u)}">Salin link</button></div>
+  <div class="row" style="gap:6px;margin-top:8px"><a class="btn ghost sm" href="${xe(u)}" target="_blank" rel="noopener" style="text-decoration:none">Buka</a><a class="btn ghost sm" href="${xe(wa)}" target="_blank" rel="noopener" style="text-decoration:none">Kirim lewat WA</a><button type="button" class="btn ghost sm" data-tvqr="${xe(x.id)}">Tampilkan QR</button><button type="button" class="btn ghost sm" data-tvcabut="${xe(x.id)}">Cabut</button></div></div>`};
+ return `<h1>Layar TV papan skor</h1><p class="sub">Tampilkan skor semua meja yang sedang main di TV atau monitor cafe. Link dibuka di browser TV tanpa login dan berubah sendiri setiap kali skor dicatat.</p>
+ <div class="grid g2" style="align-items:start"><form class="card" id="tvF"><h2>Buat link TV baru</h2><label class="f"><span>Nama layar (supaya mudah dikenali)</span><input id="tvNm" maxlength="40" placeholder="Contoh: TV dekat kasir"></label><button class="btn red" style="width:100%">Buat link TV</button>
+ <p class="note" style="margin-bottom:0">Satu link untuk satu TV. Maksimal 10 link aktif. Siapa pun yang memegang link bisa melihat skor (tanpa nama akun atau nomor HP), jadi cabut link yang tidak dipakai lagi.</p></form>
+ <div class="card"><h2>Cara memasang di TV</h2><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Buat link, beri nama sesuai letak TV-nya.</li><li>Di TV (Smart TV, Android TV box, atau laptop yang disambung HDMI) buka browser seperti Chrome, lalu buka linknya. Paling mudah: tekan <b>Kirim lewat WA</b>, lalu buka pesan itu dari WhatsApp Web di TV atau laptop.</li><li>Tekan <b>Layar penuh</b> di pojok kanan atas layar TV.</li><li>Skor tampil untuk meja yang dibuatkan QR kursi di Kasir (ketuk meja > <b>Buat QR kursi & skor sinkron</b>). Meja lain yang sedang main ditulis di bagian bawah. Klasemen turnamen yang sedang berjalan ikut tampil di samping.</li><li>Kalau link tersebar ke orang lain atau TV tidak dipakai lagi, tekan <b>Cabut</b>. Layar itu langsung berhenti menampilkan skor.</li></ol></div></div>
+ <div class="card" style="margin-top:16px"><h2>Link TV aktif${A.length?' ('+A.length+')':''}</h2>${TVL.err?`<p class="note">${xe(TVL.err)}</p>`:''}${!L?'<p style="color:var(--mut);margin:0">Memuat...</p>':A.length?A.map(row).join(''):'<p style="color:var(--mut);margin:0">Belum ada link TV. Buat link pertama di atas.</p>'}</div>
+ ${C.length?`<div class="card" style="margin-top:16px"><h2>Sudah dicabut</h2>${C.map(x=>`<div class="price"><span>${xe(x.nama)}<br><small style="color:var(--mut)">Dibuat ${xe(tvTgl(x.dibuat_at))}</small></span><small style="color:var(--mut)">Dicabut ${xe(tvTgl(x.dicabut_at))}</small></div>`).join('')}</div>`:''}`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tvfs],[data-tvqr],[data-tvcabut],[data-tvcabutok]');if(!b)return;const d=b.dataset;
+ if(d.tvfs){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)try{const p=f.call(el);p&&p.catch&&p.catch(()=>toast('Layar penuh tidak didukung browser ini. Pakai tombol layar penuh di remote/browser TV.'))}catch(_){}else toast('Layar penuh tidak didukung browser ini. Pakai tombol layar penuh di remote/browser TV.')}
+ else if(d.tvqr){const x=(TVL.L||[]).find(y=>y.id===d.tvqr);if(!x||!x.token)return;const u=tvUrl(x);openDlg(`<h2>QR layar TV · ${xe(x.nama)}</h2><p style="margin-top:0;color:var(--mut)">Pindai dengan kamera HP atau tablet yang akan disambungkan ke TV (HDMI atau cast), lalu buka linknya di browser.</p><div style="text-align:center;background:#fff;border-radius:10px;padding:12px">${CMB.qrSvg(u,220)}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-lcp="${xe(u)}">Salin link</button><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`)}
+ else if(d.tvcabut){const x=(TVL.L||[]).find(y=>y.id===d.tvcabut);if(!x)return;openDlg(`<h2>Cabut link ${xe(x.nama)}?</h2><p style="margin-top:0">TV yang memakai link ini langsung berhenti menampilkan skor, dan link tidak bisa dipakai lagi. Kalau TV itu masih dipakai, buat link baru lalu buka di TV.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-act="dlgx">Batal</button><button type="button" class="btn red" data-tvcabutok="${xe(x.id)}">Cabut link</button></div>`)}
+ else if(d.tvcabutok){b.disabled=true;TVA.tvCabut(d.tvcabutok).then(x=>{closeDlg();toast('Link '+x.nama+' dicabut. TV itu tidak menampilkan skor lagi.');const L=TVL.L||[],k=L.findIndex(y=>y.id===x.id);if(k>=0)L[k]=x;rerender();tvlLoad(true)}).catch(err=>{b.disabled=false;toast(err.message)})}});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||f.id!=='tvF')return;e.preventDefault();e.stopImmediatePropagation();const bt=f.querySelector('button.red');bt&&(bt.disabled=true);
+ TVA.tvBuat(curT,($('#tvNm')||{}).value||'').then(x=>{toast('Link '+x.nama+' dibuat. Salin atau kirim linknya ke TV.');TVL.L=[x,...(TVL.L||[])];TVL.for=curT;rerender();tvlLoad(true)}).catch(err=>{bt&&(bt.disabled=false);toast(err.message)})},true);
+if(tvTok()&&!tvIsHash()){const h=location.hash.slice(1),v=views.find(x=>h.endsWith('-'+x.id));history.replaceState(null,'',location.pathname+location.search+'#'+(!h||views.some(x=>x.id===h)?'tv':v?h.slice(0,-v.id.length)+'tv':h+'-tv'))}
+if(tvIsHash())document.body.classList.add('tvmode');
+
 /* ===== Panggil staf & antrian meja =====
    Pemain di meja memanggil staf lewat halaman QR kursi (tanpa login pun bisa) atau lewat akun member (menu Panggil staf).
    Kasir/supervisor/admin mendapat kartu besar + bunyi di halaman mana pun, lalu menandai ditangani/selesai di menu
