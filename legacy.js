@@ -10,7 +10,7 @@ const ico={check:'M4 12l5 5L20 6',home:'M3 11l9-8 9 8v10H3z',cal:'M4 5h16v16H4zM
 Object.assign(ico,{clock:'M12 3a9 9 0 1 1-.01 0M12 7v5l3 2',tag:'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',seat:'M5 11h14v3H5zM7 14v6M17 14v6M7 11V6h10v5'});
 const svg=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${ico[k]}"/></svg>`;
 const views=[
- {id:'beranda',t:'Beranda',s:'Harga & promo',i:'home',r:['tamu','user','spv','admin'],g:'Utama'},
+ {id:'beranda',t:'Beranda',s:'Harga & promo',i:'home',r:['tamu','user','spv','admin','dapur'],g:'Utama'},
  {id:'akun',t:'Akun',s:'Daftar & masuk',i:'user',r:['tamu'],g:'Utama'},
  {id:'booking',t:'Booking',s:'Jadwal meja',i:'cal',r:['tamu','user','spv','admin'],g:'Operasional'},
  {id:'verif',t:'Verifikasi DP',s:'Bukti transfer',i:'check',r:['spv','admin'],g:'Operasional'},
@@ -150,9 +150,9 @@ const ACCS=[{u:'sinta',email:'sinta@contoh.id',pw:'sinta123',role:'tamu',nama:'S
  {u:'admin.gading',email:'admin.gading@cafemahjong.id',pw:'admin123',role:'admin',nama:'Maria Tan',t:'kgd'},{u:'dapur.kemang',email:'dapur@cafemahjong.id',pw:'dapur123',role:'dapur',nama:'Sari Wulandari',t:'kmg'},{u:'kasir.gading',email:'kasir.gading@cafemahjong.id',pw:'kasir123',role:'user',nama:'Joko Santoso',t:'kgd'}];
 const uNorm=v=>v.trim().toLowerCase(),uOk=v=>/^[a-z0-9._]{4,20}$/.test(v),uTaken=(v,ex)=>ACCS.some(a=>a.u===v&&a!==ex),eTaken=(v,ex)=>ACCS.some(a=>a.email===v&&a!==ex);
 const U_HINT='4-20 karakter: huruf kecil, angka, titik, atau garis bawah';
-const HOME={user:'kasir',spv:'kasir',admin:'keuangan',owner:'tenant',dapur:'dapur'};
+const HOME={user:'beranda',spv:'beranda',admin:'beranda',owner:'beranda',dapur:'beranda',tamu:'beranda'};
 function nav(cur){views.forEach(x=>{if(x.id==='akun'){x.t=member?'Profil':'Akun';x.s=member?'Data & riwayat':'Daftar & masuk'}});const v=views.filter(x=>x.id!=='akun'&&!x.hide&&canSee(x)),tm=role()==='tamu';if(tm){const O=['beranda','booking','antrian','skor','panggil','pesan','poinsaya','turnamen'],ix=x=>{const i=O.indexOf(x.id);return i<0?99:i};v.sort((a,b)=>ix(a)-ix(b))}brand();
- const nP=typeof INV!=='undefined'?INV.filter(q=>q.k==='menunggu').length:0,bd=x=>x.id==='validasi'&&nP?` <b class="nbs">${nP}</b>`:x.id==='layan'&&typeof lyN==='function'&&lyN()?` <b class="nbs">${lyN()}</b>`:'';const gOf=x=>tm?'Utama':typeof x.g==='function'?x.g():(x.g||'');let _pg=null;const _sd=$('#side'),_st=_sd.scrollTop;$('#side').innerHTML=v.map(x=>{const g=gOf(x),h=g!==_pg&&g?`<div class="sideg">${g}</div>`:'';_pg=g;return h+`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}<div>${x.t}${bd(x)}<small>${x.s}</small></div></a>`}).join('');_sd.scrollTop=_st;{const on=_sd.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),R=_sd.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)on.scrollIntoView({block:'nearest'})}}
+ const nP=typeof INV!=='undefined'?INV.filter(q=>q.k==='menunggu').length:0,bd=x=>x.id==='validasi'&&nP?` <b class="nbs">${nP}</b>`:x.id==='layan'&&typeof lyN==='function'&&lyN()?` <b class="nbs">${lyN()}</b>`:x.id==='tugas'&&typeof tgN==='function'&&tgN()?` <b class="nbs">${tgN()}</b>`:'';const gOf=x=>tm?'Utama':typeof x.g==='function'?x.g():(x.g||'');let _pg=null;const _sd=$('#side'),_st=_sd.scrollTop;$('#side').innerHTML=v.map(x=>{const g=gOf(x),h=g!==_pg&&g?`<div class="sideg">${g}</div>`:'';_pg=g;return h+`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}<div>${x.t}${bd(x)}<small>${x.s}</small></div></a>`}).join('');_sd.scrollTop=_st;{const on=_sd.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),R=_sd.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)on.scrollIntoView({block:'nearest'})}}
  {const many=v.length>5,B=many?v.slice(0,4):v,rest=many?v.slice(4):[],inRest=rest.some(x=>x.id===cur);$('#bot').innerHTML=B.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}${x.t}</a>`).join('')+(many?`<button type="button" class="bm ${inRest?'on':''}" data-act="botmore" aria-expanded="false" aria-controls="botMore">${svg('grid')}Lainnya</button>`:'');let bm=$('#botMore');if(!bm){bm=document.createElement('div');bm.id='botMore';bm.className='botmore';document.body.appendChild(bm)}bm.classList.remove('open');bm.innerHTML=`<div class="bmg">${rest.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}<div>${x.t}<small>${x.s}</small></div></a>`).join('')}</div>`}
  $('#bell').classList.toggle('hide',member?false:['tamu','user','owner','dapur'].includes(role()));const ts=$('#tenSel');ts.classList.add('hide');ts.innerHTML=TEN.filter(t=>t.on).map(t=>`<option value="${t.id}" ${t.id===curT?'selected':''}>${xe(t.n)}</option>`).join('');const who=staff||member,on=!!who;$('#whoW').classList.toggle('hide',!on);$('#loginBtn').classList.toggle('hide',on);$('#whoMenu').classList.add('hide');if(on){const av=$('#whoAv');if(!staff&&member.foto){av.innerHTML=`<img src="${sImg(member.foto)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`}else av.textContent=who.nama.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();$('#whoN').textContent=who.nama.split(' ')[0]+(staff?' · '+RL[curRole]:'');const un=staff?0:(notifs[member.nama]||[]).filter(n=>!n.read).length;$('#whoB').textContent=un;$('#whoB').classList.toggle('hide',!un);
  $('#whoMenu').innerHTML=staff?`<div style="padding:10px 12px 6px"><b>${xe(staff.nama)}</b><br><small style="color:var(--mut)">@${xe(staff.u)}<br>${RL[curRole]}${staff.t?' · '+xe(tName(staff.t)):' · semua tenant'}</small></div><button type="button" data-updsw="1">Update software</button><button data-act="logout">Keluar</button>`:`<a href="#akun">Profil saya</a><a href="#bookingsaya">Booking saya</a><a href="#riwayatskor">Riwayat skor</a><button type="button" data-updsw="1">Update software</button><button data-act="logout">Keluar</button>`}}
@@ -1304,7 +1304,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(a.role!=='tamu'){if(a.t&&a.t!==curT)toast('Akun ini milik '+tName(a.t)+', dialihkan ke alamatnya');if(a.t)switchT(a.t);staff=a;curRole=a.role;member=null;toast(`Masuk sebagai ${RL[a.role]}: ${a.nama}${a.t?' · '+tName(a.t):''}`);BR.goHome();return}
   pend={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='otp';authMode='masuk';toast('Kode OTP dikirim ke '+pend.email);rerender()}
  else if(f.id==='otpF'&&CLOUD){CMB.verifySignup(pend.email,$('#otpIn').value.trim()).then(()=>{authStep='daftar';gateTo=''}).catch(err=>toast(err.message))}
- else if(f.id==='otpF'){if($('#otpIn').value!==OTP){toast('Kode OTP salah. Coba lagi.');return}if(pend.neu&&!uTaken(pend.u))ACCS.push({u:pend.u,email:pend.email,pw:pend.pw,role:'tamu',nama:pend.nama,hp:pend.hp});member={nama:pend.nama,u:pend.u,email:pend.email,hp:pend.hp};authStep='daftar';toast('Selamat datang, '+member.nama.split(' ')[0]);gateTo='';if(location.hash!=='#akun')location.hash='akun';else render()}
+ else if(f.id==='otpF'){if($('#otpIn').value!==OTP){toast('Kode OTP salah. Coba lagi.');return}if(pend.neu&&!uTaken(pend.u))ACCS.push({u:pend.u,email:pend.email,pw:pend.pw,role:'tamu',nama:pend.nama,hp:pend.hp});member={nama:pend.nama,u:pend.u,email:pend.email,hp:pend.hp};authStep='daftar';toast('Selamat datang, '+member.nama.split(' ')[0]);BR.goHome()}
  else if(f.id==='profF'){member.nama=$('#pfN').value.trim();member.email=$('#pfE').value.trim();member.hp=$('#pfH').value.trim();if(CLOUD){CMB.updateProfile({nama:member.nama,hp:member.hp,email:member.email}).then(m=>toast(m||'Profil tersimpan')).catch(err=>toast(err.message));render();return}const a=ACCS.find(x=>x.u===member.u);if(a){a.nama=member.nama;a.email=member.email;a.hp=member.hp}toast('Profil tersimpan');render()}
  else if(f.id==='tarF'){const np=dpEd()?PAY_ALL.filter(m=>{const c=$('#pay_'+m);return c&&c.checked}):payL();if(!np.length){toast('Pilih minimal satu metode pembayaran');return}const names=tables.map((t,i)=>$('#tn-'+i).value.trim());if(new Set(names).size!==names.length||names.some(n=>!n)){toast('Nama meja tidak boleh kosong atau sama');return}
   tables.forEach((t,i)=>{const nn=names[i],old=t.n;if(nn!==old){Object.values(bookings).forEach(L=>L.forEach(b=>{if(b.t===old)b.t=nn;if(b.from===old)b.from=nn}));if(posMeja===old)posMeja=nn;t.n=nn}t.type=$('#tt-'+i).value.trim()||t.type});let ch=0;tables.forEach((t,i)=>{const r=+$('#tr-'+i).value,w=+$('#tw-'+i).value;if(r>0&&r!==t.rate){t.rate=r;ch++}if(w>0&&w!==t.wk){t.wk=w;ch++}});minH=+$('#minH').value;dpPct=Math.min(100,Math.max(10,+$('#dpPct').value||30));const dq0=dpReq;if(dpEd())dpReq=$('#dpReq').checked;const pa0=payL().join(', ');payOn=np;const pa1=payL().join(', ');const sv0=svcPct,tx0=taxPct,cl=v=>Math.min(30,Math.max(0,Math.round((+String(v).replace(',','.')||0)*10)/10));if(svEd()){svcPct=cl($('#svcPct').value);taxPct=cl($('#taxPct').value)}
@@ -1863,7 +1863,7 @@ const BR={
   if(p.role==='tamu'){staff=null;curRole='tamu';member={id:p.id,nama:p.nama,u:p.username,email:p.email,hp:p.hp,foto:p.foto||undefined};return}
   member=null;curRole=p.role;staff=ACCS.find(a=>a.id===p.id)||{id:p.id,u:p.username,email:p.email,role:p.role,nama:p.nama,t:p.tenant_id};
   if(p.tenant_id)this.useTenant(p.tenant_id)},
- goHome(){if(curRole==='owner'&&window.APP_TENANT){const t=TEN.find(x=>x.slug===window.APP_TENANT);if(t){ownerIn=true;this.useTenant(t.id);const w=t.slug+'-keuangan';if(location.hash!=='#'+w)location.hash=w;else render();return}}const h=HOME[curRole];if(h&&location.hash!=='#'+h)location.hash=h;else render()},
+ goHome(){gateTo='';let t=null;if(curRole==='owner'){t=(window.APP_TENANT&&TEN.find(x=>x.slug===window.APP_TENANT))||TEN.find(x=>x.id===curT)||TEN.find(x=>x.on)||TEN[0];if(!t){if(location.hash!=='#tenant')location.hash='tenant';else render();return}ownerIn=true;this.useTenant(t.id)}else{if(staff&&staff.t)this.useTenant(staff.t);t=TEN.find(x=>x.id===curT)}const w=t&&t.slug?t.slug:'beranda';if(location.hash!=='#'+w)location.hash=w;else render()},
  applyCustomerOrder(o){const T=tables.find(t=>t.n===o.t);(o.items||[]).forEach(([n,q])=>{const m=menu.find(x=>x.n===n);if(!m)return;Object.entries(rOf(m)).forEach(([k,v])=>{if(stock[k])stock[k].q-=v*q});if(T&&T.st!=='free'){T.fb=T.fb||[];const ex=T.fb.find(x=>x[0]===m.n);ex?ex[1]+=q:T.fb.push([m.n,q,m.p])}});saveT()},
  resetCloud(){putA(TEN,[]);putA(ACCS,[]);putA(INV,[]);Object.keys(tStore).forEach(k=>delete tStore[k]);[ORDS,OPX,STADJ,tNotif,SALES,SKHIST,SHIFTS,REFS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));curT=''},
  pickFirstTenant(){if(TEN.some(t=>t.id===curT)||!TEN.length)return;const on=TEN.filter(x=>x.on),L=on.length?on:TEN;let pk='';try{pk=localStorage.getItem('cm_pick_t')||''}catch(_){}
@@ -2247,12 +2247,15 @@ function pjLock(ref,sale){PJA.kunci(curT,ref,sale).catch(e=>console.warn('kunci 
 function pjBox(tb,i){if(!pjSell())return '';if(tb.pj){const b=bill(tb);return `<div class="part" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><span><b>Paket jam</b> · ${xe(tb.pj.nm||'member')}<br><small>Dipotong ${pjJam(tb.pj.menit)} · sisa saldo ${pjJam(tb.pj.sisa||0)}</small></span><b style="color:var(--ok)">-${rp(b.pj)}</b></div><button type="button" class="btn ghost sm" style="margin-top:8px" data-pj="unuse" data-pjv="${i}" ${parts.some(p=>p.paid)?'disabled':''}>Batalkan potongan</button></div>`}
  return `<button type="button" class="btn ghost" style="width:100%;margin-top:12px" data-pj="use" data-pjv="${i}">Pakai saldo paket jam member</button>`}
 /* pelanggan: saldo dan riwayat sendiri */
-V.saldojam=()=>{if(!member)return V.akun();const mk=(member.id||member.u)+'|'+curT;if(PJ.myFor!==mk){PJ.myFor=mk;PJ.my=null;PJ.myErr=''}if(!PJ.my&&!PJ.myErr&&!PJ.myLd){PJ.myLd=1;PJA.saya().then(r=>{PJ.my=r||{saldo:0,lots:[],mutasi:[],paket:[]};PJ.myLd=0;rerender()}).catch(e=>{PJ.myErr=e.message||String(e);PJ.myLd=0;rerender()})}const R=PJ.my;
- return custHead('Saldo paket jam','P-12','Beli paket jam di kasir, lalu saldo dipakai saat bayar sewa meja.')+(PJ.myErr?`<p class="alert">${xe(PJ.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':`
+function pjMyLoad(){const mk=(member.id||member.u)+'|'+curT;if(PJ.myFor!==mk){PJ.myFor=mk;PJ.my=null;PJ.myErr=''}if(!PJ.my&&!PJ.myErr&&!PJ.myLd){PJ.myLd=1;PJA.saya().then(r=>{PJ.my=r||{saldo:0,lots:[],mutasi:[],paket:[]};PJ.myLd=0;rerender()}).catch(e=>{PJ.myErr=e.message||String(e);PJ.myLd=0;rerender()})}return PJ.my}
+/* paket yang dijual = paket membership: tampil di tab Membership, bukan di Saldo jam */
+const pjPaketCard=R=>R&&(R.paket||[]).length?`<div class="card" style="margin-bottom:14px"><h2>Paket membership</h2>${R.paket.map(k=>`<div class="price"><span><b>${xe(k.nama)}</b><br><small style="color:var(--mut)">${pjJam(k.menit)} · berlaku ${k.masa_hari} hari · ${(k.meja||[]).length?xe(k.meja.join(', ')):'semua meja'}</small></span><b>${rp(k.harga)}</b></div>`).join('')}<p class="note">Beli di kasir cafe. Sebutkan username kamu. Jam paket masuk ke Saldo jam.</p></div>`:'';
+V.saldojam=()=>{if(!member)return V.akun();const R=pjMyLoad();
+ return custHead('Saldo paket jam','P-12','Beli paket membership di kasir, lalu saldo jam dipakai saat bayar sewa meja.')+(PJ.myErr?`<p class="alert">${xe(PJ.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':`
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><small style="color:var(--mut)">Saldo yang bisa dipakai</small><div class="total" style="font-size:32px">${pjJam(R.saldo||0)}</div>
  ${(R.lots||[]).length?`<table class="t2 stack" style="margin-top:10px"><thead><tr><th>Paket</th><th class="n">Sisa</th><th>Berlaku sampai</th></tr></thead><tbody>${R.lots.map(l=>pjLotRow(l,false)).join('')}</tbody></table>`:'<p class="note">Kamu belum punya paket jam.</p>'}
  <button type="button" class="btn ghost sm" style="margin-top:10px" data-pj="myref">Muat ulang</button></div>
- ${(R.paket||[]).length?`<div class="card"><h2>Paket yang dijual</h2>${R.paket.map(k=>`<div class="price"><span><b>${xe(k.nama)}</b><br><small style="color:var(--mut)">${pjJam(k.menit)} · berlaku ${k.masa_hari} hari · ${(k.meja||[]).length?xe(k.meja.join(', ')):'semua meja'}</small></span><b>${rp(k.harga)}</b></div>`).join('')}<p class="note">Beli di kasir cafe. Sebutkan username kamu.</p></div>`:''}</div>
+ </div>
  <div class="card"><h2>Riwayat pemakaian</h2>${pjMutRows(R.mutasi||[])}</div></div>`)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pj]');if(!b)return;const a=b.dataset.pj,v=b.dataset.pjv;e.preventDefault();e.stopImmediatePropagation();
  if(a==='cari')pjSearch();
@@ -2422,8 +2425,8 @@ V.aturanpoin=()=>{const t=curT;if(PO.t2!==t){PO.t2=t;PO.ed=null}poLoadCfg();cons
 /* pelanggan: poin dan level sendiri */
 function poMyKey(){const mk=(member.id||member.u)+'|'+curT;if(PO.myFor!==mk){PO.myFor=mk;PO.my=null;PO.myErr=''}if(!PO.my&&!PO.myErr&&!PO.myLd){PO.myLd=1;PO_A.saya().then(r=>{PO.my=r||{saldo:0,mutasi:[],cfg:{aktif:false}};PO.myLd=0;rerender()}).catch(e=>{PO.myErr=(e&&e.message)||String(e);PO.myLd=0;rerender()})}return PO.my}
 function poMyShort(){if(!member)return 'Lihat poin';const R=poMyKey();return R&&R.cfg&&R.cfg.aktif?poN(R.saldo)+' poin'+(R.level&&R.level.n?' · '+xe(R.level.n):''):'Lihat poin'}
-V.poinsaya=()=>{if(!member)return V.akun();const R=poMyKey();
- return custHead('Membership','P-13','Kumpulkan poin dari setiap pembayaran di kasir, naik level, lalu tukar poin jadi potongan.')+(PO.myErr?`<p class="alert">${xe(PO.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':!R.cfg||!R.cfg.aktif?'<div class="card"><p class="note" style="margin:0">Cafe ini belum memakai poin member.</p></div>':`
+V.poinsaya=()=>{if(!member)return V.akun();const R=poMyKey(),PK=pjPaketCard(pjMyLoad());
+ return custHead('Membership','P-13','Kumpulkan poin dari setiap pembayaran di kasir, naik level, lalu tukar poin jadi potongan.')+PK+(PO.myErr?`<p class="alert">${xe(PO.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':!R.cfg||!R.cfg.aktif?(PK?'':'<div class="card"><p class="note" style="margin:0">Cafe ini belum memakai poin member.</p></div>'):`
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${poSummary(R)}<button type="button" class="btn ghost sm" style="margin-top:10px" data-po="myref">Muat ulang</button></div>
  <div class="card"><h2>Cara dapat dan tukar poin</h2>${poRulesTxt(R.cfg)}<p class="note">Sebutkan username kamu ke kasir saat bayar supaya poin masuk. Tukar poin juga di kasir.</p></div></div>
  <div class="card"><h2>Riwayat poin</h2>${poMutRows(R.mutasi||[])}</div></div>`)};
@@ -3140,6 +3143,70 @@ document.addEventListener('submit',e=>{const f=e.target;if(!f||!(f.id==='tnF'||(
  if($('#tnP'))o.peserta=$('#tnP').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  else{const g={};f.querySelectorAll('[data-tnpn]').forEach(x=>{const p=t.peserta.find(y=>y.id===x.dataset.tnpn);if(p&&x.value.trim()!==p.n)g[p.id]=x.value});if(Object.keys(g).length)o.ganti_nama=g}
  bt&&(bt.disabled=true);tnDo(TNA.tnSimpan(curT,t?t.id:null,o),x=>{TRN.edit=null;TRN.tab='klas';toast(t?'Turnamen disimpan':'Turnamen '+x.nama+' dibuat dengan '+x.peserta.length+' peserta')}).catch(()=>{bt&&(bt.disabled=false)})},true);
+/* ===== Tugas sekarang =====
+   Satu daftar kerjaan untuk kasir, supervisor, dan admin (dan owner di Mode owner), diurutkan dari yang paling mendesak:
+   panggilan staf, meja lewat waktu atau hampir habis, meja menunggu bayar, pesanan siap diantar, antrian yang bisa
+   dipanggil, meja yang harus kosong untuk booking, booking yang telat, shift belum dibuka, dan (supervisor/admin)
+   DP serta refund yang menunggu. Semua dihitung dari data yang sudah ada di perangkat, tanpa tabel baru. */
+const TG={lastN:-1,f:'semua'};
+const tgMn=m=>{m=Math.max(0,Math.round(m));return m<60?m+' menit':Math.floor(m/60)+' jam'+(m%60?' '+(m%60)+' menit':'')};
+const tgWaBk=b=>{let h=String(b.hp||'').replace(/[^0-9]/g,'');if(!h)return '';if(h[0]==='0')h='62'+h.slice(1);const cf=(tOf(curT)||{}).n||'cafe';
+ return 'https://wa.me/'+h+'?text='+encodeURIComponent(`Halo ${b.n}, kami dari ${cf}. Booking ${b.t} jam ${clock(b.s)} (kode ${b.id}) masih kami tahan. Apakah jadi datang? Terima kasih.`)};
+const tgAdm=()=>['spv','admin'].includes(role())||(role()==='owner'&&ownerIn);
+const tgBtn=(attr,l,red)=>`<button type="button" class="btn ${red?'red':'ghost'} sm" ${attr}>${l}</button>`;
+const tgLink=(h,l)=>`<a class="btn ghost sm" href="#${h}" style="text-decoration:none">${l}</a>`;
+function tgList(){if(!SKST()||!curT)return [];const T=[],now=Date.now(),nh=nowH(),seen=new Set();
+ const add=(lv,g,t,d,a,age)=>T.push({lv,g,t,d,a:a||'',age:age||0});
+ // 1. panggilan staf dari HP pemain
+ if(LY.for===curT)LY.calls.filter(lyOpen).forEach(x=>{const i=lyTi(x.meja),w=x.alasan==='waktu'&&x.menit&&i>=0&&tables[i].st==='play';
+  add(x.status==='baru'?3:2,'panggil',`${x.meja}: ${lyAlTxt(x)}`,`${x.status==='baru'?'Pemain memanggil staf':'Sedang ditangani'+(x.ditangani_nama?' '+x.ditangani_nama:'')} · ${x.kursi!=null?'Kursi '+(x.kursi+1)+' · ':''}${x.nama||'Tamu'} · ${lyAgo(x.diulang_at||x.dibuat_at)}${x.catatan?' · "'+x.catatan+'"':''}`,
+   (w?tgBtn(`data-lyext="${x.id}"`,`Tambah ${lyMn(x.menit)}`,true):'')+(x.status==='baru'?tgBtn(`data-lyst="${x.id}|ditangani"`,'Saya tangani',!w):'')+tgBtn(`data-lyst="${x.id}|selesai"`,'Selesai')+(i>=0?tgBtn(`data-gokasir="${i}"`,'Buka meja'):''),now-Date.parse(x.diulang_at||x.dibuat_at))});
+ // 2. meja: lewat waktu, hampir habis, menunggu bayar, booking sudah datang
+ tables.forEach((t,i)=>{if(t.st==='play'){const r=remain(t);
+   if(r<=0)add(3,'meja',`${t.n} lewat waktu ${tgMn(-r)}`,`${t.who||'Tamu'} · rencana ${hm(t.planMin)} jam. Tanyakan mau tambah waktu atau selesai.`,tgBtn(`data-ext="${i}|30"`,'+30 menit',true)+tgBtn(`data-ext="${i}|60"`,'+1 jam')+tgBtn(`data-end="${i}"`,'Akhiri & tagih'),-r*MIN);
+   else if(r<=10)add(2,'meja',`${t.n} sisa ${tgMn(r)}`,`${t.who||'Tamu'} · tawarkan tambah waktu sebelum habis.`,tgBtn(`data-ext="${i}|30"`,'+30 menit')+tgBtn(`data-ext="${i}|60"`,'+1 jam')+tgBtn(`data-gokasir="${i}"`,'Buka meja'),0)}
+  else if(t.st==='bill')add(2,'meja',`Tagih ${t.n}`,`${t.who||'Tamu'} · main sudah selesai, tagihan belum dibayar.`,tgBtn(`data-gokasir="${i}"`,'Buka tagihan',true),0);
+  else if(t.st==='book'&&t.bk){const x=findBk(t.bk);if(x&&x.b.k==='hadir'){seen.add(t.bk);add(2,'booking',`Mulai main ${t.n}`,`Tamu booking ${t.who||''} (${t.bk}) sudah datang. Isi lama main lalu jalankan timer.`,tgBtn(`data-gokasir="${i}"`,'Buka di kasir',true),0)}}});
+ // 3. pesanan F&B
+ ordsOf(curT).forEach(o=>{const m=(now-(o.ts||now))/MIN,it=o.items.map(([n,q])=>q+'× '+n).join(', ');
+  if(o.st==='siap')add(3,'pesanan',`Antar pesanan ke ${o.t}`,`${it} · ${o.who||''} · siap ${agoTxt(o.ts)}`,tgBtn(`data-tgantar="${xe(o.id)}"`,'Sudah diantar',true),m*MIN);
+  else if((o.st==='baru'||o.st==='proses')&&m>15)add(2,'pesanan',`Pesanan ${o.t} sudah ${tgMn(m)}`,`${it} · status ${OST[o.st][0].toLowerCase()}. Cek ke dapur.`,canSee(views.find(v=>v.id==='dapur'))?tgLink('dapur','Lihat dapur'):'',m*MIN)});
+ // 4. antrian meja
+ if(LY.for===curT){const W=lyWait(),F=tables.filter(t=>t.st==='free');
+  if(W.length&&F.length){const t=F.find(t=>W.some(a=>!a.tipe||a.tipe===t.type))||F[0],nx=W.find(a=>!a.tipe||a.tipe===t.type)||W[0];
+   add(3,'antrian',`Panggil antrian no. ${nx.no} ke ${t.n}`,`${nx.nama} · ${nx.orang} orang${nx.tipe?' · minta '+nx.tipe:''} · menunggu ${lyTunggu(nx.dibuat_at)}. ${W.length>1?(W.length-1)+' antrian lain menunggu.':''}`,tgBtn(`data-lyqnext="${xe(t.n)}"`,'Panggil',true)+tgLink('layan','Lihat antrian'),now-Date.parse(nx.dibuat_at))}
+  LY.q.filter(a=>a.status==='dipanggil').forEach(a=>{const m=(now-Date.parse(a.dipanggil_at||a.dibuat_at))/MIN,wa=lyWa(a);
+   add(m>10?2:1,'antrian',`No. ${a.no} ${a.nama} dipanggil ke ${a.meja||'meja'}`,`Dipanggil ${lyAgo(a.dipanggil_at||a.dibuat_at)}.${m>10?' Belum datang lebih dari 10 menit.':''}`,tgBtn(`data-lyqd="${a.id}"`,'Dudukkan',true)+(wa?`<a class="btn ghost sm" href="${xe(wa)}" target="_blank" rel="noopener" style="text-decoration:none">Kirim WA</a>`:'')+tgBtn(`data-lyqs="${a.id}|lewat"`,'Tidak datang'),m*MIN)})}
+ // 5. booking hari ini
+ (bookings[0]||[]).forEach(b=>{if(/^W-/.test(b.id)||seen.has(b.id)||b.k!=='dp')return;const dm=(b.s-nh)*60,i=tables.findIndex(t=>t.n===b.t),tb=tables[i],busy=busyNow(0,b.t,b),wa=tgWaBk(b);
+  if(dm<=60&&dm>-15&&busy)add(3,'booking',`${b.t} harus kosong jam ${clock(b.s)}`,`Booking ${b.n} (${b.id}) mulai ${dm>0?tgMn(dm)+' lagi':'sekarang'}, meja masih dipakai${tb&&tb.st==='play'?' sampai sekitar '+clock(nh+Math.max(remain(tb),0)/60):''}. Ingatkan pemain atau pindahkan booking.`,tgBtn(`data-tgmv="${xe(b.id)}"`,'Pindah meja booking',true)+(i>=0?tgBtn(`data-gokasir="${i}"`,'Buka '+xe(b.t)):''),0);
+  else if(dm<=-15)add(2,'booking',`Booking ${b.n} telat ${tgMn(-dm)}`,`${b.t} jam ${clock(b.s)} (${b.id})${b.dp?' · DP '+rp(b.dp):''}. Hubungi tamu atau tandai datang.`,tgBtn(`data-cf="${xe(b.id)}"`,'Tamu datang',true)+(wa?`<a class="btn ghost sm" href="${xe(wa)}" target="_blank" rel="noopener" style="text-decoration:none">Kirim WA</a>`:'')+tgLink('booking','Lihat booking'),-dm*MIN);
+  else if(dm<=30&&!busy)add(1,'booking',`Siapkan ${b.t} untuk jam ${clock(b.s)}`,`Booking ${b.n} (${b.id}) ${dm>0?'datang '+tgMn(dm)+' lagi':'sudah waktunya'}${b.pl?' · '+b.pl+' orang':''}.`,tgBtn(`data-cf="${xe(b.id)}"`,'Tamu datang'),0)});
+ // 6. kas dan persetujuan
+ if(shNeed()&&!shOpen())add(3,'kas','Buka shift kas','Pembayaran di kasir terkunci sampai shift dibuka dan modal awal diisi.',tgBtn('data-sh="opendlg"','Buka shift',true),0);
+ if(tgAdm()){const V1=allBk().filter(({b})=>b.k==='verif').length,R=rfWait().length,S=low().length;
+  if(V1)add(2,'kas',`Cek ${V1} bukti DP booking`,'Tamu sudah mengirim bukti transfer DP. Cocokkan dengan mutasi lalu setujui atau tolak.',tgLink('verif','Verifikasi DP'),0);
+  if(R)add(2,'kas',`Setujui ${R} refund`,'Kasir mengajukan refund. Uang baru dikembalikan setelah disetujui.',tgLink('refund','Buka refund'),0);
+  if(S)add(1,'stok',`${S} bahan hampir habis`,low().slice(0,4).map(s=>s.n).join(', ')+(S>4?', ...':'')+'. Belanja atau koreksi stok di gudang.',tgLink('gudang','Buka gudang'),0)}
+ return T.sort((a,b)=>b.lv-a.lv||b.age-a.age)}
+const TG_LV={3:['Segera','p-bad'],2:['Perlu','p-warn'],1:['Info','p-mut']};
+const TG_G={semua:'Semua',panggil:'Panggilan',meja:'Meja',pesanan:'Pesanan',antrian:'Antrian',booking:'Booking',kas:'Kas & persetujuan',stok:'Stok'};
+function tgN(){try{return tgList().filter(x=>x.lv>=2).length}catch(_){return 0}}
+const tgRow=x=>`<div class="part tgrow tg${x.lv}"><div class="row" style="justify-content:space-between;gap:8px;align-items:start;flex-wrap:nowrap"><div style="flex:1;min-width:0"><b>${xe(x.t)}</b><br><small style="color:var(--mut)">${xe(x.d)}</small></div><span class="pill ${TG_LV[x.lv][1]}">${TG_LV[x.lv][0]}</span></div>${x.a?`<div class="row" style="gap:6px;margin-top:8px">${x.a}</div>`:''}</div>`;
+V.tugas=()=>{lyLoad();const L=tgList(),G=[...new Set(L.map(x=>x.g))],f=G.includes(TG.f)?TG.f:'semua',S=f==='semua'?L:L.filter(x=>x.g===f),n3=L.filter(x=>x.lv===3).length;
+ return `<h1>Tugas sekarang <span class="pill ${n3?'p-bad':'p-ok'}">${n3?n3+' segera':'Aman'}</span></h1><p class="sub">Kerjaan staf yang perlu dikerjakan sekarang, urut dari yang paling mendesak. Daftar ini diperbarui sendiri setiap beberapa detik. Tekan tombol di kartu untuk langsung mengerjakannya.</p>
+ ${L.length?`<div class="tabs">${['semua',...G].map(k=>`<button class="cat ${f===k?'on':''}" data-tgf="${k}">${TG_G[k]} (${k==='semua'?L.length:L.filter(x=>x.g===k).length})</button>`).join('')}</div>`:''}
+ <div class="card" style="max-width:860px">${S.length?S.map(tgRow).join(''):`<p style="margin:0"><b>Tidak ada tugas.</b></p><p style="color:var(--mut);margin:6px 0 0">Semua meja aman, tidak ada panggilan, pesanan, atau antrian yang menunggu. Tugas baru akan muncul di sini dan di atas peta meja Kasir.</p>`}</div>`};
+// ringkasan di atas peta meja Kasir
+{const _vk=V.kasir;V.kasir=()=>{const h=_vk();if(!SKST())return h;const L=tgList().filter(x=>x.lv>=2&&x.t!=='Buka shift kas');if(!L.length)return h;const k='<div class="grid g2"><div class="floor">';
+ const box=`<div class="card tgbox"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Tugas sekarang <span class="pill ${L.some(x=>x.lv===3)?'p-bad':'p-warn'}">${L.length}</span></h2><a class="btn ghost sm" href="#tugas" style="text-decoration:none">Lihat semua</a></div>${L.slice(0,2).map(tgRow).join('')}${L.length>2?`<small style="color:var(--mut)">+${L.length-2} tugas lain di menu Tugas sekarang</small>`:''}</div>`;
+ return h.includes(k)?h.replace(k,box+k):h}}
+views.splice(views.findIndex(x=>x.id==='kasir'),0,{id:'tugas',t:'Tugas sekarang',s:'Kerjaan staf saat ini',i:'check',r:['user','spv','admin'],g:'Operasional'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tgf],[data-tgantar],[data-tgmv]');if(!b)return;const d=b.dataset;
+ if(d.tgf){TG.f=d.tgf;rerender()}
+ else if(d.tgantar){if(!SKST()){toast('Hanya kasir, supervisor, atau admin');return}const o=ordsOf(curT).find(x=>x.id===d.tgantar);if(!o||o.st!=='siap'){rerender();return}o.st='antar';const nm=staff?staff.nama.split(' ')[0]:'';o.log.push(`${OST.antar[0]} ${hhmm(Date.now())}${nm?' oleh '+nm:''}`);toast(`${o.id} sudah diantar ke ${o.t}`);rerender()}
+ else if(d.tgmv){if(!findBk(d.tgmv))return;moveId=d.tgmv;bkF='aktif';const s=ctxSlug();location.hash=(s?s+'-':'')+'booking';toast('Pilih meja pengganti untuk booking ini')}});
+setInterval(()=>{try{if(document.hidden||!SKST())return;const n=tgN();if(n!==TG.lastN){TG.lastN=n;nav(pick())}if(/tugas$/.test(location.hash))skIdle()}catch(_){}},10000);
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
