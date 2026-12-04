@@ -964,7 +964,7 @@ V.keuangan=()=>{if(CLOUD||salesOf(curT).length)return finReal();if(week.every(x=
  <h2 style="margin-top:16px">Menu terlaris</h2>${[['Kopi susu aren',182],['Es teh manis',164],['Mie goreng',97]].map(([a,b])=>`<div class="price"><span>${a}</span><b>${b} porsi</b></div>`).join('')}</div></div>`};
 
 
-const gated=id=>role()==='tamu'&&!member&&['booking','pesan','skor','bookingsaya','riwayatskor','panggil','antrian'].includes(id);
+const gated=id=>role()==='tamu'&&!member&&['booking','pesan','skor','bookingsaya','riwayatskor','panggil','antrian','turnamen'].includes(id);
 function pick(){const h=location.hash.slice(1),Rt=parseRoute(h);
  if(Rt.t){if(role()==='owner'){if(!ownerIn||Rt.t!==curT){ownerIn=true;switchT(Rt.t)}}else if(!(staff&&staff.t&&staff.t!==Rt.t)&&Rt.t!==curT)switchT(Rt.t)}
  let id=Rt.v;const ok=views.filter(canSee);if(!ok.find(x=>x.id===id))id=ok[0].id;
@@ -2845,6 +2845,194 @@ document.addEventListener('change',e=>{const g=e.target;if(g&&g.id==='lyMM')LY.m
 document.addEventListener('submit',e=>{const f=e.target;if(!f||(f.id!=='lyQF'&&f.id!=='lyMQF'))return;e.preventDefault();e.stopImmediatePropagation();const bt=f.querySelector('button.red');bt&&(bt.disabled=true);
  if(f.id==='lyQF'){LYA.antriTambah(curT,{nama:$('#lyQN').value,hp:$('#lyQH').value,orang:+$('#lyQO').value,tipe:$('#lyQT').value,catatan:$('#lyQC').value}).then(a=>{toast('No. '+a.no+' '+a.nama+' masuk antrian');LY.q.push(a);lyLoad(true);rerender()}).catch(err=>{bt&&(bt.disabled=false);toast(err.message)})}
  else LYA.antriTambah(curT,{orang:+$('#lyMO').value,tipe:($('#lyMT')||{}).value||'',catatan:$('#lyMC').value}).then(a=>{toast('Kamu dapat antrian no. '+a.no);CMB.askNotifyPermission&&CMB.askNotifyPermission();lyMqTick(true)}).catch(err=>{bt&&(bt.disabled=false);toast(err.message)})},true);
+/* ===== Turnamen =====
+   Admin/supervisor membuat turnamen (nama, tanggal, aturan skor, jumlah babak, peserta), menyusun meja tiap babak (acak dengan
+   menghindari lawan yang sama, atau swiss: peringkat berdekatan satu meja), lalu hasil tiap meja diisi kasir: manual atau diambil
+   dari papan skor meja (QR kursi) yang sudah ada. Klasemen = jumlah skor bersih semua babak, lalu jumlah juara meja.
+   Server: tabel turnamen + fungsi turnamen_* (lihat migrasi 20261212090000_turnamen.sql). Mode demo: data di perangkat. */
+const TN_ST={siap:'Belum mulai',berjalan:'Berjalan',selesai:'Selesai'};
+// klasemen (sama dengan turnamen_klasemen di server)
+function tnKlas(t){const S={};(t.peserta||[]).forEach((p,o)=>S[p.id]={id:p.id,nama:p.n,o,poin:0,main:0,juara:0});
+ (t.babak||[]).forEach(b=>(b.meja||[]).forEach(m=>{if(!Array.isArray(m.h))return;const mx=Math.max(...m.h);m.k.forEach((id,i)=>{const r=S[id];if(!r)return;r.poin+=+m.h[i];r.main++;if(+m.h[i]===mx)r.juara++})}));
+ return Object.values(S).sort((a,b)=>b.poin-a.poin||b.juara-a.juara||a.nama.toLowerCase().localeCompare(b.nama.toLowerCase())||a.o-b.o).map((r,i)=>({no:i+1,id:r.id,nama:r.nama,poin:Math.round(r.poin*100)/100,main:r.main,juara:r.juara}))}
+const tnInfo=t=>({disusun:(t.babak||[]).length,selesai:(t.babak||[]).filter(b=>(b.meja||[]).length&&b.meja.every(m=>Array.isArray(m.h))).length});
+const TND=(()=>{ // tiruan server untuk mode demo
+ const K='cm-turnamen-demo',HT=/[<>"'&`]/,RU=Object.keys(RULES);
+ const tx=(s,n,l)=>{const v=String(s??'').replace(/\s+/g,' ').trim();if(HT.test(v))throw new Error(l+' tidak boleh berisi < > " \' & `');return v.slice(0,n)};
+ const isSt=()=>['user','spv','admin','owner'].includes(role()),isPg=()=>['spv','admin','owner'].includes(role());
+ const contoh=()=>{const N=['Budi','Sinta','Andi','Rina','Joko','Dewi','Eko','Fajar'],ps=N.map((n,i)=>({id:'p'+(i+1),n}));
+  return {id:'tn-contoh',tenant:'kmg',nama:'Turnamen Sabtu Ceria',tanggal:isoD(0),rule:'sederhana',ronde_n:3,susun:'acak',status:'berjalan',catatan:'Babak 45 menit, 4 permainan per babak',peserta:ps,
+   babak:[{meja:[{m:'Meja 1',k:['p1','p2','p3','p4'],h:[12000,-3000,-6000,-3000],sesi:null},{m:'Meja 2',k:['p5','p6','p7','p8'],h:[-4000,9000,-2000,-3000],sesi:null}],libur:[]},
+          {meja:[{m:'Meja 1',k:['p1','p6','p3','p8'],h:null,sesi:null},{m:'Meja 2',k:['p5','p2','p7','p4'],h:null,sesi:null}],libur:[]}],versi:1,dibuat_at:new Date().toISOString()}};
+ const db=()=>{try{const s=localStorage.getItem(K);if(s)return JSON.parse(s)}catch(_){}const o={L:[contoh()]};put(o);return o};
+ const put=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(_){}};
+ const js=(t,st)=>{const o=JSON.parse(JSON.stringify(t));if(!st)o.babak=o.babak.map(b=>({meja:b.meja.map(m=>({m:m.m,k:m.k,h:m.h})),libur:b.libur}));o.info=tnInfo(t);o.klasemen=tnKlas(t);return o};
+ const get=(o,id,pg)=>{const t=o.L.find(x=>x.id===id&&x.tenant===curT);if(!t||!(pg?isPg():isSt()))throw new Error('Turnamen tidak ditemukan');return t};
+ const sv=(o,t)=>{t.versi++;put(o);return js(t,true)};
+ const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
+ return {
+  tnDaftar:tid=>P(()=>{if(!isSt())throw new Error('Hanya kasir, supervisor, atau admin cafe ini');return db().L.filter(t=>t.tenant===tid).sort((a,b)=>a.tanggal<b.tanggal?1:a.tanggal>b.tanggal?-1:Date.parse(b.dibuat_at)-Date.parse(a.dibuat_at)).map(t=>js(t,true))}),
+  tnMember:tid=>P(()=>{if(!member)return [];return db().L.filter(t=>t.tenant===tid&&t.status!=='siap').map(t=>js(t,false))}),
+  tnSimpan:(tid,id,d)=>P(()=>{if(!isPg())throw new Error('Hanya admin atau supervisor cafe ini yang bisa mengatur turnamen');const o=db();let t=id?get(o,id,true):null;
+   const nm=tx(d.nama??(t&&t.nama),60,'Nama turnamen');if(!nm)throw new Error('Isi nama turnamen');const ru=d.rule??(t?t.rule:'sederhana');if(!RU.includes(ru))throw new Error('Aturan skor tidak dikenal');
+   const rn=d.ronde_n??(t?t.ronde_n:4);if(!Number.isInteger(rn)||rn<1||rn>20)throw new Error('Jumlah babak 1 sampai 20');if(t&&rn<t.babak.length)throw new Error('Sudah ada '+t.babak.length+' babak yang disusun');
+   let ps=t?t.peserta:[];if(d.peserta){if(t&&t.babak.length)throw new Error('Peserta tidak bisa diganti setelah meja babak 1 disusun. Betulkan nama saja.');ps=[];
+    d.peserta.forEach(x=>{const n=tx(x,30,'Nama peserta');if(!n)return;if(ps.some(y=>y.n.toLowerCase()===n.toLowerCase()))throw new Error('Nama peserta '+n+' tertulis dua kali');ps.push({id:'p'+(ps.length+1),n})})}
+   if(d.ganti_nama)Object.entries(d.ganti_nama).forEach(([k,v])=>{const n=tx(v,30,'Nama peserta');if(!n)throw new Error('Nama peserta tidak boleh kosong');if(ps.some(y=>y.id!==k&&y.n.toLowerCase()===n.toLowerCase()))throw new Error('Nama peserta '+n+' sudah dipakai');ps=ps.map(y=>y.id===k?{id:k,n}:y)});
+   if(ps.length>128)throw new Error('Maksimal 128 peserta');
+   const f={nama:nm,tanggal:d.tanggal||(t?t.tanggal:isoD(0)),rule:ru,ronde_n:rn,susun:d.susun||(t?t.susun:'acak'),catatan:tx(d.catatan??(t?t.catatan:''),200,'Catatan'),peserta:ps};
+   if(!t){t={id:'tn-'+Date.now().toString(36),tenant:tid,status:'siap',babak:[],versi:0,dibuat_at:new Date().toISOString(),...f};o.L.push(t)}else Object.assign(t,f);return sv(o,t)}),
+  tnBabak:(id,no,mj)=>P(()=>{const o=db(),t=get(o,id,true),nb=t.babak.length;if(t.status==='selesai')throw new Error('Turnamen sudah selesai. Buka lagi dulu kalau mau mengubah.');
+   if(no<1||no>nb+1)throw new Error('Susun babak '+(nb+1)+' dulu');if(no>t.ronde_n)throw new Error('Turnamen ini hanya '+t.ronde_n+' babak');
+   if(no<=nb&&t.babak[no-1].meja.some(m=>Array.isArray(m.h)))throw new Error('Babak '+no+' sudah ada hasil meja. Hapus hasilnya dulu kalau mau menyusun ulang.');if(no<nb)throw new Error('Babak berikutnya sudah disusun.');
+   const ids=t.peserta.map(p=>p.id),pakai=[];const M=mj.map(e=>{if(!Array.isArray(e.k)||e.k.length!==4)throw new Error('Setiap meja harus 4 peserta');const m=tx(e.m,60,'Nama meja');if(!m)throw new Error('Isi nama meja');
+    e.k.forEach(p=>{if(!ids.includes(p))throw new Error('Peserta tidak dikenal');if(pakai.includes(p))throw new Error('Satu peserta hanya boleh duduk di satu meja');pakai.push(p)});return {m,k:e.k.slice(),h:null,sesi:null}});
+   if(!M.length)throw new Error('Pembagian meja tidak valid');const lb=ids.filter(p=>!pakai.includes(p));if(lb.length>3)throw new Error('Masih ada '+lb.length+' peserta tanpa meja. Tambah meja.');
+   t.babak[no-1]={meja:M,libur:lb};t.status='berjalan';return sv(o,t)}),
+  tnBabakHapus:id=>P(()=>{const o=db(),t=get(o,id,true),nb=t.babak.length;if(!nb)throw new Error('Belum ada babak');if(t.babak[nb-1].meja.some(m=>Array.isArray(m.h)))throw new Error('Babak '+nb+' sudah ada hasil meja. Hapus hasilnya dulu.');
+   t.babak.pop();if(!t.babak.length)t.status='siap';return sv(o,t)}),
+  tnHasil:(id,no,i,h,sesi)=>P(()=>{const o=db(),t=get(o,id,false);if(t.status==='selesai')throw new Error('Turnamen sudah selesai. Buka lagi dulu kalau mau mengubah hasil.');const m=t.babak[no-1]&&t.babak[no-1].meja[i];if(!m)throw new Error('Meja tidak ditemukan');
+   if(h!=null&&(!Array.isArray(h)||h.length!==4||h.some(x=>typeof x!=='number'||!isFinite(x)||Math.abs(x)>1e8)))throw new Error('Hasil meja harus 4 angka');m.h=h?h.map(x=>Math.round(x*100)/100):null;m.sesi=h?sesi||null:null;return sv(o,t)}),
+  tnStatus:(id,st)=>P(()=>{const o=db(),t=get(o,id,true);if(!['berjalan','selesai'].includes(st))throw new Error('Status turnamen tidak dikenal');if(!t.babak.length)throw new Error(st==='selesai'?'Belum ada babak yang dimainkan':'Susun meja babak 1 dulu');t.status=st;return sv(o,t)}),
+  tnHapus:id=>P(()=>{const o=db();get(o,id,true);if(!['admin','owner'].includes(role()))throw new Error('Hanya admin cafe yang bisa menghapus turnamen');o.L=o.L.filter(x=>x.id!==id);put(o);return true}),
+  tnSkorSesi:(tid,meja)=>P(()=>{if(!isSt())throw new Error('Hanya staf cafe ini');let o={};try{o=JSON.parse(localStorage.getItem('cm-skor-demo')||'{}')}catch(_){}
+   return Object.values(o).filter(r=>r.tenant===tid&&r.meja===meja&&Date.now()-r.at<24*3600e3).sort((a,b)=>b.at-a.at).slice(0,10).map(r=>r.token)}).then(L=>Promise.all(L.map(k=>SKA.skorLihat(k)))).then(L=>L.filter(Boolean)),
+  tv:tid=>db().L.filter(t=>t.tenant===tid&&t.status==='berjalan').slice(0,3).map(t=>({nama:t.nama,status:t.status,babak:'Babak '+Math.max(t.babak.length,1)+' dari '+t.ronde_n,klasemen:tnKlas(t).map(k=>({no:k.no,nama:k.nama,poin:k.poin,main:k.main}))}))};
+})();
+const TNA=CLOUD?CMB:TND;
+if(!CLOUD)window.CM_TURNAMEN_TV=tid=>{try{return TND.tv(tid)}catch(_){return []}};
+const TRN={L:[],for:'',at:0,busy:false,err:'',sel:'',tab:'klas',edit:null,draft:null};
+const tnPg=()=>['spv','admin'].includes(role())||(role()==='owner'&&ownerIn);
+const tnAdm=()=>role()==='admin'||(role()==='owner'&&ownerIn);
+const tnStaf=()=>typeof SKST==='function'&&SKST();
+const tnNum=v=>{const n=Math.round(+v*100)/100;return (n>0?'+':'')+n.toLocaleString('id-ID')};
+const tnNama=(t,id)=>((t.peserta||[]).find(p=>p.id===id)||{}).n||'?';
+const tnCur=()=>TRN.L.find(t=>t.id===TRN.sel)||null;
+const tnTgl=s=>{try{return new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(_){return s}};
+function tnLoad(force){if(!curT||TRN.busy)return;const stf=tnStaf(),mem=!stf&&member&&role()==='tamu';if(!stf&&!mem)return;const k=curT+'|'+(stf?'s':'m');
+ if(!force&&TRN.for===k&&Date.now()-TRN.at<10000)return;TRN.busy=true;TRN.at=Date.now();const t0=curT;
+ (stf?TNA.tnDaftar(t0):TNA.tnMember(t0)).then(L=>{TRN.busy=false;if(curT!==t0)return;const was=JSON.stringify(TRN.L);TRN.for=k;TRN.L=L||[];TRN.err='';
+  if(!TRN.L.some(t=>t.id===TRN.sel)){const a=TRN.L.find(t=>t.status==='berjalan')||TRN.L[0];TRN.sel=a?a.id:'';TRN.tab='klas'}
+  if(JSON.stringify(TRN.L)!==was&&/turnamen$/.test(location.hash))skIdle()}).catch(e=>{TRN.busy=false;TRN.err=e.message;if(/turnamen$/.test(location.hash))skIdle()})}
+setInterval(()=>{try{if(!document.hidden&&/turnamen$/.test(location.hash))tnLoad()}catch(_){}},5000);
+function tnPut(t){const i=TRN.L.findIndex(x=>x.id===t.id);if(i>=0)TRN.L[i]=t;else TRN.L.unshift(t);TRN.sel=t.id}
+function tnDo(p,ok){return p.then(t=>{if(t&&t.id)tnPut(t);ok&&ok(t);TRN.at=Date.now();rerender();return t}).catch(e=>{toast(e.message);throw e})}
+// ---------- susun meja ----------
+function tnSusun(t,no,cara){const ids=t.peserta.map(p=>p.id),B=t.babak.slice(0,no-1),lib={},met={};
+ B.forEach(b=>{(b.libur||[]).forEach(id=>lib[id]=(lib[id]||0)+1);(b.meja||[]).forEach(m=>m.k.forEach(a=>m.k.forEach(c=>{if(a<c)met[a+'|'+c]=(met[a+'|'+c]||0)+1})))});
+ const K=tnKlas({...t,babak:B}),rk={};K.forEach(k=>rk[k.id]=k.no);const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const nL=ids.length%4,sw=cara==='swiss'&&B.length;
+ const L=nL?sh(ids).sort((a,b)=>(lib[a]||0)-(lib[b]||0)||(sw?rk[b]-rk[a]:0)).slice(0,nL):[],play=ids.filter(x=>!L.includes(x));
+ const cost=g=>{let c=0;for(let i=0;i<g.length;i+=4)for(let a=i;a<i+4;a++)for(let b=a+1;b<i+4;b++){const x=g[a]<g[b]?g[a]+'|'+g[b]:g[b]+'|'+g[a];c+=met[x]||0}return c};
+ let best;if(sw)best=play.slice().sort((a,b)=>rk[a]-rk[b]);else{best=sh(play);let bc=cost(best);for(let n=0;n<400&&bc>0;n++){const g=sh(play),c=cost(g);if(c<bc){best=g;bc=c}}}
+ const nm=tnMejaList(),M=[];for(let i=0;i<best.length;i+=4)M.push({m:nm[i/4]||('Meja T'+(i/4+1)),k:best.slice(i,i+4)});return {no,meja:M,libur:L,cara}}
+const tnMejaList=()=>tables.map(t=>t.n);
+const tnCost=(t,no,M)=>{const met={};t.babak.slice(0,no-1).forEach(b=>(b.meja||[]).forEach(m=>m.k.forEach(a=>m.k.forEach(c=>{if(a<c)met[a+'|'+c]=1}))));let c=0;M.forEach(m=>m.k.forEach(a=>m.k.forEach(b=>{if(a<b&&met[a+'|'+b])c++})));return c};
+// ---------- tampilan ----------
+function tnKlasHtml(t,hl){const K=t.klasemen||tnKlas(t);if(!K.length)return '<p style="color:var(--mut);margin:0">Belum ada peserta.</p>';
+ return `<div class="scroll"><table class="t2 tnk"><thead><tr><th>#</th><th>Peserta</th><th class="n">Main</th><th class="n">Juara meja</th><th class="n">Skor</th></tr></thead><tbody>${K.map(k=>`<tr class="${hl&&k.nama.toLowerCase()===hl?'tnme':''}"><td><b class="tnno ${k.no<=3&&k.main?'tnr'+k.no:''}">${k.no}</b></td><td>${xe(k.nama)}</td><td class="n">${k.main}</td><td class="n">${k.juara}</td><td class="n"><b>${tnNum(k.poin)}</b></td></tr>`).join('')}</tbody></table></div>`}
+function tnMejaCard(t,no,i,m,ed){const R=RULES[t.rule]||{},ada=Array.isArray(m.h),mx=ada?Math.max(...m.h):null;
+ return `<div class="part tnmeja"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>${xe(m.m)}</b><span class="pill ${ada?'p-ok':'p-warn'}">${ada?'Hasil masuk':'Belum ada hasil'}</span></div>
+ <form data-tnhf="${no}|${i}">${m.k.map((id,k)=>`<div class="row tnseat" style="gap:8px;align-items:center"><small style="width:52px;color:var(--mut)">Kursi ${k+1}</small><span style="flex:1">${xe(tnNama(t,id))}${ada&&m.h[k]===mx?' <span class="pill p-ok">juara</span>':''}</span>
+  ${ed?`<input type="number" step="any" inputmode="decimal" name="h${k}" value="${ada?m.h[k]:''}" placeholder="0" aria-label="Skor ${xe(tnNama(t,id))}" style="width:110px">`:`<b>${ada?tnNum(m.h[k]):'-'}</b>`}</div>`).join('')}
+ ${ed?`<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn red sm">Simpan hasil</button><button type="button" class="btn ghost sm" data-tnambil="${no}|${i}">Ambil dari papan skor</button><button type="button" class="btn ghost sm" data-tnqr="${no}|${i}">QR kursi & papan skor</button>${ada?`<button type="button" class="btn ghost sm" data-tnhx="${no}|${i}">Hapus hasil</button>`:''}</div>`:''}</form></div>`}
+function tnBabakHtml(t,no){const b=t.babak[no-1],ed=tnStaf()&&t.status!=='selesai',last=no===t.babak.length,ada=b.meja.some(m=>Array.isArray(m.h));
+ return `${b.libur&&b.libur.length?`<p class="note" style="margin-top:0">Libur babak ini: ${b.libur.map(id=>xe(tnNama(t,id))).join(', ')}</p>`:''}
+ <div class="grid g2">${b.meja.map((m,i)=>tnMejaCard(t,no,i,m,ed)).join('')}</div>
+ ${ed?`<p class="note">Skor diisi skor bersih tiap pemain di akhir babak (menang plus, kalah minus). Tekan <b>Ambil dari papan skor</b> kalau meja memakai papan skor/QR kursi: skor akhir dihitung dengan aturan papan itu.</p>`:''}
+ ${tnPg()&&last&&!ada&&t.status!=='selesai'?`<div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-tnsusun="${no}">Susun ulang babak ${no}</button><button type="button" class="btn ghost sm" data-tnbx="1">Hapus babak ${no}</button></div>`:''}`}
+function tnDraftHtml(t){const D=TRN.draft,P=t.peserta,ML=tnMejaList(),rep=tnCost(t,D.no,D.meja);
+ return `<div class="card"><h2>Susun meja babak ${D.no}</h2><div class="row" style="gap:8px;align-items:end;flex-wrap:wrap"><label class="f" style="margin:0;min-width:200px"><span>Cara susun</span><select id="tnCara"><option value="acak" ${D.cara==='acak'?'selected':''}>Acak, hindari lawan yang sama</option><option value="swiss" ${D.cara==='swiss'?'selected':''} ${D.no===1?'disabled':''}>Swiss: peringkat berdekatan satu meja</option></select></label><button type="button" class="btn ghost" data-tnacak="1">Susun lagi</button></div>
+ <p class="note">${P.length} peserta, ${D.meja.length} meja${D.libur.length?', '+D.libur.length+' libur':''}. ${rep?`<b>${rep} pasangan pernah bertemu</b> di babak sebelumnya.`:D.no>1?'Tidak ada lawan yang bertemu lagi.':''} Ganti nama di kotak pilihan untuk menukar kursi.</p>
+ <div class="grid g2">${D.meja.map((m,i)=>`<div class="part"><label class="f" style="margin:0 0 6px"><span>Meja</span><select data-tndm="${i}">${[...new Set([...ML,m.m])].map(n=>`<option ${n===m.m?'selected':''}>${xe(n)}</option>`).join('')}</select></label>
+  ${m.k.map((id,k)=>`<div class="row" style="gap:8px;align-items:center;margin-top:4px"><small style="width:52px;color:var(--mut)">Kursi ${k+1}</small><select data-tnds="${i}|${k}" style="flex:1">${P.map(p=>`<option value="${xe(p.id)}" ${p.id===id?'selected':''}>${xe(p.n)}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>
+ ${D.libur.length?`<p style="margin:10px 0 0">Libur: ${D.libur.map(id=>xe(tnNama(t,id))).join(', ')}</p>`:''}
+ <div class="row" style="gap:6px;margin-top:12px"><button type="button" class="btn red" data-tndsave="1">Simpan pembagian meja</button><button type="button" class="btn ghost" data-tndx="1">Batal</button></div></div>`}
+function tnFormHtml(t){const E=t||{},ro=t&&t.babak.length;return `<div class="card" style="max-width:720px"><h2>${t?'Ubah turnamen':'Turnamen baru'}</h2><form id="tnF">
+ <label class="f"><span>Nama turnamen</span><input id="tnN" maxlength="60" required value="${xe(E.nama||'')}" placeholder="Misalnya: Turnamen Sabtu Ceria"></label>
+ <div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:150px"><span>Tanggal</span><input type="date" id="tnD" value="${xe(E.tanggal||isoD(0))}"></label><label class="f" style="flex:1;min-width:120px"><span>Jumlah babak</span><input type="number" id="tnR" min="${ro||1}" max="20" value="${E.ronde_n||4}"></label></div>
+ <div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:200px"><span>Aturan skor</span><select id="tnRu">${Object.entries(RULES).map(([k,x])=>`<option value="${k}" ${k===(E.rule||'sederhana')?'selected':''}>${xe(x.n)}</option>`).join('')}</select></label>
+ <label class="f" style="flex:1;min-width:200px"><span>Cara susun meja</span><select id="tnS"><option value="acak" ${E.susun!=='swiss'?'selected':''}>Acak, hindari lawan yang sama</option><option value="swiss" ${E.susun==='swiss'?'selected':''}>Swiss (mulai babak 2)</option></select></label></div>
+ ${ro?`<h3 style="margin:8px 0">Nama peserta</h3><p class="note" style="margin-top:0">Meja sudah disusun, jadi peserta tidak bisa ditambah atau dikurangi. Nama masih bisa dibetulkan.</p>${t.peserta.map(p=>`<label class="f"><span>${xe(p.id.replace('p','Peserta '))}</span><input data-tnpn="${xe(p.id)}" maxlength="30" value="${xe(p.n)}"></label>`).join('')}`
+ :`<label class="f"><span>Peserta (satu nama per baris)</span><textarea id="tnP" rows="8" placeholder="Budi&#10;Sinta&#10;Andi&#10;Rina">${xe((E.peserta||[]).map(p=>p.n).join('\n'))}</textarea></label><p class="note" style="margin-top:-4px">Paling baik kelipatan 4. Kalau tidak, 1 sampai 3 peserta libur bergantian tiap babak.</p>`}
+ <label class="f"><span>Catatan (tidak wajib)</span><input id="tnC" maxlength="200" value="${xe(E.catatan||'')}" placeholder="Misalnya: 1 babak = 8 permainan"></label>
+ <div class="row" style="gap:6px"><button class="btn red">${t?'Simpan':'Buat turnamen'}</button><button type="button" class="btn ghost" data-tnex="1">Batal</button></div></form></div>`}
+function tnDetail(t){const I=t.info||tnInfo(t),nb=t.babak.length,pg=tnPg(),next=nb+1,
+  bisaSusun=pg&&t.status!=='selesai'&&next<=t.ronde_n&&(nb===0||I.selesai===nb),tabs=[['klas','Klasemen'],...t.babak.map((_,i)=>['b'+(i+1),'Babak '+(i+1)]),['peserta','Peserta ('+t.peserta.length+')']];
+ if(!tabs.some(x=>x[0]===TRN.tab))TRN.tab='klas';
+ return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><div><h2 style="margin:0">${xe(t.nama)} <span class="pill ${t.status==='berjalan'?'p-ok':t.status==='selesai'?'p-mut':'p-warn'}">${TN_ST[t.status]}</span></h2>
+ <small style="color:var(--mut)">${tnTgl(t.tanggal)} · ${xe((RULES[t.rule]||{}).n||t.rule)} · ${t.peserta.length} peserta · babak ${Math.max(nb,0)} dari ${t.ronde_n}${I.selesai?' ('+I.selesai+' selesai)':''}</small>${t.catatan?`<div style="margin-top:4px">${xe(t.catatan)}</div>`:''}</div>
+ ${pg?`<div class="row" style="gap:6px;flex-wrap:wrap">${t.status!=='selesai'?`<button type="button" class="btn ghost sm" data-tned="1">Ubah</button>`:''}${t.status==='berjalan'?`<button type="button" class="btn ghost sm" data-tnst="selesai">Selesaikan turnamen</button>`:t.status==='selesai'?`<button type="button" class="btn ghost sm" data-tnst="berjalan">Buka lagi</button>`:''}${tnAdm()?`<button type="button" class="btn ghost sm" data-tndel="1">Hapus</button>`:''}</div>`:''}</div>
+ ${bisaSusun&&!TRN.draft?`<div class="part" style="margin-top:12px;border-color:var(--red)"><b>${nb===0?'Turnamen siap dimulai.':'Babak '+nb+' selesai.'}</b> Susun meja babak ${next}.${t.peserta.length<4?' <span style="color:var(--red)">Minimal 4 peserta.</span>':''}<div class="row" style="margin-top:6px"><button type="button" class="btn red sm" data-tnsusun="${next}" ${t.peserta.length<4?'disabled':''}>Susun meja babak ${next}</button></div></div>`
+  :pg&&t.status==='berjalan'&&nb>=t.ronde_n&&I.selesai===nb?`<div class="part" style="margin-top:12px;border-color:var(--red)"><b>Semua babak selesai.</b> Cek klasemen lalu tekan Selesaikan turnamen.</div>`:''}</div>
+ ${TRN.draft&&TRN.draft.id===t.id?tnDraftHtml(t):`<div class="tabs">${tabs.map(([k,l])=>`<button type="button" class="cat ${TRN.tab===k?'on':''}" data-tntab="${k}">${l}</button>`).join('')}</div>
+ <div class="card">${TRN.tab==='klas'?tnKlasHtml(t):TRN.tab==='peserta'?`<div class="tnps">${t.peserta.map((p,i)=>`<span class="pill p-mut">${i+1}. ${xe(p.n)}</span>`).join(' ')||'<p style="color:var(--mut)">Belum ada peserta.</p>'}</div>`:tnBabakHtml(t,+TRN.tab.slice(1))}</div>`}`}
+function tnMemberView(){const L=TRN.L,me=String(member&&member.nama||'').toLowerCase();
+ if(!L.length)return `<div class="card" style="max-width:640px"><p style="margin:0">${TRN.err?xe(TRN.err):TRN.for?'Belum ada turnamen yang berjalan di cafe ini.':'Memuat turnamen...'}</p></div>`;
+ return L.map(t=>{const nb=t.babak.length,b=nb?t.babak[nb-1]:null,mine=b&&b.meja.find(m=>m.k.some(id=>tnNama(t,id).toLowerCase()===me));
+  return `<div class="card" style="margin-bottom:16px"><h2 style="margin:0">${xe(t.nama)} <span class="pill ${t.status==='berjalan'?'p-ok':'p-mut'}">${TN_ST[t.status]}</span></h2><small style="color:var(--mut)">${tnTgl(t.tanggal)} · ${xe((RULES[t.rule]||{}).n||t.rule)} · babak ${nb} dari ${t.ronde_n}</small>
+  ${mine&&t.status==='berjalan'?`<div class="part" style="margin-top:10px;border-color:var(--red)"><b>Kamu main di ${xe(mine.m)} (babak ${nb})</b><br><small>Lawan: ${mine.k.filter(id=>tnNama(t,id).toLowerCase()!==me).map(id=>xe(tnNama(t,id))).join(', ')}</small></div>`:''}
+  <h3 style="margin:14px 0 6px">Klasemen</h3>${tnKlasHtml(t,me)}
+  ${b&&t.status==='berjalan'?`<details style="margin-top:12px"><summary>Pembagian meja babak ${nb}</summary>${b.meja.map(m=>`<div class="price"><span>${xe(m.m)}</span><b>${m.k.map(id=>xe(tnNama(t,id))).join(', ')}</b></div>`).join('')}</details>`:''}</div>`}).join('')}
+V.turnamen=()=>{tnLoad();if(!tnStaf()){if(!member)return V.akun();return custHead('Turnamen','P-16',`${xe((tOf(curT)||{}).n||'')} · klasemen dan pembagian meja`)+tnMemberView()}
+ const t=tnCur(),pg=tnPg();
+ return `<h1>Turnamen</h1><p class="sub">Buat turnamen, susun meja tiap babak, isi hasil meja (manual atau dari papan skor), dan lihat klasemen. ${pg?'':'Kasir bisa mengisi hasil meja; turnamen dibuat admin atau supervisor.'}</p>
+ ${TRN.err?`<div class="card" style="margin-bottom:12px"><b>${xe(TRN.err)}</b></div>`:''}
+ <div class="tabs">${TRN.L.map(x=>`<button type="button" class="cat ${x.id===TRN.sel&&!TRN.edit?'on':''}" data-tnsel="${xe(x.id)}">${xe(x.nama)}${x.status==='berjalan'?' ●':''}</button>`).join('')}${pg?`<button type="button" class="cat ${TRN.edit==='baru'?'on':''}" data-tnnew="1">+ Turnamen baru</button>`:''}</div>
+ ${TRN.edit==='baru'?tnFormHtml(null):TRN.edit&&t?tnFormHtml(t):t?tnDetail(t):`<div class="card" style="max-width:640px"><p style="margin:0">${TRN.for?'Belum ada turnamen.'+(pg?' Tekan <b>+ Turnamen baru</b> untuk membuat.':''):'Memuat turnamen...'}</p></div>`}`};
+// ---------- ambil skor dari papan skor meja ----------
+function tnNet(d){const h=skHitung(d),st=(RULES[d.rule]||{}).start||0;return h.s.map(v=>Math.round((v-st)*100)/100)}
+function tnPeta(t,m,d){const ks=(d.kursi||[]).map(x=>String(x.n||'').toLowerCase()),ix=m.k.map(id=>ks.indexOf(tnNama(t,id).toLowerCase()));return ix.every(i=>i>=0)&&new Set(ix).size===4?ix:[0,1,2,3]}
+function tnAmbil(no,i){const t=tnCur();if(!t)return;const m=t.babak[no-1].meja[i];
+ TNA.tnSkorSesi(curT,m.m).then(L=>{L=(L||[]).filter(d=>d.rounds&&d.rounds.length);if(!L.length){toast('Belum ada papan skor berisi skor di '+m.m+' dalam 24 jam terakhir');return}
+  TRN.ambil={no,i,L};openDlg(`<h2>Ambil skor · ${xe(m.m)}</h2><p style="margin-top:0;color:var(--mut)">Pilih papan skor meja ini. Skor bersih tiap pemain dihitung dengan aturan papan itu lalu disimpan sebagai hasil meja babak ${no}.</p>
+  ${L.map((d,j)=>{const N=tnNet(d),ix=tnPeta(t,m,d);return `<div class="part"><b>${new Date(d.dibuat_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · ${xe((RULES[d.rule]||{}).n||d.rule)} · ${d.rounds.length} ronde</b> <span class="pill ${d.status==='aktif'?'p-ok':'p-mut'}">${d.status==='aktif'?'aktif':'ditutup'}</span>
+   ${m.k.map((id,k)=>`<div class="price"><span>${xe(tnNama(t,id))} <small style="color:var(--mut)">(kursi papan: ${xe((d.kursi[ix[k]]||{}).n||'')})</small></span><b>${tnNum(N[ix[k]])}</b></div>`).join('')}
+   <button type="button" class="btn red sm" data-tnpakai="${j}" style="margin-top:6px">Pakai skor ini</button></div>`}).join('')}
+  <div class="row" style="margin-top:10px"><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`)}).catch(e=>toast(e.message))}
+function tnQr(no,i){const t=tnCur();if(!t)return;const m=t.babak[no-1].meja[i],nm=m.k.map(id=>tnNama(t,id));
+ SKA.skorBuka(curT,m.m,t.rule,nm).then(d=>{const ops=[];if(!(d.rounds||[]).length){nm.forEach((n,k)=>{if((d.kursi[k]||{}).n!==n)ops.push({t:'kursi',k,n})});if(d.rule!==t.rule)ops.push({t:'meta',rule:t.rule})}
+  else if(nm.some((n,k)=>(d.kursi[k]||{}).n!==n))toast('Papan skor '+m.m+' sudah berisi skor. Tekan Reset di papan skor kalau babak baru dimulai.');
+  return ops.length?SKA.skorSimpan(d.token,ops):d}).then(d=>{SKM[d.meja]=d;skQrDlg(d)}).catch(e=>toast(/belum dibuka/.test(e.message)?m.m+' belum dibuka di Kasir. Mulai main di Kasir dulu, lalu tekan lagi.':e.message))}
+// ---------- menu & tombol ----------
+if(!ico.trophy)ico.trophy='M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4';
+views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'turnamen',t:'Turnamen',s:'Babak, meja & klasemen',i:'trophy',r:['tamu','user','spv','admin'],g:()=>role()==='tamu'?'Utama':'Operasional'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tnsel],[data-tnnew],[data-tnex],[data-tned],[data-tntab],[data-tnsusun],[data-tnacak],[data-tndsave],[data-tndx],[data-tnbx],[data-tnst],[data-tndel],[data-tnambil],[data-tnpakai],[data-tnqr],[data-tnhx]');if(!b)return;const d=b.dataset,t=tnCur();
+ if(d.tnsel){TRN.sel=d.tnsel;TRN.edit=null;TRN.draft=null;TRN.tab='klas';rerender()}
+ else if(d.tnnew){TRN.edit='baru';TRN.draft=null;rerender()}
+ else if(d.tnex){TRN.edit=null;rerender()}
+ else if(d.tned){TRN.edit=TRN.sel;TRN.draft=null;rerender()}
+ else if(d.tntab){TRN.tab=d.tntab;rerender()}
+ else if(d.tnsusun&&t){const no=+d.tnsusun;TRN.draft={id:t.id,...tnSusun(t,no,no>1?t.susun:'acak')};rerender()}
+ else if(d.tnacak&&t&&TRN.draft){const c=($('#tnCara')||{}).value||TRN.draft.cara;TRN.draft={id:t.id,...tnSusun(t,TRN.draft.no,c)};rerender()}
+ else if(d.tndx){TRN.draft=null;rerender()}
+ else if(d.tndsave&&t&&TRN.draft){const D=TRN.draft,all=D.meja.flatMap(m=>m.k);if(new Set(all).size!==all.length){toast('Ada peserta yang duduk di dua kursi. Periksa lagi.');return}
+  const nm=D.meja.map(m=>m.m);if(new Set(nm).size!==nm.length){toast('Ada dua meja dengan nama sama');return}b.disabled=true;
+  tnDo(TNA.tnBabak(t.id,D.no,D.meja.map(m=>({m:m.m,k:m.k}))),()=>{toast('Meja babak '+D.no+' disimpan');TRN.tab='b'+D.no;TRN.draft=null}).catch(()=>{b.disabled=false})}
+ else if(d.tnbx&&t){b.disabled=true;tnDo(TNA.tnBabakHapus(t.id),x=>{toast('Babak dihapus');TRN.tab='klas'}).catch(()=>{b.disabled=false})}
+ else if(d.tnst&&t){b.disabled=true;tnDo(TNA.tnStatus(t.id,d.tnst),x=>toast(x.status==='selesai'?'Turnamen selesai. Juara: '+((x.klasemen||[])[0]||{}).nama:'Turnamen dibuka lagi')).catch(()=>{b.disabled=false})}
+ else if(d.tndel&&t){if(TRN.hapus!==t.id){TRN.hapus=t.id;toast('Tekan Hapus sekali lagi untuk menghapus '+t.nama);setTimeout(()=>{TRN.hapus=''},4000);return}TRN.hapus='';
+  TNA.tnHapus(t.id).then(()=>{TRN.L=TRN.L.filter(x=>x.id!==t.id);TRN.sel='';toast('Turnamen dihapus');tnLoad(true);rerender()}).catch(err=>toast(err.message))}
+ else if(d.tnambil){const[no,i]=d.tnambil.split('|').map(Number);tnAmbil(no,i)}
+ else if(d.tnpakai&&TRN.ambil&&t){const A=TRN.ambil,sd=A.L[+d.tnpakai],m=t.babak[A.no-1].meja[A.i],N=tnNet(sd),ix=tnPeta(t,m,sd);b.disabled=true;
+  tnDo(TNA.tnHasil(t.id,A.no,A.i,m.k.map((_,k)=>N[ix[k]]),sd.id||null),()=>{closeDlg();toast('Hasil '+m.m+' diambil dari papan skor')}).catch(()=>{b.disabled=false})}
+ else if(d.tnqr){const[no,i]=d.tnqr.split('|').map(Number);tnQr(no,i)}
+ else if(d.tnhx&&t){const[no,i]=d.tnhx.split('|').map(Number);tnDo(TNA.tnHasil(t.id,no,i,null,null),()=>toast('Hasil meja dihapus')).catch(()=>{})}});
+document.addEventListener('change',e=>{const g=e.target;if(!g||!g.dataset||!TRN.draft)return;const D=TRN.draft;
+ if(g.dataset.tndm!=null){D.meja[+g.dataset.tndm].m=g.value}
+ else if(g.dataset.tnds){const[i,k]=g.dataset.tnds.split('|').map(Number),old=D.meja[i].k[k],nw=g.value;
+  // tukar: peserta yang dipilih pindah ke kursi ini, yang lama pindah ke kursi asal peserta itu (atau ke daftar libur)
+  let swp=false;D.meja.forEach(m=>m.k.forEach((id,j)=>{if(id===nw&&!swp){m.k[j]=old;swp=true}}));if(!swp){const li=D.libur.indexOf(nw);if(li>=0)D.libur[li]=old}D.meja[i].k[k]=nw;rerender()}
+ else if(g.id==='tnCara')D.cara=g.value});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!(f.id==='tnF'||(f.dataset&&f.dataset.tnhf)))return;e.preventDefault();e.stopImmediatePropagation();const bt=f.querySelector('button.red');
+ if(f.dataset.tnhf){const t=tnCur();if(!t)return;const[no,i]=f.dataset.tnhf.split('|').map(Number),h=[0,1,2,3].map(k=>{const v=f.elements['h'+k].value.trim().replace(',','.');return v===''?NaN:+v});
+  if(h.some(x=>!isFinite(x))){toast('Isi skor keempat pemain (boleh 0 atau minus)');return}bt&&(bt.disabled=true);
+  tnDo(TNA.tnHasil(t.id,no,i,h,null),x=>{toast('Hasil '+x.babak[no-1].meja[i].m+' disimpan');if(x.info&&x.info.selesai===x.babak.length&&no===x.babak.length)toast('Babak '+no+' selesai. Klasemen diperbarui.')}).catch(()=>{bt&&(bt.disabled=false)});return}
+ const t=TRN.edit&&TRN.edit!=='baru'?tnCur():null,o={nama:$('#tnN').value,tanggal:$('#tnD').value||isoD(0),ronde_n:parseInt($('#tnR').value,10),rule:$('#tnRu').value,susun:$('#tnS').value,catatan:$('#tnC').value};
+ if(!o.ronde_n||o.ronde_n<1||o.ronde_n>20){toast('Jumlah babak 1 sampai 20');return}
+ if($('#tnP'))o.peserta=$('#tnP').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ else{const g={};f.querySelectorAll('[data-tnpn]').forEach(x=>{const p=t.peserta.find(y=>y.id===x.dataset.tnpn);if(p&&x.value.trim()!==p.n)g[p.id]=x.value});if(Object.keys(g).length)o.ganti_nama=g}
+ bt&&(bt.disabled=true);tnDo(TNA.tnSimpan(curT,t?t.id:null,o),x=>{TRN.edit=null;TRN.tab='klas';toast(t?'Turnamen disimpan':'Turnamen '+x.nama+' dibuat dengan '+x.peserta.length+' peserta')}).catch(()=>{bt&&(bt.disabled=false)})},true);
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
