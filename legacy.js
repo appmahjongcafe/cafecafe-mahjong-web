@@ -2247,12 +2247,15 @@ function pjLock(ref,sale){PJA.kunci(curT,ref,sale).catch(e=>console.warn('kunci 
 function pjBox(tb,i){if(!pjSell())return '';if(tb.pj){const b=bill(tb);return `<div class="part" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><span><b>Paket jam</b> · ${xe(tb.pj.nm||'member')}<br><small>Dipotong ${pjJam(tb.pj.menit)} · sisa saldo ${pjJam(tb.pj.sisa||0)}</small></span><b style="color:var(--ok)">-${rp(b.pj)}</b></div><button type="button" class="btn ghost sm" style="margin-top:8px" data-pj="unuse" data-pjv="${i}" ${parts.some(p=>p.paid)?'disabled':''}>Batalkan potongan</button></div>`}
  return `<button type="button" class="btn ghost" style="width:100%;margin-top:12px" data-pj="use" data-pjv="${i}">Pakai saldo paket jam member</button>`}
 /* pelanggan: saldo dan riwayat sendiri */
-V.saldojam=()=>{if(!member)return V.akun();const mk=(member.id||member.u)+'|'+curT;if(PJ.myFor!==mk){PJ.myFor=mk;PJ.my=null;PJ.myErr=''}if(!PJ.my&&!PJ.myErr&&!PJ.myLd){PJ.myLd=1;PJA.saya().then(r=>{PJ.my=r||{saldo:0,lots:[],mutasi:[],paket:[]};PJ.myLd=0;rerender()}).catch(e=>{PJ.myErr=e.message||String(e);PJ.myLd=0;rerender()})}const R=PJ.my;
- return custHead('Saldo paket jam','P-12','Beli paket jam di kasir, lalu saldo dipakai saat bayar sewa meja.')+(PJ.myErr?`<p class="alert">${xe(PJ.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':`
+function pjMyLoad(){const mk=(member.id||member.u)+'|'+curT;if(PJ.myFor!==mk){PJ.myFor=mk;PJ.my=null;PJ.myErr=''}if(!PJ.my&&!PJ.myErr&&!PJ.myLd){PJ.myLd=1;PJA.saya().then(r=>{PJ.my=r||{saldo:0,lots:[],mutasi:[],paket:[]};PJ.myLd=0;rerender()}).catch(e=>{PJ.myErr=e.message||String(e);PJ.myLd=0;rerender()})}return PJ.my}
+/* paket yang dijual = paket membership: tampil di tab Membership, bukan di Saldo jam */
+const pjPaketCard=R=>R&&(R.paket||[]).length?`<div class="card" style="margin-bottom:14px"><h2>Paket membership</h2>${R.paket.map(k=>`<div class="price"><span><b>${xe(k.nama)}</b><br><small style="color:var(--mut)">${pjJam(k.menit)} · berlaku ${k.masa_hari} hari · ${(k.meja||[]).length?xe(k.meja.join(', ')):'semua meja'}</small></span><b>${rp(k.harga)}</b></div>`).join('')}<p class="note">Beli di kasir cafe. Sebutkan username kamu. Jam paket masuk ke Saldo jam.</p></div>`:'';
+V.saldojam=()=>{if(!member)return V.akun();const R=pjMyLoad();
+ return custHead('Saldo paket jam','P-12','Beli paket membership di kasir, lalu saldo jam dipakai saat bayar sewa meja.')+(PJ.myErr?`<p class="alert">${xe(PJ.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':`
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><small style="color:var(--mut)">Saldo yang bisa dipakai</small><div class="total" style="font-size:32px">${pjJam(R.saldo||0)}</div>
  ${(R.lots||[]).length?`<table class="t2 stack" style="margin-top:10px"><thead><tr><th>Paket</th><th class="n">Sisa</th><th>Berlaku sampai</th></tr></thead><tbody>${R.lots.map(l=>pjLotRow(l,false)).join('')}</tbody></table>`:'<p class="note">Kamu belum punya paket jam.</p>'}
  <button type="button" class="btn ghost sm" style="margin-top:10px" data-pj="myref">Muat ulang</button></div>
- ${(R.paket||[]).length?`<div class="card"><h2>Paket yang dijual</h2>${R.paket.map(k=>`<div class="price"><span><b>${xe(k.nama)}</b><br><small style="color:var(--mut)">${pjJam(k.menit)} · berlaku ${k.masa_hari} hari · ${(k.meja||[]).length?xe(k.meja.join(', ')):'semua meja'}</small></span><b>${rp(k.harga)}</b></div>`).join('')}<p class="note">Beli di kasir cafe. Sebutkan username kamu.</p></div>`:''}</div>
+ </div>
  <div class="card"><h2>Riwayat pemakaian</h2>${pjMutRows(R.mutasi||[])}</div></div>`)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pj]');if(!b)return;const a=b.dataset.pj,v=b.dataset.pjv;e.preventDefault();e.stopImmediatePropagation();
  if(a==='cari')pjSearch();
@@ -2422,8 +2425,8 @@ V.aturanpoin=()=>{const t=curT;if(PO.t2!==t){PO.t2=t;PO.ed=null}poLoadCfg();cons
 /* pelanggan: poin dan level sendiri */
 function poMyKey(){const mk=(member.id||member.u)+'|'+curT;if(PO.myFor!==mk){PO.myFor=mk;PO.my=null;PO.myErr=''}if(!PO.my&&!PO.myErr&&!PO.myLd){PO.myLd=1;PO_A.saya().then(r=>{PO.my=r||{saldo:0,mutasi:[],cfg:{aktif:false}};PO.myLd=0;rerender()}).catch(e=>{PO.myErr=(e&&e.message)||String(e);PO.myLd=0;rerender()})}return PO.my}
 function poMyShort(){if(!member)return 'Lihat poin';const R=poMyKey();return R&&R.cfg&&R.cfg.aktif?poN(R.saldo)+' poin'+(R.level&&R.level.n?' · '+xe(R.level.n):''):'Lihat poin'}
-V.poinsaya=()=>{if(!member)return V.akun();const R=poMyKey();
- return custHead('Membership','P-13','Kumpulkan poin dari setiap pembayaran di kasir, naik level, lalu tukar poin jadi potongan.')+(PO.myErr?`<p class="alert">${xe(PO.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':!R.cfg||!R.cfg.aktif?'<div class="card"><p class="note" style="margin:0">Cafe ini belum memakai poin member.</p></div>':`
+V.poinsaya=()=>{if(!member)return V.akun();const R=poMyKey(),PK=pjPaketCard(pjMyLoad());
+ return custHead('Membership','P-13','Kumpulkan poin dari setiap pembayaran di kasir, naik level, lalu tukar poin jadi potongan.')+PK+(PO.myErr?`<p class="alert">${xe(PO.myErr)}</p>`:!R?'<p class="note">Memuat...</p>':!R.cfg||!R.cfg.aktif?(PK?'':'<div class="card"><p class="note" style="margin:0">Cafe ini belum memakai poin member.</p></div>'):`
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${poSummary(R)}<button type="button" class="btn ghost sm" style="margin-top:10px" data-po="myref">Muat ulang</button></div>
  <div class="card"><h2>Cara dapat dan tukar poin</h2>${poRulesTxt(R.cfg)}<p class="note">Sebutkan username kamu ke kasir saat bayar supaya poin masuk. Tukar poin juga di kasir.</p></div></div>
  <div class="card"><h2>Riwayat poin</h2>${poMutRows(R.mutasi||[])}</div></div>`)};
