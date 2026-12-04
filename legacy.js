@@ -17,7 +17,7 @@ const views=[
  {id:'kasir',t:'Kasir',s:'Meja & tagihan',i:'grid',r:['user','spv','admin'],g:'Operasional'},
  {id:'pesan',t:'Pesan',s:'Menu F&B',i:'bag',r:['tamu','user','spv','admin'],g:'Operasional'},
  {id:'dapur',t:'Pesanan dapur',s:'Antrian & bahan',i:'box',r:['dapur','spv','admin'],g:'Operasional'},
- {id:'skor',t:'Skor',s:'Hitung & peringkat',i:'star',r:['tamu','spv','admin'],g:'Operasional'},
+ {id:'skor',t:'Skor',s:'Hitung & peringkat',i:'star',r:['tamu','user','spv','admin'],g:'Operasional'},
  {id:'hargamenu',t:'Harga menu',s:'Nama & harga jual',i:'bag',r:['spv','admin'],g:'Menu & stok'},
  {id:'resep',t:'Resep',s:'Takaran & bahan',i:'box',r:['spv','admin'],g:'Menu & stok'},
  {id:'gudang',t:'Gudang',s:'Stok & resep',i:'box',r:['spv','admin'],g:'Menu & stok'},
@@ -38,7 +38,8 @@ const views=[
  {id:'akunstaf',t:'Akun staf',s:'Username & password',i:'user',r:['owner'],g:'Kelola platform'},
  {id:'validasi',t:'Validasi langganan',s:'Bukti transfer tenant',i:'check',r:['owner'],g:'Kelola platform'},
  {id:'bookingsaya',t:'Booking saya',s:'',i:'cal',r:['tamu'],hide:true},
- {id:'riwayatskor',t:'Riwayat skor',s:'',i:'star',r:['tamu'],hide:true}];
+ {id:'riwayatskor',t:'Riwayat skor',s:'',i:'star',r:['tamu'],hide:true},
+ {id:'lihatskor',t:'Skor meja',s:'Lewat QR kursi',i:'star',r:['tamu','user','spv','admin','dapur','owner'],hide:true}];
 
 /* data contoh */
 const MIN=60000,T0=Date.now();
@@ -480,7 +481,7 @@ const skFoto=()=>{const u=UNIT[fam()],X=ctxX(),E=scan==='done'?scanEv:null,tot=E
  <div class="price"><span>Total</span><b class="total">${rule==='trad'?`${T.base} × ${2**T.dbl} = ${tot}`:rule==='menang'?'Tangan sah untuk menang':rule==='orama'?`${tot} poin · ${tot<ORAMA_MIN&&!oramaPemula?'kurang dari minimal 5':'sah untuk Hu'}`:`${tot} ${u} · ${ptsTxt(tot)}`}</b></div>
  <button class="btn ghost" data-sk="kombinasi" style="margin-top:8px">Lihat atau ubah di Kombinasi</button>${winPanel(tot,'f')}`}`}
  <p class="note">Hasil foto langsung mengisi kalkulator di tab Kombinasi, jadi angkanya selalu sama. ${rule==='riichi'?'Deklarasi riichi, ':''}Cara dapat tile terakhir, tunggu tile, dan kejadian khusus lain tidak terlihat di foto; centang sendiri di tab Kombinasi.</p></div></div>`};
-V.skor=()=>`<h1>Hitung skor mahjong <span class="code">S-01 sampai S-06</span></h1><p class="sub">Sesi Meja 1 · ${players.join(', ')}. Skor berupa angka poin saja, tanpa rupiah.</p>${seatCard()}
+V.skor=()=>`<h1>Hitung skor mahjong <span class="code">S-01 sampai S-06</span></h1><p class="sub">${SKB&&SKB.d?'Sesi '+xe(SKB.d.meja):'Sesi Meja 1'} · ${players.map(xe).join(', ')}. Skor berupa angka poin saja, tanpa rupiah.</p>${SKB&&SKB.d?skBindCard():skBindCard()+seatCard()}
  <div class="tabs">${[['papan','Papan skor'],['kombinasi','Kombinasi & nilai'],['foto','Foto tile']].map(([k,l])=>`<button class="cat ${skTab===k?'on':''}" data-sk="${k}">${l}</button>`).join('')}</div>
  ${skTab==='papan'?skorPapan():skTab==='kombinasi'?skKomb():skFoto()}`;
 
@@ -686,12 +687,12 @@ function payPanel(tb,b){if(shNeed()&&!shOpen())return `<h2 style="margin-top:16p
   ${tb.fb.map((x,r)=>{const a=splitA[spKey(x,r)]||[],q=a.length;if(!q)return '';const all=a.every(p=>p===a[0])?a[0]:-1;
    return q===1?`<div class="spr"><span>${xe(x[0])}<br><small>${rp(x[2])}</small></span><span class="spc">${ch(r,0,a[0])}</span></div>`
    :`<div class="spr"><span>${q}× ${xe(x[0])}<br><small>${rp(x[2])} per porsi · ketuk untuk semua porsi</small></span><span class="spc">${ch(r,'all',all)}</span></div>${a.map((p,j)=>`<div class="spr sub"><span>Porsi ${j+1}</span><span class="spc">${ch(r,j,p)}</span></div>`).join('')}`}).join('')}</div>`})()}
- ${parts.map((p,i)=>{const amt=S.amt[i];return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}</b><b>${rp(amt)}</b></div>
+ ${parts.map((p,i)=>{const amt=S.amt[i];return `<div class="part ${p.paid?'paid':''}"><div class="row" style="justify-content:space-between"><b>Orang ${i+1}${skOrang(tb,i)}</b><b>${rp(amt)}</b></div>
  <small class="spd">Meja${b.dp?' (setelah DP)':''} ${rp(S.mej)}${S.itxt[i]?' · '+xe(S.itxt[i])+' '+rp(S.fd[i]):''} · service & pajak ${rp(S.x[i])}</small>
  ${p.paid?`<span class="pill p-ok">Lunas · ${p.m}</span>`:S.left?'<p class="note" style="margin:6px 0 0">Pilih dulu siapa yang bayar semua pesanan di atas.</p>':`<div class="tabs" style="margin:8px 0">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${p.m===m?'on':''}" data-ppm="${i}|${m}">${m}</button>`).join('')}</div>${p.m==='Tunai'?'':payBody(p.m,amt,i)}${p.m==='QRIS'&&qzAuto()?'':`<button class="btn red" data-pp="${i}">Terima ${rp(amt)}</button>`}`}</div>`}).join('')}`
  :`<div class="tabs" style="margin-top:10px">${['QRIS','Debit','Transfer'].map(m=>`<button class="cat ${payM===m?'on':''}" data-pm="${m}">${m}</button>`).join('')}</div>
  ${payBody(payM,b.tot)}${payM==='QRIS'&&qzAuto()?'':`<button class="btn red" style="width:100%;margin-top:6px" data-act="paynow">Proses pembayaran ${rp(b.tot)}</button>`}`}`}
-function freeTable(t){t.st='free';['startMs','who','endEl','skip','dp','mb','pj','po','bn'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[];splitA={}}
+function freeTable(t){try{if(SKM[t.n]){SKA.skorTutup(curT,t.n).catch(()=>{});delete SKM[t.n]}if(SKB&&SKB.d&&SKB.d.meja===t.n&&SKB.d.tenant===curT)skLepasPapan()}catch(_){}t.st='free';['startMs','who','endEl','skip','dp','mb','pj','po','bn'].forEach(k=>delete t[k]);t.fb=[];payM='QRIS';cashIn=0;splitN=0;parts=[];splitA={}}
 
 const hm=m=>`${Math.floor(m/60)}:${String(Math.floor(m%60)).padStart(2,'0')}`;
 const fmtT=m=>{const a=Math.abs(m),s=Math.floor(a*60);return (m<0?'+':'')+Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -710,7 +711,7 @@ V.kasir=()=>{const tb=tables[selTable],i=selTable;let p='';
   <div class="price"><span>Sudah main</span><b data-el="${i}">${hm(elapsed(tb))}</b></div>
   <h2 style="margin-top:14px">Rincian tagihan otomatis</h2>${billBox(tb,i)}${bnBox(tb,i)}${pjBox(tb,i)}${poBox(tb,i)}
   <h2 style="margin-top:14px">Perpanjang waktu</h2><div class="row">${[[30,'+30 menit'],[60,'+1 jam'],[120,'+2 jam']].map(([m,l])=>`<button class="btn ghost" data-ext="${i}|${m}">${l}</button>`).join('')}</div>
-  <div class="row" style="margin-top:12px"><button class="btn ghost" data-ordfor="${i}">+ Pesan makanan</button><button class="btn red" data-end="${i}">Akhiri & buat tagihan</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" data-ordfor="${i}">+ Pesan makanan</button><button class="btn red" data-end="${i}">Akhiri & buat tagihan</button></div>${skKasirBtn(tb,i)}
   <button class="btn ghost" style="width:100%;margin-top:12px;font-size:14px" data-ff="${i}">Simulasi demo: majukan waktu 10 menit</button>
   <p class="note">Sewa dihitung minimal sesuai rencana. Kalau lewat dari rencana, kelebihannya dibulatkan per 30 menit.</p>`}
  else if(tb.st==='bill'){const b=bill(tb);
@@ -720,7 +721,7 @@ V.kasir=()=>{const tb=tables[selTable],i=selTable;let p='';
   ${b.hh?`<div class="price"><span>Promo jam khusus</span><b style="color:var(--ok)">-${rp(b.hh)}</b></div>`:''}${b.bs+b.bf?`<div class="price"><span>Paket ${xe(tb.bn.n)} (harga paket ${rp(tb.bn.harga)})</span><b style="color:var(--ok)">-${rp(b.bs+b.bf)}</b></div>`:''}${b.pj?`<div class="price"><span>Paket jam ${xe(tb.pj.nm||'member')} (${pjJam(b.pjm)})</span><b style="color:var(--ok)">-${rp(b.pj)}</b></div>`:''}${mbP()?`<label class="cbl" style="margin:6px 0"><input type="checkbox" data-mbtog="${i}" ${tb.mb?'checked':''}> <span style="flex:1">${xe(mbR().n)} ${mbP()}% F&B<br><small style="color:var(--mut)">Centang kalau ini kunjungan pertama member baru</small></span><b style="color:var(--ok)">${b.mb&&!b.ml?'-'+rp(b.mb):''}</b></label>`:''}${poLines(tb,b)}<div class="price"><span>Service ${pctL(svcPct)}%</span><b>${rp(b.sv)}</b></div><div class="price"><span>Pajak PB1 ${pctL(taxPct)}%</span><b>${rp(b.tax)}</b></div>
   ${b.dp?`<div class="price"><span>DP terverifikasi${tb.bk?' · '+tb.bk:''}</span><b style="color:var(--ok)">-${rp(b.dp)}</b></div>`:''}
   <div class="price"><span>Total ditagih</span><b class="total">${rp(b.tot)}</b></div>
-  <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="pre">Cetak tagihan sementara</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="pre">Cetak tagihan sementara</button></div>${skKasirBtn(tb,i)}
   ${bnBox(tb,i)}${pjBox(tb,i)}${poBox(tb,i)}${payPanel(tb,b)}`}
  else{const bk=tb.st==='book';
   p=`<form id="startF"><h2>${tb.n} · ${bk?'booking '+tb.at:'kosong'} <span class="code">K-02</span></h2>
@@ -1065,8 +1066,8 @@ function finXl(){const R=finRange(),L=salesOf(curT).filter(x=>x.d>=R.s&&x.d<=R.e
  const RFx=rfFin(R);dl(makeXlsx([{name:'Transaksi',rows,w:[12,7,16,10,18,20,10,12,12,10,10,10,13,10,16,50]},...(RFx.length?[{name:'Refund',rows:rfRows(RFx),w:[12,7,16,16,10,14,10,12,12,10,10,13,10,22,40,16,16,10,40]}]:[])]),'keuangan-'+(t?t.slug:'cafe')+'-'+R.s+'-sd-'+R.e+'.xlsx')}
 const pctL=v=>String(+v).replace('.',','),svEd=()=>['admin','spv'].includes(role()),dpEd=()=>['admin','owner'].includes(role());
 function draw(){fixMids();if(CLOUD&&!TEN.length&&role()!=='owner'){nav('akun');$('#view').innerHTML=gated('akun')?'':(location.hash==='#akun'?V.akun():`<div class="card" style="max-width:640px;margin-top:20px"><h1>Belum ada cafe</h1><p style="color:var(--mut)">Aplikasi sudah tersambung, tetapi belum ada cafe yang dibuat. Owner bisa masuk dan menambahkan cafe pertama.</p><button class="btn red" data-act="gologin">Masuk</button></div>`);return}if(CLOUD&&TEN.length&&!TEN.some(t=>t.id===curT)&&window.CMApp)window.CMApp.pickFirstTenant();const id=pick();const tt=tOf(curT);if(role()==='tamu'&&tt&&!tt.on){nav(id);$('#view').innerHTML=`<div class="card" style="max-width:640px;margin-top:20px"><h1>${xe(tt.n)} sedang tidak aktif</h1><p style="color:var(--mut)">Halaman cafe ini sementara ditutup. Silakan hubungi cafe langsung.</p></div>`;return}if(gated(id)){gateTo=id;if(authStep==='otp'&&!pend.email)authStep='daftar'}else if(id!=='akun')gateTo='';nav(id);$('#view').innerHTML=topBanner()+iosHint()+(gated(id)?V.akun():V[id]());bell();try{brandHead()}catch(_){}try{mnTick()}catch(_){}}
-function render(){draw();window.scrollTo(0,0);const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');fxInit()}
-function rerender(){const y=scrollY;draw();scrollTo(0,y);fxInit()}
+function render(){draw();window.scrollTo(0,0);const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');fxInit();if(typeof skAfter==='function')skAfter()}
+function rerender(){const y=scrollY;draw();scrollTo(0,y);fxInit();if(typeof skAfter==='function')skAfter()}
 function fxInit(){const v=$('#view');if(!v)return;const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=v.querySelectorAll('.rv:not(.in)');
  if(rm||!('IntersectionObserver' in window))R.forEach(e=>e.classList.add('in'));else{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -30px 0px'});R.forEach(e=>io.observe(e));setTimeout(()=>R.forEach(e=>{if(!e.classList.contains('in')&&e.getBoundingClientRect().top<innerHeight)e.classList.add('in')}),1200)}
  if(!rm)v.querySelectorAll('[data-cnt]:not([data-done])').forEach(e=>{e.dataset.done=1;const to=+e.dataset.cnt,n=e.dataset.f==='n',t0=performance.now(),D=1200;const st=now=>{const k=Math.min(1,(now-t0)/D),q=1-Math.pow(1-k,3),x=Math.round(to*q);e.textContent=n?x.toLocaleString('id-ID'):x;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});
@@ -1084,7 +1085,7 @@ function receipt(t,method,pre){const b=bill(t),L=(a,v)=>`<div class="rl"><span>$
  openDlg(`<h2>${pre?'Tagihan sementara':'Struk pembayaran'} <span class="code">K-04</span></h2><div class="rcpt"><div style="text-align:center"><b>${xe(((tOf(curT)||{}).n||'CAFE MAHJONG').toUpperCase())}</b>${(tOf(curT)||{}).alamat?'<br>'+xe(tOf(curT).alamat):''}${(tOf(curT)||{}).telp?'<br>Telp '+xe(tOf(curT).telp):''}<br>${DMY()} ${hhmm(Date.now())}</div>${hr}
  ${L('No',pre?'-':'INV-'+Date.now().toString(36).toUpperCase())}${L('Meja',xe(t.n))}${L('Kasir',xe(staff?staff.nama:'-'))}${L('Lama main',hm(b.e)+' jam')}${hr}
  ${L('Sewa '+b.billed/60+' jam x '+(t.pl||4)+' org',rp(b.sewa))}${t.fb.map(x=>L(x[1]+'x '+x[0],rp(x[1]*x[2]))).join('')}${b.hh?L('Promo jam khusus','-'+rp(b.hh)):''}${b.bs+b.bf?L('Paket '+xe(t.bn.n)+'<br><small>harga paket '+rp(t.bn.harga)+'</small>','-'+rp(b.bs+b.bf)):''}${b.pj?L('Paket jam '+xe(t.pj.nm||'')+' ('+pjJam(b.pjm)+')','-'+rp(b.pj)):''}${b.mb?L(b.ml?'Diskon level '+xe((t.po||{}).lv||'')+' '+b.mp+'%':xe((mbR()||{n:'Promo member'}).n),'-'+rp(b.mb)):''}${b.vp?L('Tukar '+((t.po||{}).pk||0)+' poin'+((t.po||{}).hd&&t.po.hd!=='Potongan poin'?'<br><small>'+xe(t.po.hd)+'</small>':''),'-'+rp(b.vp)):''}${L('Service '+pctL(svcPct)+'%',rp(b.sv))}${L('PB1 '+pctL(taxPct)+'%',rp(b.tax))}${b.dp?L('DP booking','-'+rp(b.dp)):''}${hr}
- ${L('<b>TOTAL</b>','<b>'+rp(b.tot)+'</b>')}${pre?'':L('Bayar',method)}${t.po?hr+poRcpt(t,b,pre):''}${t.pj?hr+L('Sisa saldo jam '+xe(t.pj.nm||''),pjJam(t.pj.sisa||0)):''}${!pre&&/^Pisah/.test(method)&&parts.length?hr+parts.map((p,i)=>L('Orang '+(i+1)+' · '+p.m,rp(p.amt||0))+'<div class="rsub">'+(p.it?p.it.split(', ').map(x=>'<div>'+xe(x)+'</div>').join(''):'<div>Bagian meja saja</div>')+'</div>').join(''):''}<div style="text-align:center;margin-top:8px">Terima kasih, sampai main lagi</div></div>
+ ${L('<b>TOTAL</b>','<b>'+rp(b.tot)+'</b>')}${pre?'':L('Bayar',method)}${t.po?hr+poRcpt(t,b,pre):''}${t.pj?hr+L('Sisa saldo jam '+xe(t.pj.nm||''),pjJam(t.pj.sisa||0)):''}${!pre&&/^Pisah/.test(method)&&parts.length?hr+parts.map((p,i)=>L('Orang '+(i+1)+skOrang(t,i)+' · '+p.m,rp(p.amt||0))+'<div class="rsub">'+(p.it?p.it.split(', ').map(x=>'<div>'+xe(x)+'</div>').join(''):'<div>Bagian meja saja</div>')+'</div>').join(''):''}<div style="text-align:center;margin-top:8px">Terima kasih, sampai main lagi</div></div>
  <div class="row" style="margin-top:14px"><button class="btn" data-act="print">Cetak ke printer thermal 58 mm</button><button class="btn ghost" data-act="close">Tutup</button></div>`)}
 function ext(i,m){const t=tables[i];t.planMin+=m;const tl=(bookings[0]||[]).find(b=>b.t===t.n&&b.k==='main');if(tl)tl.l=t.planMin/60;t.extra=(t.extra||0)+m;if(remain(t)>15)t.warned=false;if(remain(t)>0)t.warned0=false;closeDlg();toast(`${t.n} diperpanjang ${hm(m)} jam`);rerender()}
 function endT(i){const t=tables[i];t.endEl=elapsed(t);t.st='bill';closeDlg();selTable=i;toast(t.n+' selesai. Tagihan siap dibayar.');if(location.hash!=='#kasir')location.hash='kasir';else rerender()}
@@ -2489,6 +2490,162 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(!
  else if(a==='pakai'){const [i,id]=v.split('|');if(bnApply(tables[+i],id)){closeDlg();toast('Paket dipakai di '+tables[+i].n);rerender()}}
  else if(a==='lepas'){const T=tables[+v];if(!T||!T.bn)return;const n=T.bn.n;delete T.bn;saveT();toast('Paket '+n+' dilepas. Menu yang sudah dipesan tetap ditagih harga normal.');rerender()}},true);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='sBn'){const k=BUN.find(x=>x.id===t.value),s=$('#sPlan');if(k&&s&&[...s.options].some(o=>+o.value===k.menit))s.value=String(k.menit)}});
+/* ===== QR kursi & skor sinkron ===== */
+/* ===== QR kursi & skor sinkron =====
+   Satu papan skor per sesi meja (server: tabel meja_skor). Kasir/staf membuat QR kursi dari meja yang sedang main.
+   Pemain scan QR -> halaman "lihatskor" (tanpa login: hanya melihat). Member yang login bisa duduk di kursi, dan
+   mencatat skor kalau kasir mengizinkan. Perhitungan skor memakai fungsi yang sama dengan Papan skor (deltas/score),
+   jadi semua aturan (Sederhana, Hong Kong, Taiwan, Riichi, Traditional, Menang saja, ORAMA 108) tetap sama. */
+const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab lewat BroadcastChannel)
+ const K='cm-skor-demo',RU=Object.keys(RULES),bc=('BroadcastChannel' in window)?new BroadcastChannel('cm-skor-demo'):null;
+ const db=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(_){return {}}},put=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(_){}};
+ const hx=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const isSt=()=>['user','spv','admin','owner'].includes(role()),me=()=>member&&member.u?member.u:'';
+ const nm=(n,k)=>{const s=String(n||'').replace(/\s+/g,' ').trim();if(!s)return 'Pemain '+(k+1);if(/[<>"'&`]/.test(s))throw new Error('Nama pemain tidak boleh berisi < > " \' & `');return s.slice(0,30)};
+ const aktif=r=>r.status==='aktif'&&Date.now()-r.at<18*3600e3;
+ const js=r=>{const st=isSt(),u=me();let saya=-1;const ks=r.kursi.map((x,i)=>{if(u&&x.uid===u)saya=i;return {n:x.n,akun:!!x.uid,saya:!!u&&x.uid===u,...(st?{u:x.u,uid:x.uid}:{})}}),a=aktif(r);
+  if(!a&&!st&&saya<0)return {status:'tutup',meja:r.meja,cafe:r.cafe,slug:r.slug,tenant:r.tenant};
+  return {status:a?'aktif':'tutup',meja:r.meja,tenant:r.tenant,slug:r.slug,cafe:r.cafe,rule:r.rule,kursi:ks,rounds:JSON.parse(JSON.stringify(r.rounds)),rcfg:{...r.rcfg},pemula:r.pemula,catat:r.catat,versi:r.versi,saya,staf:st,boleh:a&&(st||(r.catat&&saya>=0)),dibuat_at:new Date(r.at).toISOString(),...(st||(a&&saya>=0)?{token:r.token}:{}),...(st?{id:r.token}:{})}};
+ const save=(o,r)=>{r.versi++;o[r.token]=r;put(o);bc&&bc.postMessage({tok:r.token,v:r.versi})};
+ const get=t=>{const o=db(),r=o[t];if(!r||!aktif(r))throw new Error('Sesi skor meja ini sudah ditutup');return [o,r]};
+ const sr=r=>{if(!r||typeof r!=='object'||!/^[A-Za-z0-9]{4,24}$/.test(r.id||''))throw new Error('Nomor ronde tidak valid');const o={id:r.id};
+  for(const[k,v]of Object.entries(r)){if(['w','d','dl','k','pen'].includes(k)){if(v===null)o[k]=null;else if([0,1,2,3].includes(v))o[k]=v;else throw new Error('Kursi di data ronde tidak valid')}
+   else if(k==='f'||k==='v'){if(typeof v!=='number')throw new Error('Nilai ronde harus angka');o[k]=v}else if(k==='how'){if(!['zimo','buang'].includes(v))throw new Error('Cara menang tidak valid');o[k]=v}
+   else if(k==='ls'){if(!Array.isArray(v)||v.length!==4||v.some(x=>typeof x!=='number'))throw new Error('Skor tangan harus 4 angka');o.ls=v.slice()}}return o};
+ const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
+ return {
+  myId:()=>me(),
+  skorBuka:(tid,meja,ru,ks)=>P(()=>{if(!isSt())throw new Error('Hanya kasir, supervisor, atau admin cafe ini yang bisa membuat QR kursi');if(!tables.some(t=>t.n===meja&&(t.st==='play'||t.st==='bill')))throw new Error('Meja '+meja+' belum dibuka. Mulai main dulu di kasir.');
+   const o=db();let r=Object.values(o).find(x=>x.tenant===tid&&x.meja===meja&&aktif(x));if(r)return js(r);const t=tOf(tid)||{};
+   r={token:hx(),tenant:tid,slug:t.slug||'',cafe:t.n||'',meja,status:'aktif',rule:RU.includes(ru)?ru:'sederhana',kursi:[0,1,2,3].map(k=>({n:nm(ks&&ks[k],k)})),rounds:[],rcfg:{n:null,rw:-1},pemula:false,catat:false,versi:0,at:Date.now()};save(o,r);return js(r)}),
+  skorLihat:t=>P(()=>{const r=db()[t];return r?js(r):null}),
+  skorAktif:tid=>P(()=>Object.values(db()).filter(x=>x.tenant===tid&&aktif(x)).map(js)),
+  skorSimpan:(t,ops)=>P(()=>{const[o,r]=get(t),st=isSt(),u=me(),saya=r.kursi.findIndex(x=>u&&x.uid===u);if(!st&&!(r.catat&&saya>=0))throw new Error('Skor meja ini dicatat oleh kasir. Minta kasir mengizinkan pemain mencatat skor.');
+   let R=r.rounds.slice();for(const op of ops){if(op.t==='add'){const x=sr(op.r);if(!R.some(y=>y.id===x.id))R.push(x)}else if(op.t==='del')R=R.filter(y=>y.id!==op.id);else if(op.t==='upd'){const x=sr(op.r);R=R.map(y=>y.id===x.id?x:y)}else if(op.t==='reset')R=[];
+    else if(op.t==='meta'){if('rule' in op&&op.rule!==r.rule){if(!st)throw new Error('Aturan skor hanya bisa diganti kasir');if(!RU.includes(op.rule))throw new Error('Aturan skor tidak dikenal');r.rule=op.rule}if(op.rcfg)r.rcfg={n:op.rcfg.n==null?null:+op.rcfg.n,rw:+op.rcfg.rw};if('pemula' in op)r.pemula=!!op.pemula}
+    else if(op.t==='kursi'){if(!st)throw new Error('Nama kursi hanya bisa diganti kasir');const n=nm(op.n,op.k);if(n!==r.kursi[op.k].n)r.kursi[op.k]={n}}else if(op.t==='catat'){if(!st)throw new Error('Hanya kasir yang bisa mengizinkan pemain mencatat skor');r.catat=!!op.on}else throw new Error('Perubahan skor tidak dikenal')}
+   if(R.length>400)throw new Error('Maksimal 400 ronde per sesi');r.rounds=R;save(o,r);return js(r)}),
+  skorDuduk:(t,k)=>P(()=>{const[o,r]=get(t),u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu untuk duduk di kursi');const x=r.kursi[k];if(x.uid&&x.uid!==u)throw new Error('Kursi ini sudah dipakai akun lain. Pilih kursi lain atau minta kasir mengosongkannya.');
+   r.kursi=r.kursi.map((y,i)=>i===k?{n:nm(String(member.nama||u).replace(/[<>"'&`]/g,''),i),uid:u,u}:y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
+  skorLepas:t=>P(()=>{const[o,r]=get(t),u=me();r.kursi=r.kursi.map((y,i)=>y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
+  skorTutup:(tid,meja)=>P(()=>{const o=db();let n=0;Object.values(o).forEach(r=>{if(r.tenant===tid&&r.meja===meja&&r.status==='aktif'){r.status='tutup';save(o,r);n++}});return n}),
+  skorRiwayat:()=>P(()=>{const u=me();return u?Object.values(db()).filter(r=>r.kursi.some(x=>x.uid===u)).sort((a,b)=>b.at-a.at).map(js):[]}),
+  skorDengar:(t,cb)=>{const f=e=>{const m=e.data||{};if(m.tok===t)cb({v:m.v})},g=e=>{if(e.key===K)cb({})};bc&&bc.addEventListener('message',f);addEventListener('storage',g);setTimeout(()=>cb({sub:'SUBSCRIBED'}),0);return ()=>{bc&&bc.removeEventListener('message',f);removeEventListener('storage',g)}}};
+})();
+const SKA=CLOUD?CMB:SKD;
+const SKST=()=>['user','spv','admin'].includes(role())||(role()==='owner'&&ownerIn);
+const skCanon=x=>Array.isArray(x)?x.map(skCanon):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=skCanon(x[k]),o),{}):x;
+const skRid=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,8);
+const skLbl=d=>({orama:'Permainan',trad:'Tangan'}[d&&d.rule]||'Ronde');
+const skClean=n=>String(n||'').replace(/[<>"'&`]/g,'').replace(/\s+/g,' ').trim().slice(0,30);
+const skUrl=(d,k)=>`${WEBU}?skor=${d.token}&k=${k}#${d.slug||(tOf(d.tenant)||{}).slug||''}-lihatskor`;
+let SKB=null;           // papan skor yang tersambung ke sesi meja: {tok, d, base, busy, again, un, iv}
+const SKV={tok:'',k:-1,d:null,err:'',un:null,iv:0,live:false,busy:false}; // halaman lihat skor
+const SKM={};           // kasir: nama meja -> sesi aktif (untuk tombol dan pisah tagihan)
+let skmFor='',skmAt=0;
+// hitung skor dengan aturan sesi tanpa mengubah papan lokal
+function skHitung(d){const sv=[rule,rounds,rCfg];try{rule=RULES[d.rule]?d.rule:'sederhana';rounds=d.rounds||[];rCfg=d.rcfg||{n:null,rw:-1};
+ const s=score(),dl=curDealer(),g=games(),N=gTarget(),rw=roundWind(),win=[0,1,2,3].map(i=>seatW(i)),ord=s.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+ return {s,dl,g,N,rw,win,ord,showD:DEALER_RULES.includes(rule)}}finally{[rule,rounds,rCfg]=sv}}
+const skSnap=()=>skCanon({rule,rounds,rcfg:{n:rCfg.n==null?null:rCfg.n,rw:rCfg.rw},pemula:!!oramaPemula,players:players.slice()});
+function skApply(d){if(!SKB)return;SKB.d=d;if(d.status!=='aktif'){skLepasPapan('Sesi skor '+d.meja+' sudah ditutup. Papan kembali ke mode lokal.');return}
+ rule=RULES[d.rule]?d.rule:'sederhana';rounds=JSON.parse(JSON.stringify(d.rounds||[]));rCfg={n:d.rcfg&&d.rcfg.n!=null?d.rcfg.n:null,rw:d.rcfg&&d.rcfg.rw!=null?d.rcfg.rw:-1};oramaPemula=!!d.pemula;
+ (d.kursi||[]).forEach((x,i)=>{players[i]=x.n;if(SEATS[i])Object.assign(SEATS[i],{n:x.n,st:x.akun?'akun':'tamu',u:x.u||''})});SKB.base=JSON.stringify(skSnap())}
+function skDiff(a,b){const ops=[],A=new Map(a.rounds.map(r=>[r.id,JSON.stringify(r)])),B=new Set(b.rounds.map(r=>r.id));
+ if(a.rule!==b.rule)ops.push({t:'meta',rule:b.rule});
+ if(!b.rounds.length&&a.rounds.length)ops.push({t:'reset'});else a.rounds.forEach(r=>{if(!B.has(r.id))ops.push({t:'del',id:r.id})});
+ b.rounds.forEach(r=>{const j=JSON.stringify(r);if(!A.has(r.id))ops.push({t:'add',r});else if(A.get(r.id)!==j)ops.push({t:'upd',id:r.id,r})});
+ if(JSON.stringify(a.rcfg)!==JSON.stringify(b.rcfg)||a.pemula!==b.pemula)ops.push({t:'meta',rcfg:b.rcfg,pemula:b.pemula});
+ if(SKB&&SKB.d&&SKB.d.staf)b.players.forEach((n,k)=>{if(n!==a.players[k])ops.push({t:'kursi',k,n})});return ops}
+// dipanggil setelah setiap render: kirim perubahan papan lokal ke server
+function skPush(){if(!SKB||!SKB.d||SKB.busy)return;if(!SKB.d.boleh){if(SKB.base&&JSON.stringify(skSnap())!==SKB.base)skApply(SKB.d);return}
+ const a0=JSON.parse(SKB.base);if(a0.rule!==rule&&rounds.length&&rounds.some(r=>!r.id))rounds=[];
+ rounds.forEach(r=>{if(!r.id)r.id=skRid()});players.forEach((n,i)=>{const c=skClean(n)||('Pemain '+(i+1));if(c!==n)players[i]=c});
+ const cur=skSnap(),cj=JSON.stringify(cur);if(cj===SKB.base)return;const ops=skDiff(a0,cur);if(!ops.length){SKB.base=cj;return}
+ SKB.busy=true;const me=SKB;SKA.skorSimpan(me.tok,ops).then(d=>{me.busy=false;if(SKB!==me)return;const now=JSON.stringify(skSnap());
+  if(now!==cj){me.base=cj;me.d=d;skPush();return}const was=JSON.stringify(skSnap());skApply(d);if(JSON.stringify(skSnap())!==was)skIdle()})
+ .catch(err=>{me.busy=false;if(SKB!==me)return;toast(err.message);skTarik(true)})}
+function skIdle(){const a=document.activeElement;if(dlgOpen||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#view'))){clearTimeout(skIdle.t);skIdle.t=setTimeout(skIdle,900);return}rerender()}
+// ambil isi terbaru (kabar realtime atau pemeriksaan berkala)
+function skTarik(force){if(!SKB||SKB.busy)return;const me=SKB;if(!force&&JSON.stringify(skSnap())!==me.base){skPush();return}
+ SKA.skorLihat(me.tok).then(d=>{if(SKB!==me||me.busy||!d)return;if(!force&&JSON.stringify(skSnap())!==me.base)return;if(d.versi===(me.d&&me.d.versi)&&!force)return;const was=JSON.stringify(skSnap());skApply(d);if(!SKB||JSON.stringify(skSnap())!==was||force)skIdle()}).catch(()=>{})}
+function skPasang(d){skLepasPapan();if(!d||!d.token)return;SKB={tok:d.token,d:null,base:'',busy:false};skApply(d);const me=SKB;
+ me.un=SKA.skorDengar(d.token,p=>{if(p.sub)return;if(SKB===me)skTarik()});me.iv=setInterval(()=>{if(SKB===me&&!document.hidden)skTarik()},6000)}
+function skLepasPapan(msg){if(!SKB)return;const me=SKB;SKB=null;try{me.un&&me.un()}catch(_){}clearInterval(me.iv);
+ rounds=[];rCfg={n:null,rw:-1};players.forEach((_,i)=>{players[i]='Pemain '+(i+1)});SEATS.forEach((x,i)=>Object.assign(x,{n:'Pemain '+(i+1),st:'tamu',u:''}));if(msg){toast(msg);skIdle()}}
+// kasir: daftar sesi aktif per meja (dipakai tombol QR kursi dan label pisah tagihan)
+function skmLoad(force){if(!SKST()||!curT)return;if(!force&&skmFor===curT&&Date.now()-skmAt<20000)return;skmFor=curT;skmAt=Date.now();const t0=curT;
+ SKA.skorAktif(t0).then(L=>{if(curT!==t0)return;const was=JSON.stringify(SKM);Object.keys(SKM).forEach(k=>delete SKM[k]);(L||[]).forEach(d=>{SKM[d.meja]=d});if(JSON.stringify(SKM)!==was&&/kasir|skor$/.test(location.hash))skIdle()}).catch(()=>{})}
+function skBuka(i,then){const t=tables[i];if(!t)return;const nm=SKM[t.n]?null:[0,1,2,3].map(k=>k===0?skClean((t.who||'').split(/[+,(]/)[0]):'');
+ const go=(n)=>SKA.skorBuka(curT,t.n,SKM[t.n]?undefined:'sederhana',nm).then(d=>{SKM[t.n]=d;then(d)}).catch(err=>{if(n<2&&/belum dibuka/.test(err.message)){setTimeout(()=>go(n+1),2500);return}toast(err.message)});go(0)}
+function skQrHtml(d,sz){const R=skHitung(d);return [0,1,2,3].map(k=>`<div class="skq"><b>${xe(d.meja)} · Kursi ${k+1}</b><small>${W4[R.win[k]]}${R.showD&&R.dl===k?' · dealer':''} · ${xe(d.kursi[k].n)}</small>${CMB.qrSvg(skUrl(d,k),sz)}</div>`).join('')}
+function skQrDlg(d){openDlg(`<h2>QR kursi · ${xe(d.meja)}</h2><p style="margin-top:0;color:var(--mut)">Pemain scan QR di kursinya dengan kamera HP. Skor tampil langsung di HP tanpa pasang aplikasi, dan ikut berubah setiap kali skor dicatat. Member yang masuk akun bisa duduk di kursi supaya skornya masuk Riwayat skor. QR berhenti berlaku begitu meja dibayar atau dikosongkan.</p>
+ <div class="skqg">${skQrHtml(d,150)}</div>
+ <label class="cbl" style="margin:12px 0"><input type="checkbox" data-skizin="${xe(d.token)}" ${d.catat?'checked':''}> <span>Member yang duduk boleh mencatat skor dari HP-nya<br><small style="color:var(--mut)">Kalau tidak dicentang, hanya kasir yang mencatat. Pemain tanpa akun selalu hanya bisa melihat.</small></span></label>
+ <div class="row"><button type="button" class="btn red" data-skpapan="${xe(d.token)}">Buka papan skor meja ini</button><button type="button" class="btn ghost" data-skpng="${xe(d.token)}">Simpan gambar QR (untuk dicetak)</button><button type="button" class="btn ghost" data-lcp="${xe(skUrl(d,0))}">Salin link</button><button type="button" class="btn ghost" data-sktutup="${xe(d.meja)}">Tutup sesi skor</button><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`)}
+// gambar 2x2 QR kursi (PNG) untuk dicetak atau dikirim
+function skPng(d){const W=1240,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#111';x.textAlign='center';
+ x.font='700 44px sans-serif';x.fillText(((tOf(d.tenant)||{}).n||d.cafe||'Cafe Mahjong')+' · '+d.meja,W/2,70);x.font='28px sans-serif';x.fillText('Scan QR di kursimu untuk melihat skor langsung. Berlaku selama sesi meja ini.',W/2,115);
+ const L=[0,1,2,3].map(k=>new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);const sv=CMB.qrSvg(skUrl(d,k),480);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(/xmlns=/.test(sv)?sv:sv.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}));
+ return Promise.all(L).then(I=>{I.forEach((im,k)=>{const cx=(k%2)*W/2+W/4,cy=170+Math.floor(k/2)*660;x.font='700 40px sans-serif';x.fillText('KURSI '+(k+1),cx,cy+20);if(im)x.drawImage(im,cx-240,cy+40,480,480);x.font='26px sans-serif';x.fillText(d.meja,cx,cy+560)});
+  return new Promise(ok=>c.toBlob(ok,'image/png'))}).then(b=>CMB.saveFile?CMB.saveFile(b,'qr-kursi-'+d.meja.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png'):'').then(m=>m&&toast(m))}
+const skKasirBtn=(t,i)=>t.st==='play'||t.st==='bill'?`<button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-skqr="${i}">${SKM[t.n]?'QR kursi & skor meja (aktif)':'Buat QR kursi & skor sinkron'}</button>`:'';
+// kartu di atas Papan skor: sambungkan papan ke meja
+function skBindCard(){if(SKB&&SKB.d){const d=SKB.d,n=(d.kursi||[]).filter(x=>x.akun).length;return `<div class="card skbind" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="flex:1;min-width:220px"><h2 style="margin:0">Skor ${xe(d.meja)} tersinkron <span class="pill p-ok">Langsung</span></h2><small style="color:var(--mut)">Setiap ronde yang disimpan langsung tampil di HP semua pemain di meja ini.${d.staf?` ${n} kursi terhubung akun member. Pemain ${d.catat?'yang duduk boleh':'tidak bisa'} mencatat skor.`:''}</small></div>
+ <div class="row" style="gap:6px">${d.staf?`<button type="button" class="btn ghost sm" data-skqrt="${xe(d.token)}">QR kursi</button>`:''}<button type="button" class="btn ghost sm" data-sklihat="${xe(d.token)}">Tampilan pemain</button><button type="button" class="btn ghost sm" data-skputus="1">Lepas dari meja</button></div></div>
+ <div class="seats" style="margin-top:12px">${(d.kursi||[]).map((x,i)=>`<div class="seat"><small style="color:var(--mut)">Kursi ${i+1}</small>${d.staf?`<input class="skn" data-skn="${i}" value="${xe(players[i])}" maxlength="30" aria-label="Nama kursi ${i+1}" ${x.akun?'readonly title="Terhubung akun member"':''}>`:`<b style="display:block">${xe(x.n)}</b>`}<div>${x.akun?`<span class="pill p-ok">Akun${d.staf&&x.u?' @'+xe(x.u):''}</span>`:'<span class="pill p-mut">Tamu</span>'}${x.saya?' <small>(kamu)</small>':''}</div></div>`).join('')}</div></div>`}
+ if(!SKST())return '';const L=tables.map((t,i)=>[t,i]).filter(([t])=>t.st==='play'||t.st==='bill');if(!L.length)return '';
+ return `<div class="card" style="margin-bottom:16px"><div class="row" style="align-items:end;gap:10px"><label class="f" style="margin:0;flex:1;min-width:200px"><span>Sambungkan papan skor ke meja (skor tampil di HP pemain lewat QR kursi)</span><select id="skMejaSel"><option value="">Pilih meja yang sedang main</option>${L.map(([t,i])=>`<option value="${i}">${xe(t.n)} · ${xe(t.who||'')}${SKM[t.n]?' · QR aktif':''}</option>`).join('')}</select></label></div></div>`}
+// halaman pemain: lihat skor meja lewat QR (tanpa login)
+function skvStart(){const q=new URLSearchParams(location.search),t=(q.get('skor')||'').toLowerCase();if(/^[a-f0-9]{32}$/.test(t)){SKV.tok=t;SKV.k=Math.max(-1,Math.min(3,parseInt(q.get('k')??'-1',10)));try{sessionStorage.setItem('cm-skor-tok',t+'|'+SKV.k)}catch(_){}}
+ else if(!SKV.tok){try{const[a,b]=(sessionStorage.getItem('cm-skor-tok')||'').split('|');if(/^[a-f0-9]{32}$/.test(a)){SKV.tok=a;SKV.k=+b}}catch(_){}}}
+function skvOn(){if(!SKV.tok)return;if(SKV.un&&SKV.on===SKV.tok)return;skvOff();SKV.on=SKV.tok;const t=SKV.tok;SKV.un=SKA.skorDengar(t,p=>{if(p.sub){SKV.live=p.sub==='SUBSCRIBED';return}skvTarik()});
+ SKV.iv=setInterval(()=>{if(!document.hidden)skvTarik()},SKV.live?15000:4000);skvTarik()}
+function skvOff(){try{SKV.un&&SKV.un()}catch(_){}SKV.un=null;SKV.on='';clearInterval(SKV.iv)}
+function skvTarik(){if(!SKV.tok||SKV.busy)return;SKV.busy=true;const t=SKV.tok;SKA.skorLihat(t).then(d=>{SKV.busy=false;if(SKV.tok!==t)return;const was=JSON.stringify(SKV.d);SKV.d=d||{status:'hilang'};SKV.err='';if(JSON.stringify(SKV.d)!==was&&/lihatskor$/.test(location.hash))skIdle()})
+ .catch(err=>{SKV.busy=false;SKV.err=err.message;if(/lihatskor$/.test(location.hash))skIdle()})}
+V.lihatskor=()=>{skvStart();if(!SKV.tok)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">Scan QR di kursi meja mahjong dengan kamera HP untuk melihat skor meja itu secara langsung.</p></div>`;
+ skvOn();const d=SKV.d;if(!d)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">${SKV.err?xe(SKV.err):'Memuat skor meja...'}</p></div>`;
+ if(d.status!=='aktif')return `<h1>Skor ${xe(d.meja||'meja')}</h1><div class="card" style="max-width:560px"><h2 style="margin-top:0">${d.status==='hilang'?'QR tidak dikenal':'Sesi skor sudah ditutup'}</h2><p style="margin:0;color:var(--mut)">${d.status==='hilang'?'Kode QR ini tidak ditemukan. Minta QR kursi terbaru ke kasir.':'QR ini hanya berlaku selama meja dimainkan. Kalau meja dibuka lagi, minta kasir QR kursi yang baru.'}</p>${member?'<a href="#riwayatskor" class="btn ghost" style="text-decoration:none;display:inline-block;margin-top:12px">Lihat riwayat skor saya</a>':''}</div>`;
+ const R=skHitung(d),lab=skLbl(d),lb=lab.toLowerCase(),RU=RULES[d.rule]||RULES.sederhana,k=SKV.k,fin=R.N&&R.g>=R.N,me=d.saya,
+  nmK=i=>xe(d.kursi[i].n),cara=r=>r.k!=null?`${nmK(r.k)} kuartet ${r.v===6?'tertutup':'terbuka'} +${r.v}`:r.pen!=null?`Sanksi ${nmK(r.pen)} (lawan +5)`:r.w==null?'Seri':`${nmK(r.w)} ${d.rule==='trad'?'Mah Jong':r.how==='zimo'?'zimo':'dari buangan '+nmK(r.d)}${RU.u?' · '+Number(r.f).toLocaleString('id-ID'):''}`;
+ const act=member&&role()==='tamu'?(me>=0?`<p style="margin:0 0 10px">Kamu duduk di <b>Kursi ${me+1}</b>. Skor sesi ini masuk ke Riwayat skor akunmu.</p><div class="row" style="gap:8px">${d.boleh?'<button type="button" class="btn red" data-skcatat="1">Catat skor dari HP ini</button>':''}${k>=0&&k!==me?`<button type="button" class="btn ghost" data-skduduk="${k}">Pindah ke Kursi ${k+1}</button>`:''}<button type="button" class="btn ghost" data-sklepas="1">Berdiri dari kursi</button></div>`
+   :`<p style="margin:0 0 10px">Duduk di kursi supaya namamu tampil di papan dan skor sesi ini masuk Riwayat skor.</p><div class="row" style="gap:8px">${(k>=0?[k]:[0,1,2,3]).map(i=>`<button type="button" class="btn ${i===k?'red':'ghost'}" data-skduduk="${i}" ${d.kursi[i].akun?'disabled':''}>Duduk di Kursi ${i+1}${d.kursi[i].akun?' (terisi)':''}</button>`).join('')}</div>`)
+  :d.staf?`<div class="row"><button type="button" class="btn red" data-skcatat="1">Buka papan skor kasir</button></div>`
+  :`<p style="margin:0 0 10px;color:var(--mut)">Kamu melihat sebagai tamu. Skor dicatat oleh kasir${d.catat?' atau pemain yang masuk akun':''}.</p><button type="button" class="btn ghost" data-skmasuk="1">Masuk akun member untuk duduk di kursi</button>`;
+ return `<h1>Skor ${xe(d.meja)} <span class="pill p-ok">${SKV.live?'Langsung':'Diperbarui tiap 4 detik'}</span></h1><p class="sub">${xe(d.cafe||'')} · ${xe(RU.n)}${k>=0?` · QR Kursi ${k+1}`:''}</p>
+ <div class="players">${d.kursi.map((x,i)=>`<div class="pl ${R.ord[0][1]===i&&R.g?'lead':''} ${i===(me>=0?me:k)?'skme':''}"><div class="w">Kursi ${i+1} · ${W4[R.win[i]]}${R.showD&&R.dl===i&&!fin?' · dealer':''}</div><b>${xe(x.n)}</b><div class="s">${d.rule==='riichi'?R.s[i].toLocaleString('id-ID'):nf(R.s[i])}</div></div>`).join('')}</div>
+ <div class="grid g2" style="margin-top:16px"><div class="card"><h2>${fin?`Sesi selesai (${R.N} ${lb})`:`${lab} ${R.g+1}${R.N?' dari '+R.N:''} · Angin ronde ${W4[R.rw]}`}</h2>${R.N?`<div class="prog"><i style="width:${Math.min(R.g,R.N)/R.N*100}%"></i></div>`:''}
+ <h3 style="margin:14px 0 6px">Riwayat</h3>${d.rounds.length?`<div class="scroll"><table class="t2"><tbody>${d.rounds.slice().reverse().map((r,j)=>`<tr><td>${d.rounds.length-j}</td><td>${cara(r)}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--mut);margin:0">Belum ada skor yang dicatat.</p>'}</div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Peringkat</h2>${R.ord.map(([v,i],j)=>`<div class="rank"><div class="no ${j===0?'g':''}">${j+1}</div><div style="flex:1"><b>${nmK(i)}</b>${d.kursi[i].saya?' <small>(kamu)</small>':''}</div><b class="n">${v.toLocaleString('id-ID')}</b></div>`).join('')}</div><div class="card">${act}</div></div></div>`};
+// label orang di pisah tagihan dari kursi sesi skor
+const skOrang=(t,i)=>{const d=t&&SKM[t.n];return d&&d.kursi&&d.kursi[i]?' · Kursi '+(i+1)+': '+xe(d.kursi[i].n):''};
+// riwayat skor member dari sesi meja tempat dia duduk
+let SKR=null,skrAt=0;
+function skrLoad(){if(!member||Date.now()-skrAt<15000)return;skrAt=Date.now();SKA.skorRiwayat().then(L=>{SKR=(L||[]).filter(d=>d.rounds);const was=SKH.length;SKH.splice(0,SKH.length,...SKH.filter(x=>!x.sk),...SKR.map(d=>{const R=skHitung(d);
+ return {sk:1,d:new Date(d.dibuat_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+d.meja+(d.status==='aktif'?' (berjalan)':''),m:(RULES[d.rule]||{}).n||d.rule,r:R.g,tok:d.token,p:d.kursi.map((x,i)=>[x.n,R.s[i],x.akun?'akun':'tamu',x.saya?member.u:undefined])}}));
+ if(/riwayatskor$/.test(location.hash))skIdle()}).catch(()=>{})}
+// dipanggil setelah setiap render
+function skAfter(){try{const h=location.hash;if(SKB){skPush();if(/skor$/.test(h)&&!/lihatskor$/.test(h)&&SKB.d&&!SKB.d.staf){const s=$('#ruleSel');if(s)s.disabled=true}}
+ if(!/lihatskor$/.test(h))skvOff();if(SKST()&&/kasir$|skor$/.test(h))skmLoad();if(member&&/riwayatskor$|akun$/.test(h))skrLoad();
+ if(member&&role()==='tamu'&&SKV.tok){let b='';try{b=sessionStorage.getItem('cm-skor-back')||''}catch(_){}if(b){try{sessionStorage.removeItem('cm-skor-back')}catch(_){}skrAt=0;const s=ctxSlug();location.hash=(s?s+'-':'')+'lihatskor'}}}catch(e){console.warn(e)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-skqr],[data-skqrt],[data-skpapan],[data-skpng],[data-sktutup],[data-skputus],[data-sklihat],[data-skduduk],[data-sklepas],[data-skcatat],[data-skmasuk]');if(!b)return;const d=b.dataset;
+ if(d.skqr!=null){b.disabled=true;skBuka(+d.skqr,x=>{b.disabled=false;skQrDlg(x)});setTimeout(()=>{b.disabled=false},4000)}
+ else if(d.skqrt){const x=SKB&&SKB.d&&SKB.d.token===d.skqrt?SKB.d:Object.values(SKM).find(y=>y.token===d.skqrt);if(x)skQrDlg(x)}
+ else if(d.skpapan){const x=Object.values(SKM).find(y=>y.token===d.skpapan)||(SKB&&SKB.d);closeDlg();SKA.skorLihat(d.skpapan).then(v=>{if(!v||v.status!=='aktif'){toast('Sesi skor sudah ditutup');return}skPasang(v);skTab='papan';const s=ctxSlug();location.hash=(s?s+'-':'')+'skor';render()}).catch(err=>toast(err.message))}
+ else if(d.skpng){const x=Object.values(SKM).find(y=>y.token===d.skpng)||(SKB&&SKB.d);if(x)skPng(x).catch(err=>toast(err.message||'Gambar QR gagal dibuat'))}
+ else if(d.sktutup){SKA.skorTutup(curT,d.sktutup).then(()=>{delete SKM[d.sktutup];if(SKB&&SKB.d&&SKB.d.meja===d.sktutup)skLepasPapan();closeDlg();toast('Sesi skor '+d.sktutup+' ditutup. QR kursi tidak berlaku lagi.');rerender()}).catch(err=>toast(err.message))}
+ else if(d.skputus){skLepasPapan();toast('Papan skor dilepas dari meja. Skor di HP pemain tetap tersimpan.');rerender()}
+ else if(d.sklihat){SKV.tok=d.sklihat;SKV.k=-1;SKV.d=null;try{sessionStorage.setItem('cm-skor-tok',d.sklihat+'|-1')}catch(_){}const s=ctxSlug();location.hash=(s?s+'-':'')+'lihatskor'}
+ else if(d.skduduk!=null){b.disabled=true;SKA.skorDuduk(SKV.tok,+d.skduduk).then(x=>{SKV.d=x;toast('Kamu duduk di Kursi '+(+d.skduduk+1));rerender()}).catch(err=>{b.disabled=false;toast(err.message)})}
+ else if(d.sklepas){SKA.skorLepas(SKV.tok).then(x=>{SKV.d=x;toast('Kamu sudah berdiri dari kursi');rerender()}).catch(err=>toast(err.message))}
+ else if(d.skcatat){SKA.skorLihat(SKV.tok).then(v=>{if(!v||!v.boleh){toast('Kasir belum mengizinkan pemain mencatat skor');SKV.d=v;rerender();return}skPasang(v);skTab='papan';const s=ctxSlug();location.hash=(s?s+'-':'')+'skor'}).catch(err=>toast(err.message))}
+ else if(d.skmasuk){try{sessionStorage.setItem('cm-skor-back','1')}catch(_){}authStep='masuk';authMode='masuk';location.hash='akun'}});
+document.addEventListener('change',e=>{const g=e.target;if(!g)return;
+ if(g.id==='skMejaSel'&&g.value!==''){const i=+g.value;skBuka(i,x=>{skPasang(x);toast('Papan skor tersambung ke '+x.meja);rerender()})}
+ else if(g.dataset&&g.dataset.skizin){SKA.skorSimpan(g.dataset.skizin,[{t:'catat',on:g.checked}]).then(x=>{SKM[x.meja]=x;if(SKB&&SKB.tok===x.token)SKB.d=x;toast(g.checked?'Member yang duduk sekarang bisa mencatat skor':'Hanya kasir yang mencatat skor')}).catch(err=>{g.checked=!g.checked;toast(err.message)})}
+ else if(g.dataset&&g.dataset.skn!=null&&SKB){const i=+g.dataset.skn,n=skClean(g.value)||('Pemain '+(i+1));players[i]=n;if(SEATS[i])SEATS[i].n=n;skPush();rerender()}});
+
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
