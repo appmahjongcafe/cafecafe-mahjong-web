@@ -3774,10 +3774,14 @@ window.addEventListener('offline',()=>netBand('off'));window.addEventListener('o
 const NAV_KW={printer:'printer cetak struk tiket thermal rawbt',tarif:'harga sewa meja tarif weekend',hargamenu:'harga menu makanan minuman',aturantagih:'libur pembulatan blok toleransi tutup buku',pinspv:'pin diskon preset pelajar batas',tutuphari:'rekap z tutup hari',lapjam:'laporan jam meja okupansi',denah:'denah lantai posisi meja peta',posterqr:'poster qr stiker kursi daftar member',dapur:'dapur bar layar pesanan tiket',gudang:'stok bahan gudang persetujuan',shift:'kas shift modal',keuangan:'laba rugi omzet',refund:'refund kembalikan dana',pengguna:'akun staf kasir user',booking:'reservasi jadwal booking',kasir:'meja tagihan bayar'};
 let navQv='';
 function navSearchPut(){const side=$('#side');if(!side||role()==='tamu'||!SKST()&&role()!=='dapur'&&role()!=='owner')return;if(side.querySelector('.navq'))return;const was=document.activeElement&&document.activeElement.id==='navQ';
- const box=document.createElement('div');box.className='navq';box.innerHTML='<input id="navQ" type="search" placeholder="Cari menu (contoh: printer, harga)" autocomplete="off" aria-label="Cari menu">';side.prepend(box);const q=$('#navQ');q.value=navQv;navFilter();if(was){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
-function navFilter(){const s=navQv.trim().toLowerCase();document.querySelectorAll('#side a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1),t=(a.textContent+' '+(NAV_KW[id]||'')).toLowerCase();a.style.display=!s||s.split(/\s+/).every(w=>t.includes(w))?'':'none'});document.querySelectorAll('#side .sideg').forEach(g=>g.style.display=s?'none':'')}
+ const box=document.createElement('div');box.className='navq';box.innerHTML='<input id="navQ" name="cari-menu-sidebar" type="search" placeholder="Cari menu (contoh: printer, harga)" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly aria-label="Cari menu"><div class="navq0" hidden>Tidak ada menu yang cocok. <button type="button" data-navqx="1">Hapus pencarian</button></div>';side.prepend(box);const q=$('#navQ');q.value=navQv;navFilter();if(was){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+function navFilter(){const s=navQv.trim().toLowerCase();document.querySelectorAll('#side a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1),t=(a.textContent+' '+(NAV_KW[id]||'')).toLowerCase();a.style.display=!s||s.split(/\s+/).every(w=>t.includes(w))?'':'none'});document.querySelectorAll('#side .sideg').forEach(g=>g.style.display=s?'none':'');const z=document.querySelector('#side .navq0');if(z)z.hidden=!s||[...document.querySelectorAll('#side a[href^="#"]')].some(a=>a.style.display!=='none')}
 {const _n=nav;nav=c=>{_n(c);try{navSearchPut()}catch(_){}}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='navQ'){navQv=e.target.value;navFilter()}});
+// Kolom cari menu hanya bisa diisi setelah disentuh, supaya isian otomatis browser (username/password) tidak masuk ke sini dan menyembunyikan semua menu.
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='navQ')e.target.removeAttribute('readonly')});
+document.addEventListener('click',e=>{if(e.target.closest('[data-navqx]')){navQv='';const q=$('#navQ');if(q){q.value='';q.removeAttribute('readonly');q.focus()}navFilter()}});
+addEventListener('hashchange',()=>{const q=$('#navQ');if(navQv&&!(q&&document.activeElement===q)){navQv='';if(q)q.value='';try{navFilter()}catch(_){}}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='navQ'&&e.key==='Enter'){const a=[...document.querySelectorAll('#side a[href^="#"]')].find(x=>x.style.display!=='none');if(a){e.preventDefault();navQv='';location.hash=a.getAttribute('href').slice(1)}}else if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){const q=$('#navQ');if(q){e.preventDefault();q.focus()}}});
 // ---------- stok masuk perlu persetujuan admin ----------
 const stpL=()=>Array.isArray(XC.stp)?XC.stp:[];
@@ -3974,7 +3978,7 @@ V.tabletmeja=()=>{if(tbOn())return `<h1>${xe(TB.meja)}</h1><p class="sub">${xe(t
  <p class="note">Untuk melepas tablet, tekan Lepas tablet di bar atas lalu masukkan PIN.</p>`;
  return `<h1>Tablet meja</h1><p class="sub">Pasang satu tablet di meja: pemain duduk, mencatat hand, memesan, dan memanggil staf dari tablet itu. Menu lain terkunci sampai staf melepas tablet dengan PIN.</p>
  <div class="card" style="max-width:520px"><label class="f"><span>Meja</span><select id="tbM">${tables.map(t=>`<option value="${xe(t.n)}">${xe(t.n)}${t.st==='play'?' · sedang main':''}</option>`).join('')}</select></label>
- <label class="f"><span>PIN lepas tablet (4 sampai 6 angka)</span><input id="tbP1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label class="f"><span>Ulangi PIN</span><input id="tbP2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+ <label class="f"><span>PIN lepas tablet (4 sampai 6 angka)</span><input id="tbP1" name="tbP1-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true"></label><label class="f"><span>Ulangi PIN</span><input id="tbP2" name="tbP2-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true"></label>
  <button type="button" class="btn red" data-tbm="pasang">Pasang tablet di meja ini</button><p class="note">PIN disimpan di tablet ini saja. Tablet tetap memakai akun staf yang sedang masuk, jadi simpan PIN hanya untuk staf.</p></div>`};
 {const _p=pick;pick=()=>{const id=_p();if(tbOn()&&!['tabletmeja','skor','pesan','lihatskor'].includes(id)){setTimeout(()=>tbGo('tabletmeja'),0);return 'tabletmeja'}return id}}
 {const _n=nav;nav=c=>{_n(c);try{tbApply()}catch(_){}}}
@@ -3988,7 +3992,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tbm],[data
  else if(a==='alat')amDlg();
  else if(a==='panggil')openDlg(`<h2>Panggil staf ke ${xe(TB.meja)}</h2><div class="grid g2" style="gap:8px">${Object.entries(LY_AL).map(([k,l])=>`<button type="button" class="btn ${k==='bantuan'?'red':'ghost'}" data-tbal="${k}">${l}${k==='waktu'?' (30 menit)':''}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`);
  else if(d.tbal){const al=d.tbal;b.disabled=true;tbMejaTok(x=>{LYA.layanQr(x.token,al,al==='waktu'?30:null,'Dari tablet meja',null).then(()=>{closeDlg();toast('Staf sudah dipanggil: '+LY_AL[al].toLowerCase())}).catch(err=>{b.disabled=false;toast(err.message)})})}
- else if(a==='lepas')openDlg(`<h2>Lepas tablet</h2><label class="f"><span>PIN tablet</span><input id="tbPx" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><div class="row"><button type="button" class="btn red" data-tblepas="1">Lepas</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`);
+ else if(a==='lepas')openDlg(`<h2>Lepas tablet</h2><label class="f"><span>PIN tablet</span><input id="tbPx" name="tbPx-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true"></label><div class="row"><button type="button" class="btn red" data-tblepas="1">Lepas</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`);
  else if(d.tblepas){tbHash($('#tbPx').value||'').then(h=>{if(!TB||h!==TB.ph){toast('PIN salah');return}TB=null;LSS('cm-tablet',null);closeDlg();tbApply();toast('Tablet dilepas');tbGo('tabletmeja');rerender()})}});
 setTimeout(()=>{try{tbApply()}catch(_){}},0);
 BR._sk={ska:()=>SKA,rcRun,score:()=>score(),scoreRaw:()=>scoreRaw(),setRounds:(ru,R)=>{rule=ru;rounds=R;kOff=[0,0,0,0]},rounds:()=>rounds,kOff:()=>kOff,players:()=>players.slice(),skAge,tbOn,setAls:v=>{skAls=v}};
@@ -4252,6 +4256,691 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pined],[da
  if(d.pined){PINS.edit=true;rerender()}else if(d.pinx){PINS.edit=false;rerender()}
  else if(d.pindel){if(PINS.del!==1){PINS.del=1;toast('Tekan Hapus PIN sekali lagi untuk menghapus');setTimeout(()=>{PINS.del=0},4000);return}PINS.del=0;b.disabled=true;
   PNA.hapus().then(x=>{PINS.d=x;toast('PIN dihapus. Masuk dengan username dan password.');rerender()}).catch(err=>{b.disabled=false;toast(err.message)})}});
+/* ===== Teman, profil publik & privasi =====
+   Member mencari member lain di cafe yang sama (username, atau nama kalau profilnya publik), minta berteman,
+   menerima/menolak, menghapus teman, dan memblokir. Profil member menampilkan foto, bio, member sejak, jumlah teman
+   dan sesi skor, serta riwayat main kalau pemiliknya mengizinkan (semua member / teman saja / hanya saya).
+   Server: migrasi 20270101090000_teman_profil.sql. Mode demo: data di perangkat (cm-teman-demo). */
+const TM_RW={semua:'Semua member cafe ini',teman:'Teman saja',saya:'Hanya saya'};
+const TMD={K:'cm-teman-demo',
+ ext:[{u:'hendra.g',nama:'Hendra Gunawan'},{u:'rina.a',nama:'Rina Andayani'},{u:'felix.w',nama:'Felix Wijaya'}],
+ rd(){let o;try{o=JSON.parse(localStorage.getItem(this.K)||'null')}catch(_){}o=o||{t:[],b:[],p:{}};return o},sv(o){try{localStorage.setItem(this.K,JSON.stringify(o))}catch(_){}},
+ all(){return [...ACCS.filter(a=>a.role==='tamu').map(a=>({u:a.u,nama:a.nama,foto:a.foto||null})),...this.ext.filter(x=>!ACCS.some(a=>a.u===x.u))]},
+ me(){if(!member||role()!=='tamu')throw new Error('Fitur teman hanya untuk akun member');return member.u},
+ who(u){const t=this.all().find(x=>x.u===String(u||'').trim().toLowerCase());if(!t)throw new Error('Member tidak ditemukan');return t},
+ rel(o,a,b){if(a===b)return 'saya';if(o.b.some(x=>x[0]===a&&x[1]===b))return 'blok';const r=o.t.find(x=>(x.d===a&&x.k===b)||(x.d===b&&x.k===a));if(!r)return '';if(r.s==='teman')return 'teman';return r.d===a?'keluar':'masuk'},
+ blk(o,a,b){return o.b.some(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a))},
+ card(o,t,me){return {u:t.u,nama:t.nama,foto:t.foto,rel:this.rel(o,me,t.u)}},
+ priv(o,u){return {publik:true,riwayat:'teman',bio:'',...(o.p[u]||{})}}};
+const TMA=CLOUD?{daftar:()=>CMB.temanDaftar(),cari:q=>CMB.temanCari(q),minta:u=>CMB.temanMinta(u),terima:u=>CMB.temanTerima(u),hapus:u=>CMB.temanHapus(u),blokir:u=>CMB.temanBlokir(u),buka:u=>CMB.temanBukaBlokir(u),privasi:d=>CMB.temanPrivasi(d),profil:u=>CMB.temanProfil(u)}:(()=>{
+ const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
+ const tgt=(o,u,me,bok)=>{const t=TMD.who(u);if(t.u===me)throw new Error('Itu akun kamu sendiri');if(!bok&&TMD.blk(o,me,t.u))throw new Error('Member tidak ditemukan');return t};
+ return {
+  daftar:()=>P(()=>{const me=TMD.me(),o=TMD.rd(),A=TMD.all(),f=u=>A.find(x=>x.u===u)||{u,nama:u};
+   return {teman:o.t.filter(x=>x.s==='teman'&&(x.d===me||x.k===me)).map(x=>({...TMD.card(o,f(x.d===me?x.k:x.d),me),sejak:x.at})),
+    masuk:o.t.filter(x=>x.s==='minta'&&x.k===me).map(x=>TMD.card(o,f(x.d),me)),keluar:o.t.filter(x=>x.s==='minta'&&x.d===me).map(x=>TMD.card(o,f(x.k),me)),
+    blok:o.b.filter(x=>x[0]===me).map(x=>({u:x[1],nama:f(x[1]).nama})),privasi:TMD.priv(o,me)}}),
+  cari:q=>P(()=>{const me=TMD.me(),o=TMD.rd();q=String(q||'').trim().toLowerCase();if(q.length<3)throw new Error('Ketik minimal 3 huruf');
+   return TMD.all().filter(t=>t.u!==me&&!TMD.blk(o,me,t.u)&&(t.u===q||(TMD.priv(o,t.u).publik&&(t.u.startsWith(q)||t.nama.toLowerCase().includes(q))))).slice(0,20).map(t=>TMD.card(o,t,me))}),
+  minta:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=tgt(o,u,me),r=TMD.rel(o,me,t.u);if(r==='masuk'){const x=o.t.find(x=>x.d===t.u&&x.k===me);x.s='teman';x.at=new Date().toISOString()}else if(!r)o.t.push({d:me,k:t.u,s:'minta'});TMD.sv(o);return TMD.card(o,t,me)}),
+  terima:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=tgt(o,u,me),x=o.t.find(x=>x.d===t.u&&x.k===me&&x.s==='minta');if(!x)throw new Error('Tidak ada permintaan pertemanan dari member ini');x.s='teman';x.at=new Date().toISOString();TMD.sv(o);return TMD.card(o,t,me)}),
+  hapus:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=tgt(o,u,me,true);o.t=o.t.filter(x=>!((x.d===me&&x.k===t.u)||(x.d===t.u&&x.k===me)));TMD.sv(o);return TMD.card(o,t,me)}),
+  blokir:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=tgt(o,u,me,true);o.t=o.t.filter(x=>!((x.d===me&&x.k===t.u)||(x.d===t.u&&x.k===me)));if(!o.b.some(x=>x[0]===me&&x[1]===t.u))o.b.push([me,t.u]);TMD.sv(o);return {u:t.u,nama:t.nama,rel:'blok'}}),
+  buka:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=tgt(o,u,me,true);o.b=o.b.filter(x=>!(x[0]===me&&x[1]===t.u));TMD.sv(o);return TMD.card(o,t,me)}),
+  privasi:d=>P(()=>{const me=TMD.me(),o=TMD.rd(),b=String(d.bio??TMD.priv(o,me).bio).replace(/\s+/g,' ').trim();if(/[<>"'&`]/.test(b))throw new Error('Bio tidak boleh berisi < > " \' & `');if(b.length>160)throw new Error('Bio maksimal 160 huruf');
+   if(d.riwayat&&!TM_RW[d.riwayat])throw new Error('Pilihan riwayat tidak dikenal');o.p[me]={...TMD.priv(o,me),...('publik' in d?{publik:!!d.publik}:{}),...(d.riwayat?{riwayat:d.riwayat}:{}),bio:b};TMD.sv(o);return TMD.priv(o,me)}),
+  profil:u=>P(()=>{const me=TMD.me(),o=TMD.rd(),t=TMD.who(u);if(t.u!==me&&TMD.blk(o,me,t.u))throw new Error('Member tidak ditemukan');const pv=TMD.priv(o,t.u),rel=TMD.rel(o,me,t.u),c=TMD.card(o,t,me);
+   if(!(rel==='saya'||rel==='teman'||pv.publik))return {...c,privat:true,foto:null};const ok=rel==='saya'||pv.riwayat==='semua'||(pv.riwayat==='teman'&&rel==='teman');
+   const H=(typeof SKH!=='undefined'?SKH:[]).filter(x=>x.p.some(p=>p[3]===t.u));
+   return {...c,privat:false,bio:pv.bio,sejak:'2026-11-26T00:00:00Z',riwayat_izin:pv.riwayat,n_teman:o.t.filter(x=>x.s==='teman'&&(x.d===t.u||x.k===t.u)).length,n_sesi:H.length,
+    riwayat:ok?H.map(x=>({demo:1,d:x.d,m:x.m,r:x.r,p:x.p.map(p=>[p[0],p[1],p[2],p[3]===t.u])})):null}})}})();
+const TMN={tab:'teman',L:null,err:'',q:'',hasil:null,prof:null,profU:'',busy:false};
+const tmLoad=()=>{if(TMN.busy)return;TMN.busy=true;TMA.daftar().then(d=>{TMN.busy=false;TMN.L=d;TMN.err='';rerender()}).catch(e=>{TMN.busy=false;TMN.L={teman:[],masuk:[],keluar:[],blok:[],privasi:{}};TMN.err=e.message;rerender()})};
+const tmAv=(x,big)=>x.foto?`<img src="${xe(x.foto)}" alt="" class="mb-av${big?' lg':''}">`:`<span class="mb-av${big?' lg':''}">${xe(ini(x.nama||x.u||'?'))}</span>`;
+function tmAksi(x){const u=xe(x.u);return x.rel==='teman'?`<span class="pill p-ok">Teman</span>`:x.rel==='keluar'?`<span class="pill p-warn">Menunggu jawaban</span> <button type="button" class="btn ghost sm" data-tmdel="${u}">Batalkan</button>`
+ :x.rel==='masuk'?`<button type="button" class="btn red sm" data-tmok="${u}">Terima</button> <button type="button" class="btn ghost sm" data-tmdel="${u}">Tolak</button>`:x.rel==='blok'?`<button type="button" class="btn ghost sm" data-tmbuka="${u}">Buka blokir</button>`
+ :x.rel==='saya'?'<span class="pill p-mut">Kamu</span>':`<button type="button" class="btn red sm" data-tmadd="${u}">Tambah teman</button>`}
+const tmRow=x=>`<div class="row tmrow" data-tmu="${xe(x.u)}" style="gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">${tmAv(x)}<button type="button" class="linkb" data-tmprof="${xe(x.u)}" style="flex:1;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit"><b>${xe(x.nama||x.u)}</b><br><small style="color:var(--mut)">@${xe(x.u)}</small></button><div class="row" style="gap:6px">${tmAksi(x)}</div></div>`;
+function tmRiwayat(R){if(!R.length)return '<p style="color:var(--mut);margin:0">Belum ada sesi skor.</p>';
+ return R.map(x=>{let d=x;if(!x.demo){const H=skHitung(x);d={d:new Date(x.dibuat_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' · '+x.meja,m:(RULES[x.rule]||{}).n||x.rule,r:H.g,p:x.kursi.map((k,i)=>[k.n,H.s[i],k.akun?'akun':'tamu',!!k.dia])}}
+  const P=d.p.slice().sort((a,b)=>b[1]-a[1]),rk=P.findIndex(p=>p[3])+1;
+  return `<div class="part" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${xe(d.d)}</b><br><small style="color:var(--mut)">${xe(d.m)} · ${d.r} ronde · ${P.length} pemain</small></div><span class="pill ${rk===1?'p-ok':'p-mut'}">Peringkat ${rk||'-'}</span></div>
+  ${P.map((p,i)=>`<div class="price"><span>${i+1}. ${p[3]?'<b>'+xe(p[0])+'</b>':xe(p[0])}</span><b>${p[1]>0?'+':''}${(+p[1]||0).toLocaleString('id-ID')}</b></div>`).join('')}</div>`}).join('')}
+function tmProfHtml(){const x=TMN.prof;if(!x)return `<div class="card"><p style="margin:0">Memuat profil...</p></div>`;
+ return `<div class="card tmprof" style="max-width:760px"><button type="button" class="btn ghost sm" data-tmback="1">← Kembali</button>
+ <div class="row" style="gap:14px;align-items:center;margin:12px 0">${tmAv(x,true)}<div style="flex:1"><h2 style="margin:0">${xe(x.nama||x.u)}</h2><small style="color:var(--mut)">@${xe(x.u)}${x.sejak?' · member sejak '+new Date(x.sejak).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):''}</small></div><div class="row" style="gap:6px;flex-wrap:wrap">${tmAksi(x)}</div></div>
+ ${x.privat?`<p class="note">Profil ini tertutup. Hanya teman yang bisa melihat isinya.</p>`:`${x.bio?`<p style="margin:0 0 10px">${xe(x.bio)}</p>`:''}<div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill p-mut">${x.n_teman||0} teman</span><span class="pill p-mut">${x.n_sesi||0} sesi skor</span></div>
+ <h3 style="margin:16px 0 8px">Riwayat main</h3>${x.riwayat?tmRiwayat(x.riwayat):`<p style="color:var(--mut);margin:0">${x.riwayat_izin==='teman'?'Riwayat main hanya untuk teman.':'Riwayat main disembunyikan pemiliknya.'}</p>`}`}
+ ${x.rel==='teman'||x.rel===''||x.rel==='keluar'||x.rel==='masuk'?`<div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap">${x.rel==='teman'?`<button type="button" class="btn ghost sm" data-tmdel="${xe(x.u)}">Hapus teman</button>`:''}<button type="button" class="btn ghost sm" data-tmblok="${xe(x.u)}">Blokir</button></div>`:''}</div>`}
+function tmPrivHtml(){const v=(TMN.L&&TMN.L.privasi)||{publik:true,riwayat:'teman',bio:''};
+ return `<form id="tmPF" style="max-width:560px"><label class="cbl"><input type="checkbox" id="tmPub" ${v.publik!==false?'checked':''}> <span>Profil publik: member lain di cafe ini bisa menemukan saya dengan nama</span></label>
+ <p class="note" style="margin-top:4px">Kalau dimatikan, profil hanya ketemu dengan username persis dan isinya hanya untuk teman.</p>
+ <label class="f"><span>Siapa yang boleh melihat riwayat main saya</span><select id="tmRw">${Object.entries(TM_RW).map(([k,l])=>`<option value="${k}" ${k===(v.riwayat||'teman')?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="f"><span>Bio singkat (tidak wajib, maks. 160 huruf)</span><input id="tmBio" maxlength="160" value="${xe(v.bio||'')}" placeholder="Misalnya: suka main Hong Kong tiap Jumat malam"></label>
+ <button class="btn red">Simpan privasi</button></form>`}
+V.teman=()=>{if(!member||role()!=='tamu')return V.akun();if(TMN.L===null)tmLoad();
+ if(TMN.profU)return custHead('Profil member','P-17',`${xe((tOf(curT)||{}).n||'')} · teman & profil`)+tmProfHtml();
+ const L=TMN.L||{teman:[],masuk:[],keluar:[],blok:[]},nm=(L.masuk||[]).length,tabs=[['teman','Teman ('+(L.teman||[]).length+')'],['minta','Permintaan'+(nm?' · '+nm+' baru':'')],['blok','Diblokir'],['privasi','Privasi']];
+ return custHead('Teman','P-17',`${xe((tOf(curT)||{}).n||'')} · cari teman main, lihat profil dan riwayat main`)+`
+ <div class="card" style="margin-bottom:14px"><form id="tmCF" class="row" style="gap:8px;flex-wrap:wrap"><input id="tmQ" value="${xe(TMN.q)}" placeholder="Cari username atau nama (min. 3 huruf)" style="flex:1;min-width:200px" autocapitalize="none"><button class="btn red">Cari</button>
+ <button type="button" class="btn ghost" data-tmme="1">Profil saya</button></form>
+ ${TMN.hasil?`<div style="margin-top:10px">${TMN.hasil.length?TMN.hasil.map(tmRow).join(''):'<p style="color:var(--mut);margin:0">Tidak ada member yang cocok.</p>'}</div>`:''}</div>
+ <div class="tabs">${tabs.map(([k,l])=>`<button type="button" class="cat ${TMN.tab===k?'on':''}" data-tmtab="${k}">${l}</button>`).join('')}</div>
+ <div class="card">${TMN.L===null?'<p style="margin:0">Memuat...</p>':TMN.err?`<p style="color:var(--red)">${xe(TMN.err)}</p>`
+  :TMN.tab==='teman'?((L.teman||[]).length?L.teman.map(tmRow).join(''):'<p style="color:var(--mut);margin:0">Belum ada teman. Cari username teman mainmu di atas.</p>')
+  :TMN.tab==='minta'?`<h3 style="margin:0 0 6px">Permintaan masuk</h3>${(L.masuk||[]).length?L.masuk.map(tmRow).join(''):'<p style="color:var(--mut);margin:0 0 10px">Tidak ada permintaan masuk.</p>'}<h3 style="margin:14px 0 6px">Terkirim</h3>${(L.keluar||[]).length?L.keluar.map(tmRow).join(''):'<p style="color:var(--mut);margin:0">Tidak ada permintaan terkirim.</p>'}`
+  :TMN.tab==='blok'?((L.blok||[]).length?L.blok.map(x=>tmRow({...x,rel:'blok'})).join(''):'<p style="color:var(--mut);margin:0">Tidak ada member yang diblokir. Member yang diblokir tidak bisa menemukan kamu, melihat profilmu, atau mengajak berteman.</p>')
+  :tmPrivHtml()}</div>`};
+views.splice(views.findIndex(x=>x.id==='turnamen')+1,0,{id:'teman',t:'Teman',s:'Cari teman & profil',i:'user',r:['tamu'],g:'Utama'});
+const tmOpen=u=>{TMN.profU=u;TMN.prof=null;rerender();TMA.profil(u).then(x=>{if(TMN.profU===u){TMN.prof=x;rerender()}}).catch(e=>{TMN.profU='';toast(e.message);rerender()})};
+const tmUpd=x=>{const fix=a=>a&&a.forEach(y=>{if(y.u===x.u)y.rel=x.rel});if(TMN.hasil)fix(TMN.hasil);if(TMN.prof&&TMN.prof.u===x.u)TMN.prof.rel=x.rel;tmLoad()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tmtab],[data-tmprof],[data-tmback],[data-tmme],[data-tmadd],[data-tmok],[data-tmdel],[data-tmblok],[data-tmbuka]');if(!b)return;const d=b.dataset;
+ const run=(p,m)=>{b.disabled=true;p.then(x=>{toast(m(x));tmUpd(x)}).catch(err=>{b.disabled=false;toast(err.message)})};
+ if(d.tmtab){TMN.tab=d.tmtab;rerender()}else if(d.tmprof)tmOpen(d.tmprof);else if(d.tmback){TMN.profU='';TMN.prof=null;rerender()}else if(d.tmme)tmOpen(member.u);
+ else if(d.tmadd)run(TMA.minta(d.tmadd),x=>x.rel==='teman'?'Sekarang kamu berteman dengan '+x.nama:'Permintaan pertemanan dikirim ke '+x.nama);
+ else if(d.tmok)run(TMA.terima(d.tmok),x=>'Sekarang kamu berteman dengan '+x.nama);
+ else if(d.tmdel){if(TMN.del!==d.tmdel){TMN.del=d.tmdel;toast('Tekan sekali lagi untuk memastikan');setTimeout(()=>{TMN.del=''},4000);return}TMN.del='';run(TMA.hapus(d.tmdel),x=>'Pertemanan dengan '+x.nama+' dihapus')}
+ else if(d.tmblok){if(TMN.blk!==d.tmblok){TMN.blk=d.tmblok;toast('Tekan Blokir sekali lagi. Member ini tidak bisa menemukan atau melihat profilmu.');setTimeout(()=>{TMN.blk=''},4000);return}TMN.blk='';
+  b.disabled=true;TMA.blokir(d.tmblok).then(x=>{toast(x.nama+' diblokir');TMN.profU='';TMN.prof=null;if(TMN.hasil)TMN.hasil=TMN.hasil.filter(y=>y.u!==x.u);tmLoad()}).catch(err=>{b.disabled=false;toast(err.message)})}
+ else if(d.tmbuka)run(TMA.buka(d.tmbuka),x=>x.nama+' tidak diblokir lagi')});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||(f.id!=='tmCF'&&f.id!=='tmPF'))return;e.preventDefault();e.stopImmediatePropagation();const bt=f.querySelector('button.red');
+ if(f.id==='tmCF'){TMN.q=$('#tmQ').value.trim();bt.disabled=true;TMA.cari(TMN.q).then(L=>{TMN.hasil=L;rerender()}).catch(err=>{bt.disabled=false;toast(err.message)});return}
+ bt.disabled=true;TMA.privasi({publik:$('#tmPub').checked,riwayat:$('#tmRw').value,bio:$('#tmBio').value}).then(v=>{if(TMN.L)TMN.L.privasi=v;toast('Privasi disimpan');rerender()}).catch(err=>{bt.disabled=false;toast(err.message)})},true);
+/* ===== Jelajah venue & turnamen terdekat =====
+   Halaman Jelajah (tanpa login juga bisa): semua cafe yang aktif dan tidak mematikan "Tampilkan di Jelajah",
+   diurutkan dari yang terdekat kalau pengunjung mengizinkan lokasi. Tiap cafe: alamat, jam buka, telepon,
+   jarak, turnamen/Community Play yang membuka pendaftaran, tombol Rute (Google Maps) dan Buka cafe.
+   Lokasi cafe (lat, lng) dan pilihan tampil diisi admin di Profil cafe. Server: migrasi 20270102090000_jelajah.sql. */
+const JL={pos:null,err:'',busy:false,tn:null,at:0};
+if(!CLOUD){const D={kmg:[-6.2607,106.8137],kgd:[-6.1588,106.9056]};TEN.forEach(t=>{if(D[t.id]&&t.lat==null){t.lat=D[t.id][0];t.lng=D[t.id][1]}})}
+const jlKm=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const jlOk=t=>t&&t.on!==false&&t.jelajah!==false;
+const jlHas=t=>Number.isFinite(+t.lat)&&Number.isFinite(+t.lng)&&t.lat!==''&&t.lat!=null;
+const jlRute=t=>jlHas(t)?'https://www.google.com/maps/dir/?api=1&destination='+(+t.lat)+','+(+t.lng):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([t.n,t.alamat,t.kota].filter(Boolean).join(' '));
+const jlTnDemo=()=>{let o;try{o=JSON.parse(localStorage.getItem('cm-turnamen-demo')||'{}')}catch(_){o={}}const R=o.R||[],td=isoD(0);
+ return (o.L||[]).filter(t=>(t.status==='siap'&&(t.daftar||'tutup')!=='tutup'&&t.tanggal>=td)||(t.status==='berjalan')).map(t=>({tenant:t.tenant,nama:t.nama,tanggal:t.tanggal,jenis:t.jenis||'turnamen',rule:t.rule,status:t.status,daftar:t.daftar||'tutup',kuota:t.kuota||null,terisi:R.filter(g=>g.tid===t.id&&['menunggu','diterima'].includes(g.status)).length}))};
+const jlLoad=f=>{if(JL.busy||(!f&&JL.tn&&Date.now()-JL.at<60000))return;JL.busy=true;JL.at=Date.now();
+ (CLOUD?CMB.jelajahTurnamen():Promise.resolve(jlTnDemo())).then(L=>{JL.busy=false;JL.tn=L||[];rerender()}).catch(()=>{JL.busy=false;JL.tn=[];rerender()})};
+function jlLokasi(){if(!navigator.geolocation){JL.err='HP ini tidak mendukung lokasi.';rerender();return}JL.err='';JL.cari=true;rerender();
+ navigator.geolocation.getCurrentPosition(p=>{JL.cari=false;JL.pos={lat:p.coords.latitude,lng:p.coords.longitude};rerender()},e=>{JL.cari=false;JL.err=e&&e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini di pengaturan HP, lalu coba lagi.':'Lokasi belum didapat. Pastikan GPS menyala, lalu coba lagi.';rerender()},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})}
+V.jelajah=()=>{jlLoad();const L=TEN.filter(jlOk).map(t=>({t,km:JL.pos&&jlHas(t)?jlKm(JL.pos.lat,JL.pos.lng,+t.lat,+t.lng):null}));
+ L.sort((a,b)=>(a.km??1e9)-(b.km??1e9)||String(a.t.n).localeCompare(String(b.t.n)));
+ const TN=JL.tn||[],jam=t=>{const j=t.jam||{o:12,c:24};return p2h(j.o??12)+' - '+p2h(j.c??24)};
+ return `<h1>Jelajah</h1><p class="sub">Cafe mahjong dan turnamen terdekat. Tekan Rute untuk membuka Google Maps.</p>
+ <div class="card" style="margin-bottom:14px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn red" data-jlpos="1" ${JL.cari?'disabled':''}>${JL.cari?'Mencari lokasi...':JL.pos?'Perbarui lokasi saya':'Pakai lokasi saya'}</button>
+ <span style="color:var(--mut);font-size:14px;flex:1">${JL.pos?'Diurutkan dari cafe terdekat.':'Izinkan lokasi supaya cafe diurutkan dari yang terdekat. Lokasi hanya dipakai di HP ini, tidak dikirim ke server.'}</span></div>${JL.err?`<p style="color:var(--red);margin:8px 0 0">${xe(JL.err)}</p>`:''}</div>
+ ${L.length?L.map(({t,km})=>{const T=TN.filter(x=>x.tenant===t.id);return `<div class="card jlcafe" data-jlcafe="${xe(t.id)}" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap">
+  <div style="flex:1;min-width:200px"><h2 style="margin:0">${xe(t.n)}</h2><small style="color:var(--mut)">${xe([t.alamat,t.kota].filter(Boolean).join(', ')||'-')}</small>
+  <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${km!=null?`<span class="pill p-ok jlkm">${km<1?Math.round(km*1000)+' m':km.toFixed(km<10?1:0).replace('.',',')+' km'}</span>`:''}<span class="pill p-mut">Buka ${jam(t)}</span>${t.telp?`<span class="pill p-mut">${xe(t.telp)}</span>`:''}${T.length?`<span class="pill p-warn">${T.length} acara</span>`:''}</div></div>
+  <div class="row" style="gap:6px"><a class="btn red sm" target="_blank" rel="noopener" href="${xe(jlRute(t))}" data-jlrute="${xe(t.id)}">Rute</a>${t.id!==curT?`<button type="button" class="btn ghost sm" data-jlbuka="${xe(t.id)}">Buka cafe ini</button>`:'<span class="pill p-ok">Cafe saat ini</span>'}</div></div>
+  ${T.length?`<div style="margin-top:10px">${T.map(x=>`<div class="price"><span><b>${xe(x.nama)}</b> <small style="color:var(--mut)">${x.jenis==='komunitas'?'Community Play':'Turnamen'} · ${xe((RULES[x.rule]||{}).n||x.rule)}</small></span><b style="font-size:14px">${x.status==='berjalan'?'Berjalan':tnTgl(x.tanggal)+(x.daftar!=='tutup'?' · '+(x.kuota?x.terisi+'/'+x.kuota:x.terisi+' pendaftar'):'')}</b></div>`).join('')}</div>`:''}</div>`}).join('')
+ :'<div class="card"><p style="margin:0">Belum ada cafe yang tampil di Jelajah.</p></div>'}`};
+views.splice(views.findIndex(x=>x.id==='beranda')+1,0,{id:'jelajah',t:'Jelajah',s:'Cafe & turnamen terdekat',i:'home',r:['tamu'],g:'Utama'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-jlpos],[data-jlbuka]');if(!b)return;
+ if(b.dataset.jlpos)jlLokasi();else{const t=TEN.find(x=>x.id===b.dataset.jlbuka);if(!t)return;switchT(t.id);location.hash='beranda';toast('Sekarang melihat '+t.n)}});
+// Profil cafe: lokasi peta dan pilihan tampil di Jelajah
+{const _pc=V.profilcafe;V.profilcafe=()=>{const h=_pc();const t=TEN.find(x=>x.id===curT);if(!h||!t)return h;
+ const sec=`<h2 style="margin-top:18px">Lokasi & Jelajah</h2><p style="color:var(--mut);margin-top:0;font-size:14px">Titik lokasi dipakai untuk mengurutkan cafe terdekat dan tombol Rute di halaman Jelajah. Cara paling mudah: buka form ini di HP saat berada di cafe, lalu tekan Pakai lokasi HP ini.</p>
+ <div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:130px"><span>Latitude</span><input id="pcLat" inputmode="decimal" maxlength="14" placeholder="-6.2607" value="${t.lat!=null?xe(String(t.lat)):''}"></label><label class="f" style="flex:1;min-width:130px"><span>Longitude</span><input id="pcLng" inputmode="decimal" maxlength="14" placeholder="106.8137" value="${t.lng!=null?xe(String(t.lng)):''}"></label></div>
+ <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-pcgeo="1">Pakai lokasi HP ini</button>${jlHas(t)?`<a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${+t.lat},${+t.lng}">Cek di Google Maps</a>`:''}</div>
+ <label class="cbl" style="margin-top:10px"><input type="checkbox" id="pcJl" ${t.jelajah!==false?'checked':''}> <span>Tampilkan cafe ini dan turnamennya di halaman Jelajah</span></label>`;
+ const i=h.indexOf('<h2 style="margin-top:18px">Jam operasional</h2>');return i<0?h:h.slice(0,i)+sec+h.slice(i)}}
+document.addEventListener('submit',e=>{const f=e.target;if(!f||f.id!=='pcF'||!$('#pcLat'))return;const t=TEN.find(x=>x.id===curT);if(!t)return;
+ const a=$('#pcLat').value.trim().replace(',','.'),b=$('#pcLng').value.trim().replace(',','.');
+ if((a||b)&&!(a&&b&&isFinite(+a)&&isFinite(+b)&&Math.abs(+a)<=90&&Math.abs(+b)<=180)){e.preventDefault();e.stopImmediatePropagation();toast('Latitude -90 sampai 90 dan longitude -180 sampai 180. Kosongkan keduanya kalau belum tahu.');return}
+ if(a&&b){t.lat=Math.round(+a*1e6)/1e6;t.lng=Math.round(+b*1e6)/1e6}else{delete t.lat;delete t.lng}t.jelajah=$('#pcJl').checked},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pcgeo]');if(!b)return;if(!navigator.geolocation){toast('HP ini tidak mendukung lokasi');return}b.disabled=true;
+ navigator.geolocation.getCurrentPosition(p=>{b.disabled=false;$('#pcLat').value=p.coords.latitude.toFixed(6);$('#pcLng').value=p.coords.longitude.toFixed(6);toast('Lokasi terisi. Tekan Simpan di bawah.')},err=>{b.disabled=false;toast(err&&err.code===1?'Izin lokasi ditolak':'Lokasi belum didapat. Pastikan GPS menyala.')},{enableHighAccuracy:true,timeout:15000})});
+/* ===== Bahasa Inggris (tombol ID / EN di pojok kanan atas) =====
+   Teks aplikasi ditulis dalam bahasa Indonesia. Saat EN dipilih, teks yang tampil diterjemahkan di layar:
+   kalimat utuh lewat kamus EN_D, pola berangka lewat EN_RX, dan teks bertitik tengah (" · ") per bagian.
+   Nama orang, menu, dan data lain yang tidak ada di kamus tetap seperti aslinya. Pilihan disimpan di perangkat (cm-lang). */
+const EN_D=new Map(`Masuk => Sign in
+Utama => Main
+Beranda => Home
+Harga & promo => Prices & promos
+Booking => Booking
+Jadwal meja => Table schedule
+Antrian meja => Table queue
+Nomor & giliran => Number & turn
+Skor => Score
+Hitung & peringkat => Count & ranking
+Panggil staf => Call staff
+Dari meja => From your table
+Pesan F&B => Order F&B
+Makanan & minuman => Food & drinks
+Membership => Membership
+Poin & level saya => My points & level
+Turnamen => Tournaments
+Babak, meja & klasemen => Rounds, tables & standings
+Akun => Account
+Daftar & masuk => Sign up & sign in
+Akun staf => Staff accounts
+Username & password => Username & password
+Aturan membership => Membership rules
+Poin, level & voucher => Points, levels & vouchers
+Aturan tagih & libur => Billing & holiday rules
+Pembulatan, libur, tutup buku => Rounding, holidays, closing
+Biaya operasional => Operating costs
+Gaji, listrik, sewa => Salaries, power, rent
+Booking saya => My bookings
+Denah meja => Floor plan
+Posisi meja per lantai => Table positions per floor
+Gudang => Warehouse
+Stok & resep => Stock & recipes
+Harga menu => Menu prices
+Nama & harga jual => Names & selling prices
+Jual paket jam => Sell hour packages
+Saldo jam member => Member hour balance
+Kasir => Cashier
+Meja & tagihan => Tables & bills
+Kelola member => Manage members
+Profil & export Excel => Profiles & Excel export
+Keuangan => Finance
+Laba & COGS => Profit & COGS
+Langganan => Subscription
+Paket & tagihan => Plans & invoices
+Laporan jam & meja => Hours & tables report
+Per jam & pemakaian meja => Hourly & table usage
+Layar TV => TV screen
+Papan skor di TV cafe => Scoreboard on the cafe TV
+Meja & tarif => Tables & rates
+Tipe meja & harga => Table types & prices
+Member, poin & level => Members, points & levels
+Mutasi stok harian => Daily stock movement
+Awal, masuk, terpakai, akhir => Opening, in, used, closing
+PIN & diskon => PIN & discounts
+PIN supervisor, batas diskon => Supervisor PIN, discount limits
+Paket jam => Hour packages
+Paket prabayar member => Prepaid member packages
+Panggilan & antrian => Calls & queue
+Panggil staf & antrian meja => Staff calls & table queue
+Pengguna => Users
+Kasir, spv & dapur => Cashier, supervisor & kitchen
+Peringkat => Ranking
+Periode & ekspor CSV => Period & CSV export
+Perlu dicek => Needs review
+Hand besar sebelum peringkat => Big hands before ranking
+Pesanan dapur => Kitchen orders
+Antrian & bahan => Queue & ingredients
+Poster & stiker QR => Posters & QR stickers
+Daftar member, QR meja => Member sign-up, table QR
+Printer & bunyi => Printer & sounds
+Struk, tiket dapur, alarm => Receipts, kitchen tickets, alarms
+Profil cafe => Cafe profile
+Nama, alamat & telepon => Name, address & phone
+Promo => Promos
+Happy hour & member => Happy hour & members
+Refund => Refunds
+Pengembalian dana => Money back
+Rekap bahan => Ingredient summary
+Pemakaian dari pesanan => Usage from orders
+Resep => Recipes
+Takaran & bahan => Portions & ingredients
+Riwayat skor => Score history
+Saldo paket jam => Hour package balance
+Shift kas => Cash shift
+Buka, tutup & selisih => Open, close & difference
+Skor meja => Table scores
+Lewat QR kursi => Via seat QR
+Tablet meja => Table tablet
+Pasang tablet di meja => Set up a tablet at a table
+Tampilan => Appearance
+Logo, warna & alamat => Logo, colors & address
+Tenant => Tenant
+Cafe & admin => Cafes & admins
+Tugas sekarang => Current tasks
+Kerjaan staf saat ini => Staff work right now
+Tutup hari => Close day
+Rekap Z harian => Daily Z report
+Validasi langganan => Subscription validation
+Bukti transfer tenant => Tenant transfer proofs
+Verifikasi DP => Verify deposits
+Bukti transfer => Transfer proofs
+Kelola platform => Platform
+Menu & stok => Menu & stock
+Operasional => Operations
+Pengaturan cafe => Cafe settings
+Lainnya => More
+Pilih cafe => Choose cafe
+Peringatan stok => Stock alerts
+Menu utama => Main menu
+Profil saya => My profile
+Update software => Update software
+Keluar => Sign out
+Keluar dari akun => Sign out
+Notifikasi promo => Promo notifications
+Main => Play
+mahjong => mahjong
+santai, => relax,
+meja => tables
+siap => ready
+dalam => in
+satu => one
+klik => click
+Cek meja kosong hari ini, lihat tarif dan promo, lalu booking dari HP. Bayar DP lewat QRIS, tinggal datang dan main. => Check free tables today, see rates and promos, then book from your phone. Pay the deposit with QRIS, then just come and play.
+Booking meja => Book a table
+Daftar / Masuk => Sign up / Sign in
+meja kosong sekarang => tables free now
+tarif mulai, per orang per jam => starting rate, per person per hour
+buka setiap hari => open every day
+Langkah 1 => Step 1
+Langkah 2 => Step 2
+Langkah 3 => Step 3
+Daftar akun => Create an account
+Isi nama, username, email, dan nomor HP, lalu masukkan kode OTP dari email. => Enter your name, username, email and phone number, then type the OTP code from your email.
+Pilih meja & jam => Pick a table & time
+Lihat meja yang kosong, pilih jam main, lalu bayar DP lewat transfer atau QRIS. => See free tables, pick your playing time, then pay the deposit by transfer or QRIS.
+Datang & main => Come & play
+Tunjukkan kode booking ke kasir. Pesan makanan langsung dari HP tanpa antre. => Show your booking code to the cashier. Order food from your phone without queuing.
+Belum punya akun? => No account yet?
+Booking meja, pesan makanan, dan simpan skor butuh akun. => Booking tables, ordering food and saving scores need an account.
+Buat akun => Create account
+Tarif meja => Table rates
+Per orang per jam, minimal 2 jam. VIP ber-AC dengan meja auto-shuffle. => Per person per hour, minimum 2 hours. VIP is air-conditioned with an auto-shuffle table.
+Reguler => Regular
+/jam => /hour
+Private room => Private room
+Promo berlangsung => Current promos
+Potongan langsung masuk ke tagihan, tanpa kode. => Discounts go straight to the bill, no code needed.
+Happy hour siang => Afternoon happy hour
+Meja hari ini => Tables today
+Meja hijau bisa langsung dibooking. => Green tables can be booked right away.
+Sedang main => Playing now
+Kosong => Free
+Akun wajib untuk booking meja, pesan makanan, dan menyimpan skor. Akun pelanggan dikonfirmasi dengan kode OTP ke email; staf masuk dengan akun dari admin. => An account is required to book tables, order food and save scores. Customer accounts are confirmed with an OTP code sent by email; staff sign in with accounts from the admin.
+Buat akun dulu. => Create an account first.
+Daftar akun baru => New account
+Sudah punya akun => I have an account
+Nama lengkap => Full name
+Username => Username
+Dipakai untuk masuk. 4-20 karakter: huruf kecil, angka, titik, atau garis bawah. => Used to sign in. 4-20 characters: lowercase letters, numbers, dots or underscores.
+Email => Email
+Wajib. Kode OTP dan link atur ulang password dikirim ke sini. => Required. OTP codes and password reset links are sent here.
+No HP => Phone number
+Password (min. 8 karakter) => Password (min. 8 characters)
+Lihat => View
+Ulangi password => Repeat password
+Saya setuju dengan syarat & ketentuan cafe => I agree to the cafe terms & conditions
+Daftar & kirim OTP ke email => Sign up & send OTP to email
+Tampilkan password => Show password
+Password => Password
+Lupa password => Forgot password
+Masuk cepat: No HP + PIN => Quick sign in: phone + PIN
+Khusus member yang sudah membuat PIN di halaman Profil. => For members who created a PIN on the Profile page.
+PIN (6 angka) => PIN (6 digits)
+Masuk dengan PIN => Sign in with PIN
+Akun contoh untuk mencoba => Sample accounts to try
+Level => Level
+Pelanggan => Customer
+Pakai => Use
+Semua => All
+Admin tenant => Tenant admin
+Supervisor => Supervisor
+Dapur => Kitchen
+contoh: kasir.kemang => example: kasir.kemang
+Jadwal & booking meja => Table schedule & booking
+Pilih tanggal, lalu ketuk jam yang kosong. Ketuk beberapa jam berurutan untuk durasi lebih lama. => Choose a date, then tap a free hour. Tap several hours in a row for a longer session.
+Jadwal pemakaian per meja => Usage schedule per table
+Belum ada booking => No bookings yet
+Booking terkonfirmasi => Booking confirmed
+Selesai => Finished
+Jam sekarang => Current time
+Pilih jam kosong => Pick a free hour
+Meja => Table
+Terisi / sudah lewat => Taken / past
+Pilihan kamu => Your pick
+Form booking => Booking form
+Belum dipilih => Not chosen yet
+Waktu => Time
+Nama pemesan => Booker's name
+Nomor WhatsApp => WhatsApp number
+Jumlah pemain => Number of players
+Tarif => Rate
+Sewa meja => Table rental
+Tarif khusus => Special rate
+Total sewa => Total rental
+DP wajib 30% => 30% deposit required
+Slot ditahan 30 menit. Kalau DP belum dibayar, booking batal otomatis. Sisa tagihan dibayar di kasir. => The slot is held for 30 minutes. If the deposit is not paid, the booking is cancelled automatically. The rest is paid at the cashier.
+Pilih minimal 2 jam => Pick at least 2 hours
+Tidak tersedia => Not available
+Belum ada antrian. Kalau ada meja kosong, langsung datang ke kasir. => No queue yet. If a table is free, go straight to the cashier.
+Jumlah orang => Number of people
+Tipe meja => Table type
+Catatan (tidak wajib) => Note (optional)
+Ambil antrian => Take a number
+Mana saja => Any
+Hitung skor mahjong => Mahjong score counter
+Pemain sesi => Session players
+Undang teman supaya skor sesi ini ikut tersimpan di akunnya, atau cukup tulis namanya sebagai tamu. => Invite friends so this session's score is saved to their account, or just write their name as a guest.
+(kamu) => (you)
+Ganti => Change
+Undangan terkirim => Invite sent
+Lihat undangan => View invite
+Simulasi: teman daftar => Simulate: friend signs up
+Tamu => Guest
+Undang & hubungkan => Invite & link
+Skor tersimpan ke Riwayat skor semua pemain yang terhubung. Pemain undangan dan tamu ikut terhubung begitu mereka daftar atau masuk lewat link undangan. => Scores are saved to the score history of every linked player. Invited players and guests are linked as soon as they sign up or sign in through the invite link.
+Papan skor => Scoreboard
+Kombinasi & nilai => Combinations & values
+Foto tile => Tile photo
+Alat meja & pemain => Table tools & players
+Alat meja => Table tools
+Tukar kursi => Swap seats
+Ganti pemain => Change player
+Aturan skor sesi ini => Scoring rule for this session
+Timur => East
+Selatan => South
+Barat => West
+Utara => North
+Angin ronde dipakai untuk pola angin ronde di kalkulator dan Foto tile. => The round wind is used for round-wind patterns in the calculator and Tile photo.
+Jumlah ronde => Number of rounds
+Angin ronde => Round wind
+Catat kong => Record kong
+Kong terbuka => Open kong
+Kong tertutup => Concealed kong
+Pemenang => Winner
+Cara menang => How they won
+Pembuang => Discarder
+Jumlah fan => Fan count
+Simpan ronde => Save round
+Batalkan ronde terakhir => Undo last round
+Riwayat ronde => Round history
+Cara => How
+Ubah => Edit
+Zimo => Self-draw
+Peringkat sementara => Current ranking
+Simpan ke histori => Save to history
+Reset papan ke nol => Reset board to zero
+Histori permainan => Game history
+Prototipe => Prototype
+Sederhana (aturan rumah) => Simple (house rules)
+Hong Kong (tabel fan) => Hong Kong (fan table)
+Taiwan (poin pola) => Taiwan (pattern points)
+Riichi Jepang => Japanese Riichi
+Traditional Chinese (poin + double) => Traditional Chinese (points + doubles)
+Hitung menang saja => Count wins only
+Chicken Hand (menang saja) => Chicken Hand (wins only)
+Bebas => Any
+Otomatis (Timur) => Automatic (East)
+Pemain yang kong => Player with the kong
+Seri (tidak ada pemenang) => Draw (no winner)
+Zimo (ambil sendiri) => Self-draw (zimo)
+Dari buangan => From a discard
+Meja kamu => Your table
+Tambah waktu => Add time
+Minta tagihan => Ask for the bill
+Pesan makanan/minuman => Order food/drinks
+Butuh bantuan => Need help
+Tambah waktu: => Add time:
++30 menit => +30 min
++1 jam => +1 hour
++2 jam => +2 hours
+Catatan untuk staf (tidak wajib) => Note for staff (optional)
+Di meja ada QR kursi? Scan QR itu juga bisa untuk memanggil staf dan melihat skor. => Is there a seat QR on the table? Scanning it also lets you call staff and see the score.
+Pilih meja => Choose table
+menunggu bayar => waiting for payment
+Pesan makanan & minuman => Order food & drinks
+Makanan => Food
+Camilan => Snacks
+Minuman => Drinks
+Paket => Bundles
+Pesanan => Order
+Posisi meja saat ini (wajib) => Current table (required)
+Scan QR meja => Scan table QR
+Meja saat main bisa berbeda dari nomor meja booking, jadi pilih meja yang sedang dipakai. => The table you play at can differ from the booked one, so pick the table you are using now.
+Ketuk menu untuk menambah pesanan. => Tap a menu item to add it.
+Catatan untuk dapur => Note for the kitchen
+Subtotal => Subtotal
+Pilih posisi meja dulu => Pick your table first
+Saat dikirim, stok bahan berkurang sesuai resep dan pesanan langsung masuk ke tagihan meja. => When sent, ingredient stock is reduced by the recipe and the order goes straight to the table bill.
+Pesanan saya => My orders
+Baru => New
+Pilih meja tempat kamu bermain => Pick the table you are playing at
+Contoh: tidak pedas, es sedikit => Example: not spicy, less ice
+Kumpulkan poin dari setiap pembayaran di kasir, naik level, lalu tukar poin jadi potongan. => Collect points from every payment at the cashier, level up, then trade points for discounts.
+Saldo jam => Hour balance
+Paket membership => Membership packages
+Beli => Buy
+Bayar dengan transfer lalu kirim foto bukti. Paket aktif dan jamnya masuk ke Saldo jam setelah divalidasi supervisor atau admin cafe. Bisa juga beli langsung di kasir. => Pay by transfer, then send a photo of the receipt. The package becomes active and its hours go to your Hour balance after a supervisor or admin checks it. You can also buy at the cashier.
+Saldo poin => Points balance
+Total poin didapat => Total points earned
+Total belanja => Total spending
+Muat ulang => Reload
+Cara dapat dan tukar poin => How to earn and use points
+Setiap belanja Rp10.000 => Every Rp10,000 spent
+Bonus per jam main => Bonus per hour played
+Nilai tukar => Exchange value
+Batas tukar => Redeem limit
+Katalog hadiah => Rewards catalog
+Voucher berlaku 30 hari sejak ditukar. => Vouchers are valid for 30 days after redeeming.
+Level (total poin) => Level (total points)
+Sebutkan username kamu ke kasir saat bayar supaya poin masuk. Tukar poin jadi voucher di Katalog hadiah, atau minta potongan langsung di kasir. => Tell the cashier your username when paying so the points are added. Trade points for vouchers in the Rewards catalog, or ask for a discount at the cashier.
+Poin langsung terpotong dan voucher berlaku 30 hari. Pakai di kasir dengan menunjukkan QR-nya. => Points are deducted right away and the voucher is valid for 30 days. Use it at the cashier by showing its QR.
+Voucher saya => My vouchers
+Belum ada voucher. Tukar poin di Katalog hadiah. => No vouchers yet. Trade points in the Rewards catalog.
+Riwayat poin => Points history
+Belum ada riwayat poin. => No points history yet.
+Berjalan => In progress
+Belum mulai => Not started
+Klasemen => Standings
+Peserta => Players
+Juara meja => Table wins
+Akun aktif => Active account
+Data akun => Account details
+Ganti foto => Change photo
+JPG atau PNG, tampil di menu nama kanan atas. => JPG or PNG, shown in the name menu at the top right.
+Dipakai untuk masuk dan tidak bisa diganti sendiri. => Used to sign in and cannot be changed by yourself.
+Tujuan kode OTP dan notifikasi booking. => Where OTP codes and booking notifications go.
+Simpan perubahan => Save changes
+Ganti password => Change password
+Password lama => Old password
+Password baru (min. 8 karakter) => New password (min. 8 characters)
+Ulangi password baru => Repeat new password
+Pintasan => Shortcuts
+Booking aktif => Active bookings
+Lihat saldo => View balance
+Sesi skor tersimpan => Saved score sessions
+Masuk cepat dengan PIN => Quick sign in with PIN
+Masuk di HP mana pun cukup dengan nomor HP di profil dan PIN 6 angka. Jangan beri tahu PIN ke siapa pun, termasuk staf cafe. => Sign in on any phone with just your profile phone number and a 6-digit PIN. Never tell your PIN to anyone, including cafe staff.
+PIN akan dipakai untuk nomor => The PIN will be used for number
+PIN aktif => PIN active
+untuk nomor => for number
+Ganti PIN => Change PIN
+Hapus PIN => Delete PIN
+PIN baru (6 angka) => New PIN (6 digits)
+Ulangi PIN => Repeat PIN
+Simpan PIN => Save PIN
+Akan datang => Upcoming
+Belum datang => Not arrived yet
+Booking meja baru => New table booking
+Riwayat => History
+Notifikasi => Notifications
+Belum ada notifikasi. Info DP valid, bukti ditolak, dan pindah meja muncul di sini dan dikirim ke email. => No notifications yet. Deposit approvals, rejected proofs and table moves appear here and are emailed to you.
+Kebijakan => Policy
+Pembatalan lebih dari 24 jam sebelum jadwal: DP kembali penuh. Kurang dari 24 jam: DP hangus. Kalau meja dipindah oleh kasir, nomor meja di sini langsung berganti. => Cancel more than 24 hours before: full deposit refund. Less than 24 hours: the deposit is forfeited. If the cashier moves your table, the table number here changes right away.
+Ringkasan => Summary
+Sesi dimainkan => Sessions played
+Mode favorit => Favorite mode
+Sederhana => Simple
+Hitung skor baru => New score count
+Status pemain => Player status
+Terhubung => Linked
+Punya akun. Sesi ini juga tampil di Riwayat skor miliknya. => Has an account. This session also shows in their score history.
+Skor terhubung otomatis begitu dia daftar atau masuk dari undangan. => The score links automatically once they sign up or sign in from the invite.
+Nama saja, tanpa aplikasi. Bisa diundang kapan saja untuk dihubungkan. => Name only, no app. Can be invited any time to link.
+Simpan => Save
+Batal => Cancel
+Tutup => Close
+Hapus => Delete
+Kirim => Send
+Cari => Search
+Tambah => Add
+Lanjut => Next
+Kembali => Back
+Ya => Yes
+Tidak => No
+Aktif => Active
+Nonaktif => Inactive
+Menunggu => Waiting
+Diterima => Accepted
+Ditolak => Rejected
+Dibatalkan => Cancelled
+Sudah dipakai => Used
+Hangus => Expired
+Hari ini => Today
+Besok => Tomorrow
+Kemarin => Yesterday
+Memuat... => Loading...
+Pendaftaran dibuka => Registration open
+Community Play => Community Play
+Daftar => Register
+Kuota penuh => Quota full
+Batalkan pendaftaran => Cancel registration
+Kamu terdaftar => You are registered
+Pendaftaranmu menunggu persetujuan staf => Your registration is waiting for staff approval
+Pendaftaran sebelumnya ditolak => Your previous registration was rejected
+Pilih divisi => Choose division
+Divisi => Division
+Pengumuman: => Announcement:
+Hadiah poin: => Prize points:
+Tanpa divisi => No division
+Klasemen gabungan => Overall standings
+Belum ada peserta. => No players yet.
+Panggil wasit => Call the referee
+Konfirmasi => Confirm
+menunggu konfirmasi => waiting for confirmation
+Ambil dari papan skor => Take from scoreboard
+Simpan hasil => Save result
+Pemain => Player
+Kursi => Seat
+Bahasa => Language
+Hong Kong => Hong Kong
+Taiwan => Taiwan
+Paket 10 jam => 10-hour package
+Paket VIP 5 jam => VIP 5-hour package
+Nasi goreng ayam => Chicken fried rice
+Mie goreng => Fried noodles
+Kentang goreng => French fries
+Kopi susu aren => Palm sugar milk coffee
+Es teh manis => Sweet iced tea
+Paket main 4 orang => Play package for 4
+Terkonfirmasi (DP lunas) => Confirmed (deposit paid)
+Menunggu verifikasi => Waiting for verification
+Sedang main (kasir) => Playing (cashier)
+Babak => Round
+Nomor HP atau PIN salah => Wrong phone number or PIN
+Username atau password salah => Wrong username or password
+Isi nomor HP dan PIN 6 angka => Enter your phone number and 6-digit PIN
+PIN tidak sama => The PINs do not match
+Password tidak sama => The passwords do not match
+Kode OTP salah. Coba lagi. => Wrong OTP code. Try again.
+Pilih divisi dulu => Choose a division first
+Pendaftaran dibatalkan => Registration cancelled
+Pendaftaran terkirim. Tunggu persetujuan staf. => Registration sent. Wait for staff approval.
+Kamu terdaftar. Sampai jumpa di meja! => You are registered. See you at the table!
+Tekan Batalkan sekali lagi untuk membatalkan pendaftaran => Tap Cancel again to cancel your registration
+Akun ini dinonaktifkan admin => This account was deactivated by the admin
+Masuk akun dulu => Sign in first
+Jelajah => Explore
+Cafe & turnamen terdekat => Nearby cafes & tournaments
+Cafe mahjong dan turnamen terdekat. Tekan Rute untuk membuka Google Maps. => Nearby mahjong cafes and tournaments. Tap Route to open Google Maps.
+Pakai lokasi saya => Use my location
+Perbarui lokasi saya => Update my location
+Mencari lokasi... => Finding location...
+Diurutkan dari cafe terdekat. => Sorted from the nearest cafe.
+Izinkan lokasi supaya cafe diurutkan dari yang terdekat. Lokasi hanya dipakai di HP ini, tidak dikirim ke server. => Allow location to sort cafes from the nearest. Your location is only used on this phone and is not sent to the server.
+Rute => Route
+Buka cafe ini => Open this cafe
+Cafe saat ini => Current cafe
+Belum ada cafe yang tampil di Jelajah. => No cafes are shown in Explore yet.
+Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini di pengaturan HP, lalu coba lagi. => Location permission denied. Allow location for this app in your phone settings, then try again.
+Lokasi belum didapat. Pastikan GPS menyala, lalu coba lagi. => Could not get your location. Make sure GPS is on, then try again.
+Teman => Friends
+Cari teman & profil => Find friends & profiles
+Profil member => Member profile
+Permintaan => Requests
+Diblokir => Blocked
+Privasi => Privacy
+Tambah teman => Add friend
+Menunggu jawaban => Waiting for reply
+Terima => Accept
+Tolak => Decline
+Buka blokir => Unblock
+Blokir => Block
+Hapus teman => Remove friend
+Kamu => You
+Permintaan masuk => Incoming requests
+Terkirim => Sent
+Riwayat main => Play history
+Riwayat main hanya untuk teman. => Play history is for friends only.
+Riwayat main disembunyikan pemiliknya. => The owner has hidden their play history.
+Profil ini tertutup. Hanya teman yang bisa melihat isinya. => This profile is private. Only friends can see it.
+Belum ada teman. Cari username teman mainmu di atas. => No friends yet. Search for your playing partners' usernames above.
+Tidak ada permintaan masuk. => No incoming requests.
+Tidak ada permintaan terkirim. => No sent requests.
+Tidak ada member yang cocok. => No matching members.
+Tidak ada member yang diblokir. Member yang diblokir tidak bisa menemukan kamu, melihat profilmu, atau mengajak berteman. => No blocked members. Blocked members cannot find you, see your profile or send you friend requests.
+Profil publik: member lain di cafe ini bisa menemukan saya dengan nama => Public profile: other members of this cafe can find me by name
+Kalau dimatikan, profil hanya ketemu dengan username persis dan isinya hanya untuk teman. => When off, your profile is only found by exact username and its details are for friends only.
+Siapa yang boleh melihat riwayat main saya => Who can see my play history
+Semua member cafe ini => All members of this cafe
+Teman saja => Friends only
+Hanya saya => Only me
+Bio singkat (tidak wajib, maks. 160 huruf) => Short bio (optional, max. 160 characters)
+Simpan privasi => Save privacy
+Privasi disimpan => Privacy saved
+Belum ada sesi skor. => No score sessions yet.
+← Kembali => ← Back
+Cari username atau nama (min. 3 huruf) => Search username or name (min. 3 letters)
+Ketik minimal 3 huruf => Type at least 3 letters
+Simpan ke histori setelah semua game selesai, lalu reset papan ke nol untuk sesi berikutnya. Papan peringkat cafe (S-05) mengumpulkan poin member per minggu dan bulan. => Save to history after all games are done, then reset the board to zero for the next session. The cafe ranking board (S-05) collects member points per week and month.
+Belum ada permainan yang disimpan. Tekan Simpan ke histori di bawah peringkat setelah semua game selesai. => No games saved yet. Tap Save to history under the ranking after all games are done.
+Pelanggan memesan lewat QR di meja, staf bisa input dari kasir. Harga ditulis dalam ribuan (23,5 = Rp23.500). Menu otomatis habis kalau bahan tidak cukup. => Customers order through the table QR, staff can enter orders from the cashier. Prices are in thousands (23.5 = Rp23,500). Items sell out automatically when ingredients run short.
+1 fan = 1.000 poin. Zimo: ketiga lawan bayar 1× nilai. Dari buangan: pembuang bayar 3× nilai. => 1 fan = 1,000 points. Self-draw: all three opponents pay 1× the value. From a discard: the discarder pays 3× the value.
+Beli paket di tab Membership (transfer) atau di kasir, lalu saldo jam dipakai saat bayar sewa meja. => Buy a package in the Membership tab (transfer) or at the cashier, then the hour balance is used when paying for table rental.
+Saldo yang bisa dipakai => Usable balance
+Kamu belum punya paket jam. => You have no hour package yet.
+Belum ada riwayat. => No history yet.`.split('\n').map(l=>l.split(' => ')).filter(x=>x.length===2));
+const EN_DAY={Sen:'Mon',Sel:'Tue',Rab:'Wed',Kam:'Thu',Jum:'Fri',Sab:'Sat',Min:'Sun'},EN_MON={Mei:'May',Agu:'Aug',Okt:'Oct',Des:'Dec',Agustus:'August',Oktober:'October',Desember:'December',Januari:'January',Februari:'February',Maret:'March',April:'April',Juni:'June',Juli:'July',September:'September',November:'November'};
+const enW=s=>EN_D.get(s)||s;
+const EN_RX=[
+ [/^Halo, (.+)$/,'Hi, $1'],[/^Selamat datang, (.+)$/,'Welcome, $1'],[/^(.+) jam (\d{1,2}\.\d{2})$/,'$1 at $2'],[/^(\d+) orang$/,'$1 people'],
+ [/^(\d+) meja kosong sekarang$/,'$1 tables free now'],[/^Halaman (.+) hanya untuk pengunjung yang sudah terdaftar dan masuk\.$/,(m,a)=>'The '+enW(a)+' page is only for registered, signed-in visitors.'],
+ [/^(\d+) sesi$/,'$1 sessions'],[/^Ronde (\d+)$/,'Round $1'],[/^Angin ronde (.+)$/,(m,a)=>'Round wind '+enW(a)],[/^Input ronde (\d+)$/,'Enter round $1'],[/^Perbaiki hand (\d+)$/,'Fix hand $1'],
+ [/^Buangan (.+)$/,'Discard by $1'],[/^Peringkat (\d+)$/,'Rank $1'],[/^Kurang (\d+)$/,'$1 short'],[/^kurang (\d+) poin$/,'$1 points to go'],[/^Ke level (.+)$/,'To level $1'],
+ [/^(\d+) ronde$/,'$1 rounds'],[/^(\d+) pemain$/,'$1 players'],[/^(\d+) babak$/,'$1 rounds'],[/^sisa (\d+) menit$/,'$1 min left'],[/^Rp([\d.]+)\/org$/,'Rp$1/person'],
+ [/^Akhir pekan (Rp[\d.]+)$/,'Weekend $1'],[/^Dipesan (\S+)$/,'Booked $1'],[/^babak (\d+) dari (\d+)$/,'round $1 of $2'],[/^Pembagian meja babak (\d+)$/,'Table draw, round $1'],
+ [/^(.+) \(kamu\)$/,'$1 (you)'],[/^Juara (\d)$/,'Place $1'],[/^(\d+) dari (\d+) pendaftar$/,'$1 of $2 registered'],[/^(\d+) pendaftar$/,'$1 registered'],[/^kosong seharian$/,'free all day'],
+ [/^min\. (\d+) poin, maks\. (\d+)% tagihan$/,'min. $1 points, max. $2% of the bill'],[/^diskon (\d+)% F&B$/,'$1% F&B discount'],[/^member sejak (.+)$/,'member since $1'],[/^Akhir pekan$/,'Weekend'],
+ [/^(\d+) teman$/,'$1 friends'],[/^(\d+) sesi skor$/,'$1 score sessions'],[/^Permintaan · (\d+) baru$/,'Requests · $1 new'],[/^Teman \((\d+)\)$/,'Friends ($1)'],[/^Permintaan pertemanan dikirim ke (.+)$/,'Friend request sent to $1'],[/^Sekarang kamu berteman dengan (.+)$/,'You are now friends with $1'],[/^(.+) · cari teman main, lihat profil dan riwayat main$/,'$1 · find playing partners, see profiles and play history'],
+ [/^Buka (\d{2}\.\d{2} - \d{2}\.\d{2})$/,'Open $1'],[/^(\d+) acara$/,'$1 events'],[/^Sekarang melihat (.+)$/,'Now viewing $1'],
+ [/^(\d+) poin$/,'$1 points'],[/^(\d+) poin · potongan (Rp[\d.]+)$/,'$1 points · $2 off'],[/^1 poin = (Rp[\d.]+)$/,'1 point = $1'],[/^(\d+) menit lalu$/,'$1 min ago'],
+ [/^(\d+) booking akan datang\. Tunjukkan kode booking saat datang ke kasir\.$/,'$1 upcoming booking(s). Show the booking code at the cashier when you arrive.'],
+ [/^(\d+) sesi tersimpan dari kalkulator skor\. Peringkat dihitung dari total poin di akhir sesi\.$/,'$1 sessions saved from the score counter. Rank is based on total points at the end of the session.'],
+ [/^Sesi (.+?) · (.+)\. Skor berupa angka poin saja, tanpa rupiah\.$/,'Session $1 · $2. Scores are points only, not rupiah.'],
+ [/^(.+) · ambil antrian saat semua meja penuh$/,'$1 · take a number when all tables are full'],[/^(.+) · panggil kasir ke mejamu$/,'$1 · call the cashier to your table'],[/^(.+) · klasemen dan pembagian meja$/,'$1 · standings and table draw']];
+function enDate(s){return s.replace(/\b(Sen|Sel|Rab|Kam|Jum|Sab|Min)(,? \d{1,2} )(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\b/g,(m,d,x,mo)=>EN_DAY[d]+x+(EN_MON[mo]||mo))
+ .replace(/\b(\d{1,2}) (Mei|Agu|Okt|Des|Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\b/g,(m,n,mo)=>n+' '+(EN_MON[mo]||mo))}
+function enOne(s){if(EN_D.has(s))return EN_D.get(s);if(EN_DAY[s])return EN_DAY[s];if(EN_MON[s])return EN_MON[s];for(const [r,v] of EN_RX){if(r.test(s))return s.replace(r,v)}return null}
+function enTx(raw){const m=raw.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m[2].replace(/\s+/g,' ');if(!core||!/[a-zA-Z]/.test(core))return null;
+ let o=enOne(core);if(o==null&&core.includes(' · ')){let ch=false;o=core.split(' · ').map(p=>{const q=p&&enOne(p.trim());if(q!=null){ch=true;return q}return p}).join(' · ');if(!ch)o=null}
+ if(o==null){const d=enDate(core);if(d!==core)o=d}else o=enDate(o);return o==null||o===core?null:m[1]+o+m[3]}
+const LANG={v:(()=>{try{return localStorage.getItem('cm-lang')==='en'?'en':'id'}catch(_){return 'id'}})(),busy:false};
+const enSkip=e=>!e||e.closest('script,style,textarea,[contenteditable="true"],[data-noi18n]');
+function enWalk(root){if(LANG.v!=='en'||!root)return;LANG.busy=true;try{
+ if(root.nodeType===3){if(!enSkip(root.parentElement)){const t=enTx(root.nodeValue);if(t!=null)root.nodeValue=t}return}
+ if(root.nodeType!==1||enSkip(root))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode())L.push(n);
+ L.forEach(n=>{if(enSkip(n.parentElement))return;const t=enTx(n.nodeValue);if(t!=null)n.nodeValue=t});
+ [root,...root.querySelectorAll('[placeholder],[title],[aria-label]')].forEach(e=>{if(!e.getAttribute)return;for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute(a);if(v){const t=enTx(v);if(t!=null)e.setAttribute(a,t)}}})}finally{LANG.busy=false}}
+new MutationObserver(R=>{if(LANG.v!=='en'||LANG.busy)return;R.forEach(r=>{if(r.type==='characterData')enWalk(r.target);else r.addedNodes.forEach(enWalk)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function langBtnDraw(){let b=document.getElementById('langBtn');const top=document.querySelector('header.top');if(!top)return;
+ if(!b){b=document.createElement('button');b.type='button';b.id='langBtn';b.className='langb';b.setAttribute('data-noi18n','1');b.setAttribute('data-act','lang');const ref=document.getElementById('loginBtn');top.insertBefore(b,ref||null)}
+ b.innerHTML=`<span class="${LANG.v==='id'?'on':''}">ID</span><span class="${LANG.v==='en'?'on':''}">EN</span>`;b.setAttribute('aria-label',LANG.v==='en'?'Language: English. Switch to Indonesian':'Bahasa: Indonesia. Ganti ke English')}
+function langSet(v){LANG.v=v==='en'?'en':'id';try{localStorage.setItem('cm-lang',LANG.v)}catch(_){}document.documentElement.lang=LANG.v;langBtnDraw();
+ if(LANG.v==='en')enWalk(document.body);else location.reload()}
+document.addEventListener('click',e=>{const b=e.target.closest('#langBtn');if(!b)return;e.preventDefault();langSet(LANG.v==='en'?'id':'en')});
+langBtnDraw();document.documentElement.lang=LANG.v;
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
