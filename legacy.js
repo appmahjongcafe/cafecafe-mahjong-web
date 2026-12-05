@@ -1054,7 +1054,13 @@ V.member=()=>{mbLoad();const all=mbScope()==='*',L=mbL||[],t=TEN.find(x=>x.id===
  <div class="grid g3" style="margin-bottom:16px"><div class="card"><small style="color:var(--mut)">Jumlah member</small><div class="total">${L.length}</div></div><div class="card"><small style="color:var(--mut)">Daftar 30 hari terakhir</small><div class="total">${L.filter(m=>new Date(m.created_at).getTime()>d30).length}</div></div><div class="card"><small style="color:var(--mut)">Pernah booking</small><div class="total">${L.filter(m=>m.n_booking>0).length}</div></div></div>
  <div class="card scroll"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h2 style="margin:0">Daftar member</h2><div class="row" style="gap:8px;flex-wrap:wrap"><input id="mbQ" placeholder="Cari nama, username, email, atau HP" value="${xe(mbQv)}" style="min-width:240px"><button type="button" class="btn red" data-act="mbxl" ${L.length?'':'disabled'}>Export ke Excel</button><button type="button" class="btn ghost" data-act="mbre">Muat ulang</button></div></div>
  ${mbL===null?'<p style="color:var(--mut)">Memuat data member...</p>':mbErr?`<p class="alert">${xe(mbErr)}</p>`:L.length?`<table class="t2 stack"><thead><tr><th>Member</th><th>Kontak</th><th>Terdaftar</th>${all?'<th>Cafe asal</th>':''}<th class="n">Booking</th><th>Terakhir booking</th><th>Status</th><th></th></tr></thead><tbody>
- ${L.map((m,k)=>`<tr data-mbq="${xe([m.nama,m.username,m.email,m.hp].join(' ').toLowerCase())}" ${mbOk(m)?'':'style="display:none"'}><td><div class="row" style="flex-wrap:nowrap;gap:10px;align-items:center">${m.foto?`<img src="${xe(m.foto)}" alt="" class="mb-av">`:`<span class="mb-av">${xe(ini(m.nama||m.username||'?'))}</span>`}<div><b>${xe(m.nama||'-')}</b><br><small style="color:var(--mut)">@${xe(m.username||'')}</small></div></div></td><td>${xe(m.email||'-')}<br><small style="color:var(--mut)">${xe(m.hp||'-')}</small></td><td>${mbJoin(m)}</td>${all?`<td>${m.home_tenant?xe(tName(m.home_tenant)):'-'}</td>`:''}<td class="n">${m.n_booking||0}</td><td>${m.last_booking?fmtD(String(m.last_booking).slice(0,10)):'-'}</td><td><span class="pill ${m.active===false?'p-bad':'p-ok'}">${m.active===false?'Nonaktif':'Aktif'}</span></td><td><button type="button" class="btn ghost sm" data-mbsee="${k}">Lihat profil</button></td></tr>`).join('')}</tbody></table><p class="note" id="mbNone" style="${L.some(mbOk)?'display:none':''}">Tidak ada member yang cocok dengan pencarian.</p>`:'<p style="color:var(--mut)">Belum ada member. Member muncul di sini setelah pelanggan daftar lewat aplikasi atau website cafe.</p>'}</div>`};
+ ${L.map((m,k)=>`<tr data-mbq="${xe([m.nama,m.username,m.email,m.hp].join(' ').toLowerCase())}" ${mbOk(m)?'':'style="display:none"'}><td><div class="row" style="flex-wrap:nowrap;gap:10px;align-items:center">${m.foto?`<img src="${xe(m.foto)}" alt="" class="mb-av">`:`<span class="mb-av">${xe(ini(m.nama||m.username||'?'))}</span>`}<div><b>${xe(m.nama||'-')}</b><br><small style="color:var(--mut)">@${xe(m.username||'')}</small></div></div></td><td>${xe(m.email||'-')}<br><small style="color:var(--mut)">${xe(m.hp||'-')}</small></td><td>${mbJoin(m)}</td>${all?`<td>${m.home_tenant?xe(tName(m.home_tenant)):'-'}</td>`:''}<td class="n">${m.n_booking||0}</td><td>${m.last_booking?fmtD(String(m.last_booking).slice(0,10)):'-'}</td><td><span class="pill ${m.active===false?'p-bad':'p-ok'}">${m.active===false?'Nonaktif':'Aktif'}</span></td><td><div class="row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-end"><button type="button" class="btn ghost sm" data-mbsee="${k}">Lihat profil</button>${mbDelOk()?`<button type="button" class="btn ghost sm mb-del" data-mbdel="${k}" title="Hapus member" aria-label="Hapus member ${xe(m.nama||m.username||'')}">✕</button>`:''}</div></td></tr>`).join('')}</tbody></table><p class="note" id="mbNone" style="${L.some(mbOk)?'display:none':''}">Tidak ada member yang cocok dengan pencarian.</p>`:'<p style="color:var(--mut)">Belum ada member. Member muncul di sini setelah pelanggan daftar lewat aplikasi atau website cafe.</p>'}</div>`};
+// tombol hapus (X) hanya untuk akun admin tenant, bukan owner
+const mbDelOk=()=>role()==='admin'&&mbScope()!=='*';
+function mbDel(k){const m=(mbL||[])[k];if(!m||!mbDelOk())return;openDlg(`<h2>Hapus member ${xe(m.nama||m.username||'')}?</h2><p style="margin-top:0">@${xe(m.username||'')} · ${m.n_booking||0} booking${m.last_booking?', terakhir '+fmtD(String(m.last_booking).slice(0,10)):''}.</p><p>Member akan hilang dari daftar member cafe ini dan tidak menerima promo dari cafe ini lagi. Kalau member ini hanya terdaftar di cafe ini, akunnya ikut dihapus beserta poin dan vouchernya, jadi dia harus daftar ulang untuk masuk lagi.</p><p style="color:var(--mut);font-size:14px">Riwayat booking dan transaksi kasir tetap tersimpan. Tindakan ini tidak bisa dibatalkan.</p><div class="row"><button type="button" class="btn red" data-mbdelok="${k}">Ya, hapus member</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`)}
+function mbDelGo(k,bt){const m=(mbL||[])[k];if(!m)return;
+ if(!CLOUD){mbL=mbL.filter(x=>x!==m);closeDlg();toast('Member '+(m.nama||m.username)+' dihapus');rerender();return}
+ bt.disabled=true;CMB.memberDelete(m.id).then(r=>{closeDlg();toast(r&&r.mode==='cafe'?`${m.nama||m.username} dikeluarkan dari cafe ini. Akunnya tetap ada karena juga member cafe lain.`:`Member ${m.nama||m.username} dihapus`);mbLoad(true);rerender()}).catch(err=>{bt.disabled=false;toast(err.message)})}
 function mbSee(k){const m=(mbL||[])[k];if(!m)return;const R=(a,b)=>`<div class="price"><span>${a}</span><b style="font-size:14px;text-align:right;overflow-wrap:anywhere">${b}</b></div>`;openDlg(`<h2>Profil member</h2><div class="row" style="gap:14px;align-items:center;margin-bottom:12px">${m.foto?`<img src="${xe(m.foto)}" alt="" class="mb-av lg">`:`<span class="mb-av lg">${xe(ini(m.nama||m.username||'?'))}</span>`}<div><b style="font-size:18px">${xe(m.nama||'-')}</b><br><span style="color:var(--mut)">@${xe(m.username||'')}</span></div></div>
  ${R('Email',xe(m.email||'-'))}${R('No. HP',xe(m.hp||'-'))}${R('Terdaftar',mbJoin(m))}${R('Cafe asal',m.home_tenant?xe(tName(m.home_tenant)):'-')}${R('Jumlah booking',m.n_booking||0)}${R('Terakhir booking',m.last_booking?fmtD(String(m.last_booking).slice(0,10)):'-')}${R('Status',m.active===false?'Nonaktif':'Aktif')}
  <div class="row" style="margin-top:12px">${m.hp?`<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${xe(String(m.hp).replace(/\D/g,'').replace(/^0/,'62'))}">Chat WhatsApp</a>`:''}<button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`)}
@@ -1223,6 +1229,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.prsend!==undefined){pnDlg(+d.prsend)}
  else if(d.prsendok!==undefined){pnSend(+d.prsendok,b)}
  else if(d.mbsee!==undefined){mbSee(+d.mbsee)}
+ else if(d.mbdel!==undefined){mbDel(+d.mbdel)}
+ else if(d.mbdelok!==undefined){mbDelGo(+d.mbdelok,b)}
  else if(d.act==='mbxl'){mbXl()}
  else if(d.act==='mbre'){mbLoad(true);rerender()}
  else if(d.finp){finP=d.finp;rerender()}
@@ -4034,6 +4042,216 @@ V.peringkat=()=>{const C=pgCalc(),[a,b]=pgRange();return `<h1>Peringkat</h1><p c
  ${!PG.L?`<div class="card"><p style="margin:0;color:var(--mut)">Pilih periode lalu tekan Tampilkan.</p></div>`:`<div class="card">${C.skip.cek||C.skip.pk?`<p class="note" style="margin-top:0">${C.skip.cek} hand masih Perlu dicek atau ditolak, ${C.skip.pk} hand menunggu konfirmasi: tidak dihitung.</p>`:''}${C.L.length?`<div class="scroll"><table class="t2"><thead><tr><th>#</th><th>Nama</th><th class="n">Game</th><th class="n">Juara meja</th><th class="n">Menang</th><th class="n">Skor</th></tr></thead><tbody>${C.L.map((x,i)=>`<tr><td>${i+1}</td><td>${xe(x.n)} ${x.akun?`<small style="color:var(--mut)">@${xe(x.u)}</small>`:'<span class="pill p-mut">Tamu</span>'}</td><td class="n">${x.game}</td><td class="n">${x.juara}</td><td class="n">${x.menang}</td><td class="n">${tnNum(x.skor)}</td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:0;color:var(--mut)">Belum ada game dengan aturan ini di periode tersebut.</p>'}</div>`}`};
 document.addEventListener('change',e=>{const g=e.target;if(!g)return;if(g.id==='pgPer'){PG.per=g.value;PG.L=null;rerender()}else if(g.id==='pgA'){PG.a=g.value;PG.L=null}else if(g.id==='pgB'){PG.b=g.value;PG.L=null}else if(g.id==='pgRu'){PG.rule=g.value;rerender()}else if(g.id==='pgTm'){PG.tamu=g.checked;rerender()}});
 BR._pg={pgCalc,PG,CKD};
+/* ===== Pendaftaran turnamen dari app & Community Play =====
+   Admin/supervisor mengatur di form turnamen: jenis acara (Turnamen / Community Play), mode pendaftaran member
+   (lewat staf, daftar lalu diterima staf, atau langsung diterima), kuota, divisi, hadiah poin juara 1-3 tiap divisi, pengumuman.
+   Member melihat acara yang membuka pendaftaran di menu Turnamen, memilih divisi, lalu Daftar/Batal. Staf menerima/menolak
+   dan mengabsen di tab Peserta & pendaftar. Tidak hadir 2 kali dalam 30 hari = tidak bisa daftar 30 hari.
+   Meja disusun per divisi. Setelah selesai, tombol Bagikan hadiah poin mengirim poin ke juara yang punya akun member.
+   Server: migrasi 20261221090000_turnamen_daftar_komunitas.sql. Mode demo: data di perangkat (cm-turnamen-demo). */
+const TN_DF={tutup:'Lewat staf saja',terima:'Member daftar dari app, staf menerima',otomatis:'Member daftar dari app, langsung diterima'};
+const TN_RS={menunggu:['Menunggu persetujuan','p-warn'],diterima:['Diterima','p-ok'],ditolak:['Ditolak','p-bad'],batal:['Dibatalkan','p-mut']};
+const tnDf=t=>t.daftar||'tutup',tnDvL=t=>t.divisi||[],tnHdL=t=>(t.hadiah||[]).map(Number),tnKom=t=>t.jenis==='komunitas';
+const tnJenis=t=>tnKom(t)?'Community Play':'Turnamen';
+TRN.reg={};
+{const K='cm-turnamen-demo',HT=/[<>"'&`]/;
+ const rd=()=>{let o;try{o=JSON.parse(localStorage.getItem(K)||'null')}catch(_){}o=o||{L:[]};o.R=o.R||[];return o};
+ const sv=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(_){}};
+ const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
+ const tx=(s,n,l)=>{const v=String(s??'').replace(/\s+/g,' ').trim();if(HT.test(v))throw new Error(l+' tidak boleh berisi < > " \' & `');return v.slice(0,n)};
+ const isSt=()=>['user','spv','admin','owner'].includes(role()),isPg=()=>['spv','admin','owner'].includes(role());
+ const meId=()=>member&&role()==='tamu'?'u:'+member.u:'';
+ const nTh=(o,m)=>o.R.filter(x=>x.member===m&&x.hadir===false&&Date.now()-Date.parse(x.diputus_at)<30*864e5);
+ const rj=(o,g)=>({id:g.id,nama:g.nama,dv:g.dv,status:g.status,hadir:g.hadir,alasan:g.alasan,dibuat_at:g.dibuat_at,diputus_at:g.diputus_at,diputus_oleh:g.diputus_oleh,u:g.u,tidak_hadir_30:nTh(o,g.member).length});
+ const get=(o,id)=>{const t=o.L.find(x=>x.id===id&&x.tenant===curT);if(!t)throw new Error('Turnamen tidak ditemukan');return t};
+ const mulai=t=>t.status!=='siap'||t.babak.length;
+ const masuk=(t,g)=>{if(t.babak.length)throw new Error('Meja babak 1 sudah disusun. Peserta tidak bisa ditambah.');const ada=t.peserta.find(y=>y.m===g.member);if(ada)return ada.id;
+  let nm=g.nama;if(t.peserta.some(y=>y.n.toLowerCase()===nm.toLowerCase()))nm=nm.slice(0,18)+' ('+String(g.u||'member').slice(0,10)+')';
+  const pid='p'+(Math.max(0,...t.peserta.map(y=>/^p\d+$/.test(y.id)?+y.id.slice(1):0))+1);t.peserta.push({id:pid,n:nm,m:g.member,...(g.dv?{dv:g.dv}:{})});t.versi++;return pid};
+ const keluar=(t,g)=>{if(!t.babak.length){t.peserta=t.peserta.filter(y=>y.m!==g.member);t.versi++}};
+ const pub=(o,t,stf)=>{const x=JSON.parse(JSON.stringify(t));x.peserta=x.peserta.map(p=>({id:p.id,n:p.n,...(p.dv?{dv:p.dv}:{}),...(stf&&p.m?{akun:true}:{})}));
+  if(!stf)x.babak=x.babak.map(b=>({meja:b.meja.map(m=>({m:m.m,k:m.k,h:m.h})),libur:b.libur}));x.info=tnInfo(t);x.klasemen=tnKlas(t);
+  x.terisi=o.R.filter(g=>g.tid===t.id&&['menunggu','diterima'].includes(g.status)).length;return x};
+ const srt=(a,b)=>a.tanggal<b.tanggal?1:a.tanggal>b.tanggal?-1:Date.parse(b.dibuat_at)-Date.parse(a.dibuat_at);
+ const _d=TND.tnDaftar,_m=TND.tnMember;
+ Object.assign(TND,{
+  tnDaftar:tid=>_d(tid).then(()=>{const o=rd();return o.L.filter(t=>t.tenant===tid).sort(srt).map(t=>pub(o,t,true))}),
+  tnMember:tid=>_m(tid).then(()=>{if(!member)return [];const o=rd(),me=meId();return o.L.filter(t=>t.tenant===tid&&(t.status!=='siap'||(tnDf(t)!=='tutup'&&!t.babak.length))).sort(srt)
+   .map(t=>{const g=o.R.find(x=>x.tid===t.id&&x.member===me);return {...pub(o,t,false),saya:g?{status:g.status,hadir:g.hadir,dv:g.dv,alasan:g.alasan}:null}})}),
+  tnAtur:(id,d)=>P(()=>{if(!isPg())throw new Error('Turnamen tidak ditemukan');const o=rd(),t=get(o,id);
+   if('daftar' in d&&!TN_DF[d.daftar])throw new Error('Mode pendaftaran tidak dikenal');if('jenis' in d&&!['turnamen','komunitas'].includes(d.jenis))throw new Error('Jenis acara tidak dikenal');
+   if('kuota' in d&&d.kuota!=null&&(!Number.isInteger(d.kuota)||d.kuota<4||d.kuota>128))throw new Error('Kuota 4 sampai 128 peserta');
+   let dv=null,hd=null;if('divisi' in d){if(!Array.isArray(d.divisi)||d.divisi.length>6)throw new Error('Maksimal 6 divisi');dv=[];d.divisi.forEach(x=>{const n=tx(x,20,'Nama divisi');if(n&&!dv.includes(n))dv.push(n)})}
+   if('hadiah' in d){if(!Array.isArray(d.hadiah)||d.hadiah.length>3)throw new Error('Hadiah untuk juara 1 sampai 3');hd=d.hadiah.map(x=>{if(typeof x!=='number'||x<0||x>1e5)throw new Error('Hadiah poin 0 sampai 100.000');return Math.round(x)})}
+   if('daftar' in d)t.daftar=d.daftar;if('jenis' in d)t.jenis=d.jenis;if('kuota' in d)t.kuota=d.kuota;if('umum' in d)t.umum=tx(d.umum,300,'Pengumuman');if(dv)t.divisi=dv;if(hd)t.hadiah=hd;
+   if(d.dv)Object.entries(d.dv).forEach(([k,v])=>{const n=tx(v,20,'Nama divisi');t.peserta=t.peserta.map(p=>{if(p.id!==k)return p;const q={...p};if(n)q.dv=n;else delete q.dv;return q})});
+   t.versi++;sv(o);return pub(o,t,true)}),
+  tnIkut:(id,dv)=>P(()=>{const me=meId();if(!me)throw new Error('Hanya akun member yang bisa mendaftar');const o=rd(),t=get(o,id);
+   if(tnDf(t)==='tutup')throw new Error('Pendaftaran turnamen ini lewat staf cafe');if(mulai(t))throw new Error('Pendaftaran sudah ditutup karena turnamen sudah dimulai');
+   const th=nTh(o,me);if(th.length>=2){const last=Math.max(...th.map(x=>Date.parse(x.diputus_at)));throw new Error('Kamu tidak hadir 2 kali dalam 30 hari terakhir. Bisa daftar lagi mulai '+new Date(last+30*864e5).toLocaleDateString('id-ID'))}
+   dv=tx(dv||'',20,'Divisi');if(tnDvL(t).length&&!tnDvL(t).includes(dv))throw new Error('Pilih divisi');
+   let g=o.R.find(x=>x.tid===t.id&&x.member===me);if(g&&['menunggu','diterima'].includes(g.status))return rj(o,g);
+   if(t.kuota&&o.R.filter(x=>x.tid===t.id&&['menunggu','diterima'].includes(x.status)).length>=t.kuota)throw new Error('Kuota turnamen sudah penuh');
+   if(!g){g={id:'rg-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid:t.id,member:me,u:member.u};o.R.push(g)}
+   Object.assign(g,{nama:tx(member.nama||member.u,30,'Nama'),dv,status:tnDf(t)==='otomatis'?'diterima':'menunggu',hadir:null,alasan:null,dibuat_at:new Date().toISOString(),diputus_at:null,diputus_oleh:null});
+   if(g.status==='diterima'){g.pid=masuk(t,g);g.diputus_at=new Date().toISOString();g.diputus_oleh='Otomatis'}sv(o);return rj(o,g)}),
+  tnBatalIkut:id=>P(()=>{const o=rd(),t=get(o,id),g=o.R.find(x=>x.tid===id&&x.member===meId());if(!g||!['menunggu','diterima'].includes(g.status))throw new Error('Kamu belum terdaftar di turnamen ini');
+   if(mulai(t))throw new Error('Turnamen sudah dimulai. Hubungi staf cafe.');keluar(t,g);Object.assign(g,{status:'batal',pid:null,diputus_at:new Date().toISOString(),diputus_oleh:'Member'});sv(o);return rj(o,g)}),
+  tnRegList:id=>P(()=>{if(!isSt())throw new Error('Turnamen tidak ditemukan');const o=rd();get(o,id);return o.R.filter(g=>g.tid===id).sort((a,b)=>Date.parse(a.dibuat_at)-Date.parse(b.dibuat_at)).map(g=>rj(o,g))}),
+  tnRegPutus:(rid,ok,als)=>P(()=>{if(!isSt())throw new Error('Pendaftaran tidak ditemukan');const o=rd(),g=o.R.find(x=>x.id===rid);if(!g)throw new Error('Pendaftaran tidak ditemukan');const t=get(o,g.tid);
+   if(mulai(t))throw new Error('Turnamen sudah dimulai');const who=rfWhoMe();
+   if(ok){if(g.status==='diterima')return rj(o,g);if(g.status!=='menunggu')throw new Error('Pendaftaran ini sudah dibatalkan atau ditolak');g.pid=masuk(t,g);Object.assign(g,{status:'diterima',diputus_at:new Date().toISOString(),diputus_oleh:who,alasan:null})}
+   else{if(!['menunggu','diterima'].includes(g.status))throw new Error('Pendaftaran ini sudah dibatalkan atau ditolak');keluar(t,g);Object.assign(g,{status:'ditolak',pid:null,diputus_at:new Date().toISOString(),diputus_oleh:who,alasan:tx(als||'',120,'Alasan')||null})}
+   sv(o);return rj(o,g)}),
+  tnRegHadir:(rid,h)=>P(()=>{if(!isSt())throw new Error('Pendaftaran tidak ditemukan');const o=rd(),g=o.R.find(x=>x.id===rid);if(!g)throw new Error('Pendaftaran tidak ditemukan');const t=get(o,g.tid);
+   if(g.status!=='diterima')throw new Error('Hanya pendaftar yang diterima yang bisa diabsen');if(!h)keluar(t,g);else if(!t.peserta.some(y=>y.m===g.member))g.pid=masuk(t,g);
+   Object.assign(g,{hadir:!!h,diputus_at:new Date().toISOString(),diputus_oleh:rfWhoMe()});sv(o);return rj(o,g)}),
+  tnHadiah:id=>P(()=>{if(!isPg())throw new Error('Turnamen tidak ditemukan');const o=rd(),t=get(o,id);if(t.status!=='selesai')throw new Error('Selesaikan turnamen dulu');if(t.hadiah_at)throw new Error('Hadiah sudah dibagikan');
+   const H=tnHdL(t);if(!H.some(x=>x>0))throw new Error('Isi hadiah poin dulu di pengaturan');const out=[];
+   tnKlasDv(t).forEach(G=>G.rows.forEach(r=>{const p=t.peserta.find(y=>y.id===r.id),poin=H[r.no-1];if(!p||!p.m||!poin)return;
+    poDUbah(curT,p.m,'hadiah',poin,poin,0,0,null,'tn:'+t.id,('Hadiah juara '+r.no+(G.dv?' divisi '+G.dv:'')+' '+t.nama).slice(0,200));out.push({nama:r.nama,dv:G.dv,juara:r.no,poin})}));
+   t.hadiah_at=new Date().toISOString();t.versi++;sv(o);return out})});
+}
+// klasemen per divisi: [{dv, rows:[{...klasemen, no: peringkat di divisi}]}]
+function tnKlasDv(t){const K=t.klasemen||tnKlas(t),dv=tnDvL(t),P={};(t.peserta||[]).forEach(p=>P[p.id]=dv.includes(p.dv)?p.dv:'');
+ const G=[...dv,''].map(d=>({dv:d,rows:K.filter(k=>(P[k.id]??'')===d).map((k,i)=>({...k,no:i+1}))}));return G.filter(g=>g.rows.length||g.dv)}
+{const _k=tnKlasHtml;tnKlasHtml=(t,hl)=>{if(!tnDvL(t).length)return _k(t,hl);
+ return tnKlasDv(t).map(g=>`<h3 style="margin:10px 0 6px">${g.dv?'Divisi '+xe(g.dv):'Tanpa divisi'}</h3>${_k({...t,klasemen:g.rows},hl)}`).join('')+`<details style="margin-top:10px"><summary>Klasemen gabungan</summary>${_k(t,hl)}</details>`}}
+// susun meja per divisi; sisa peserta dari beberapa divisi digabung kalau lebih dari 3
+{const _s=tnSusun;tnSusun=function(t,no,cara){const dv=tnDvL(t);if(!dv.length||!t.peserta.some(p=>dv.includes(p.dv)))return _s(t,no,cara);
+ const G={};t.peserta.forEach(p=>{const k=dv.includes(p.dv)?p.dv:'';(G[k]=G[k]||[]).push(p)});let M=[],L=[];
+ Object.values(G).forEach(ps=>{if(ps.length<4){L.push(...ps.map(p=>p.id));return}const r=_s({...t,peserta:ps},no,cara);M.push(...r.meja);L.push(...r.libur)});
+ while(L.length>3)M.push({m:'',k:L.splice(0,4)});const nm=tnMejaList();return {no,meja:M.map((m,i)=>({m:nm[i]||('Meja T'+(i+1)),k:m.k})),libur:L,cara}}}
+// ---------- form pengaturan ----------
+{const _f=tnFormHtml;tnFormHtml=t=>{const out=_f(t),E=t||{},H=tnHdL(E),df=tnDf(E);
+ const sec=`<h3 style="margin:10px 0 6px">Pendaftaran & Community Play</h3>
+ <div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:170px"><span>Jenis acara</span><select id="tnJn"><option value="turnamen">Turnamen</option><option value="komunitas" ${tnKom(E)?'selected':''}>Community Play (main bareng)</option></select></label>
+ <label class="f" style="flex:2;min-width:220px"><span>Pendaftaran member</span><select id="tnDf">${Object.entries(TN_DF).map(([k,l])=>`<option value="${k}" ${k===df?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="f" style="width:110px"><span>Kuota</span><input type="number" id="tnKu" min="4" max="128" value="${E.kuota||''}" placeholder="Bebas"></label></div>
+ <label class="f"><span>Divisi (pisahkan dengan koma, kosongkan kalau tidak ada)</span><input id="tnDv" maxlength="130" value="${xe(tnDvL(E).join(', '))}" placeholder="Pemula, Mahir"></label>
+ <div class="row" style="gap:8px">${[0,1,2].map(i=>`<label class="f" style="flex:1;min-width:100px"><span>Hadiah poin juara ${i+1}</span><input type="number" id="tnH${i}" min="0" max="100000" value="${H[i]||''}" placeholder="0"></label>`).join('')}</div>
+ <p class="note" style="margin-top:-4px">Hadiah poin dibagikan ke juara 1 sampai 3 tiap divisi yang punya akun member, setelah turnamen selesai.</p>
+ <label class="f"><span>Pengumuman untuk member (tidak wajib)</span><input id="tnUm" maxlength="300" value="${xe(E.umum||'')}" placeholder="Misalnya: kumpul jam 18.30, biaya Rp50.000"></label>`;
+ const i=out.indexOf('<label class="f"><span>Catatan');return i<0?out:out.slice(0,i)+sec+out.slice(i)}}
+const tnFormAtur=()=>{if(!$('#tnJn'))return null;const ku=$('#tnKu').value.trim(),H=[0,1,2].map(i=>Math.max(0,Math.round(+($('#tnH'+i).value||0))||0));while(H.length&&!H[H.length-1])H.pop();
+ return {jenis:$('#tnJn').value,daftar:$('#tnDf').value,kuota:ku?parseInt(ku,10):null,divisi:$('#tnDv').value.split(',').map(s=>s.trim()).filter(Boolean),hadiah:H,umum:$('#tnUm').value}};
+{const _sv=TNA.tnSimpan;TNA.tnSimpan=(tid,id,o)=>{const a=tnFormAtur();return _sv(tid,id,o).then(t=>a&&t&&t.id?TNA.tnAtur(t.id,a).catch(e=>{tnPut(t);throw e}):t)}}
+// ---------- tampilan staf ----------
+const tnRegLoad=id=>{if(!id||TRN.regBusy===id)return;TRN.regBusy=id;TNA.tnRegList(id).then(L=>{TRN.regBusy='';TRN.reg[id]=L||[];rerender()}).catch(e=>{TRN.regBusy='';TRN.reg[id]=[];toast(e.message)})};
+function tnInfoHtml(t){const df=tnDf(t),H=tnHdL(t),pg=tnPg(),R=TRN.reg[t.id],nw=R?R.filter(g=>g.status==='menunggu').length:0;
+ if(df==='tutup'&&!tnKom(t)&&!tnDvL(t).length&&!H.some(x=>x>0)&&!t.umum)return '';
+ return `<div class="part tninfo" style="margin-bottom:12px"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="pill ${tnKom(t)?'p-ok':'p-mut'}">${tnJenis(t)}</span><span>${TN_DF[df]}</span>
+ ${df!=='tutup'?`<span class="pill p-mut">${t.terisi||0}${t.kuota?' / '+t.kuota:''} pendaftar</span>`:''}${nw?`<span class="pill p-warn">${nw} menunggu</span>`:''}</div>
+ ${tnDvL(t).length?`<div style="margin-top:4px"><small style="color:var(--mut)">Divisi:</small> ${tnDvL(t).map(xe).join(', ')}</div>`:''}
+ ${H.some(x=>x>0)?`<div style="margin-top:4px"><small style="color:var(--mut)">Hadiah poin:</small> ${H.map((x,i)=>'Juara '+(i+1)+' '+x.toLocaleString('id-ID')).join(' · ')}${tnDvL(t).length?' (tiap divisi)':''}</div>`:''}
+ ${t.umum?`<div style="margin-top:4px"><small style="color:var(--mut)">Pengumuman:</small> ${xe(t.umum)}</div>`:''}
+ ${t.hadiah_at?`<div style="margin-top:6px"><span class="pill p-ok">Hadiah poin sudah dibagikan ${new Date(t.hadiah_at).toLocaleDateString('id-ID')}</span></div>`
+  :pg&&t.status==='selesai'&&H.some(x=>x>0)?`<div class="row" style="margin-top:8px"><button type="button" class="btn red sm" data-tnhadiah="1">Bagikan hadiah poin</button></div>`:''}</div>`}
+function tnPesertaHtml(t){const pg=tnPg(),dv=tnDvL(t),R=TRN.reg[t.id],mulai=t.babak.length>0;
+ if(R===undefined&&(tnDf(t)!=='tutup'))tnRegLoad(t.id);
+ const ps=`<div class="tnpl">${t.peserta.map((p,i)=>`<div class="row tnprow" style="gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${i+1}. ${xe(p.n)}${p.akun?' <span class="pill p-ok" title="Terhubung akun member">member</span>':''}</span>
+  ${dv.length?(pg?`<select data-tnpdv="${xe(p.id)}" aria-label="Divisi ${xe(p.n)}" style="width:auto"><option value="">Tanpa divisi</option>${dv.map(d=>`<option ${d===p.dv?'selected':''}>${xe(d)}</option>`).join('')}</select>`:`<small>${xe(p.dv||'-')}</small>`):''}</div>`).join('')||'<p style="color:var(--mut)">Belum ada peserta.</p>'}</div>`;
+ if(tnDf(t)==='tutup'&&!(R&&R.length))return ps;
+ const rg=R===undefined?'<p style="color:var(--mut)">Memuat pendaftar...</p>':!R.length?'<p style="color:var(--mut);margin:0">Belum ada member yang mendaftar.</p>':R.map(g=>{const s=TN_RS[g.status]||[g.status,'p-mut'];
+  return `<div class="part tnreg" data-tnreg="${xe(g.id)}" style="margin-bottom:6px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>${xe(g.nama)}</b> <small style="color:var(--mut)">@${xe(g.u||'-')}${g.dv?' · '+xe(g.dv):''}</small>
+  <span class="pill ${s[1]}">${s[0]}</span>${g.hadir===true?' <span class="pill p-ok">Hadir</span>':g.hadir===false?' <span class="pill p-bad">Tidak hadir</span>':''}${g.tidak_hadir_30?` <span class="pill p-warn">${g.tidak_hadir_30}x tidak hadir (30 hari)</span>`:''}
+  ${g.alasan?`<br><small>Alasan: ${xe(g.alasan)}</small>`:''}</div>
+  <div class="row" style="gap:6px">${g.status==='menunggu'&&!mulai?`<button type="button" class="btn red sm" data-tnrp="${xe(g.id)}|1">Terima</button><button type="button" class="btn ghost sm" data-tnrp="${xe(g.id)}|0">Tolak</button>`:''}
+  ${g.status==='diterima'?`${g.hadir!==true?`<button type="button" class="btn ghost sm" data-tnrh="${xe(g.id)}|1">Hadir</button>`:''}${g.hadir!==false?`<button type="button" class="btn ghost sm" data-tnrh="${xe(g.id)}|0">Tidak hadir</button>`:''}`:''}</div></div></div>`}).join('');
+ return `${ps}<div class="row" style="justify-content:space-between;align-items:center;margin:14px 0 6px"><h3 style="margin:0">Pendaftar dari app</h3><button type="button" class="btn ghost sm" data-tnrr="1">Muat ulang</button></div>
+ ${mulai?'<p class="note" style="margin-top:0">Meja sudah disusun. Pendaftar baru tidak bisa diterima lagi.</p>':'<p class="note" style="margin-top:0">Yang diterima otomatis masuk daftar peserta. Tidak hadir 2 kali dalam 30 hari = tidak bisa daftar selama 30 hari.</p>'}${rg}`}
+{const _d=tnDetail;tnDetail=t=>{let out=_d(t);const df=tnDf(t),R=TRN.reg[t.id],nw=R?R.filter(g=>g.status==='menunggu').length:0;
+ if(df!=='tutup')out=out.replace(`>Peserta (${t.peserta.length})<`,`>Peserta & pendaftar (${t.peserta.length})${nw?' · '+nw+' baru':''}<`);
+ if(TRN.tab==='peserta'){const a=out.indexOf('<div class="tnps">');if(a>=0){const b=out.indexOf('</div>',a);out=out.slice(0,a)+tnPesertaHtml(t)+out.slice(b+6)}}
+ const inf=tnInfoHtml(t),j=out.indexOf('<div class="tabs">');if(inf&&j>=0)out=out.slice(0,j)+inf+out.slice(j);return out}}
+// ---------- tampilan member ----------
+function tnDaftarCard(t){const S=t.saya,dv=tnDvL(t),H=tnHdL(t),aktif=S&&['menunggu','diterima'].includes(S.status),penuh=t.kuota&&(t.terisi||0)>=t.kuota;
+ return `<div class="card tndaftar" data-tndaftar="${xe(t.id)}" style="margin-bottom:16px"><h2 style="margin:0">${xe(t.nama)} <span class="pill ${tnKom(t)?'p-ok':'p-mut'}">${tnJenis(t)}</span> <span class="pill p-warn">Pendaftaran dibuka</span></h2>
+ <small style="color:var(--mut)">${tnTgl(t.tanggal)} · ${xe((RULES[t.rule]||{}).n||t.rule)} · ${t.ronde_n} babak · ${t.terisi||0}${t.kuota?' dari '+t.kuota:''} pendaftar</small>
+ ${t.umum?`<div class="part" style="margin-top:10px"><b>Pengumuman:</b> ${xe(t.umum)}</div>`:''}${t.catatan?`<div style="margin-top:6px">${xe(t.catatan)}</div>`:''}
+ ${H.some(x=>x>0)?`<div style="margin-top:6px"><small style="color:var(--mut)">Hadiah poin:</small> ${H.map((x,i)=>'Juara '+(i+1)+' '+x.toLocaleString('id-ID')).join(' · ')}${dv.length?' (tiap divisi)':''}</div>`:''}
+ <div style="margin-top:12px">${aktif?`<span class="pill ${TN_RS[S.status][1]}">${S.status==='menunggu'?'Pendaftaranmu menunggu persetujuan staf':'Kamu terdaftar'}${S.dv?' · '+xe(S.dv):''}</span>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn ghost sm" data-tnbatal="${xe(t.id)}">Batalkan pendaftaran</button></div>`
+  :`${S&&S.status==='ditolak'?`<p style="margin:0 0 8px"><span class="pill p-bad">Pendaftaran sebelumnya ditolak</span>${S.alasan?' '+xe(S.alasan):''}</p>`:''}
+  <div class="row" style="gap:8px;align-items:end;flex-wrap:wrap">${dv.length?`<label class="f" style="margin:0;min-width:160px"><span>Divisi</span><select data-tnikdv="${xe(t.id)}"><option value="">Pilih divisi</option>${dv.map(d=>`<option>${xe(d)}</option>`).join('')}</select></label>`:''}
+  <button type="button" class="btn red" data-tnikut="${xe(t.id)}" ${penuh?'disabled':''}>${penuh?'Kuota penuh':'Daftar'}</button></div>`}</div></div>`}
+{const _mv=tnMemberView;tnMemberView=()=>{const all=TRN.L,op=all.filter(t=>t.status==='siap'),rest=all.filter(t=>t.status!=='siap');
+ const ann=rest.filter(t=>t.umum&&t.status==='berjalan').map(t=>`<div class="part" style="margin-bottom:12px"><b>${xe(t.nama)}:</b> ${xe(t.umum)}</div>`).join('');
+ let o='';TRN.L=rest;try{o=rest.length||!op.length?_mv():''}finally{TRN.L=all}return op.map(tnDaftarCard).join('')+ann+o}}
+// buka menu Turnamen = muat data terbaru
+{const _vt=V.turnamen;V.turnamen=(...a)=>{if(!TRN.inV){TRN.inV=true;TRN.at=0}return _vt(...a)};window.addEventListener('hashchange',()=>{if(!/turnamen$/.test(location.hash))TRN.inV=false})}
+// ---------- tombol ----------
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tnikut],[data-tnbatal],[data-tnrp],[data-tnrh],[data-tnrtolak],[data-tnhadiah],[data-tnrr]');if(!b)return;const d=b.dataset,t=tnCur();
+ const done=m=>{toast(m);TRN.for='';tnLoad(true)},fail=err=>{b.disabled=false;toast(err.message)};
+ if(d.tnikut){const s=document.querySelector(`[data-tnikdv="${CSS.escape(d.tnikut)}"]`);if(s&&!s.value){toast('Pilih divisi dulu');return}b.disabled=true;
+  TNA.tnIkut(d.tnikut,s?s.value:'').then(g=>done(g.status==='diterima'?'Kamu terdaftar. Sampai jumpa di meja!':'Pendaftaran terkirim. Tunggu persetujuan staf.')).catch(fail)}
+ else if(d.tnbatal){if(TRN.batal!==d.tnbatal){TRN.batal=d.tnbatal;toast('Tekan Batalkan sekali lagi untuk membatalkan pendaftaran');setTimeout(()=>{TRN.batal=''},4000);return}TRN.batal='';b.disabled=true;
+  TNA.tnBatalIkut(d.tnbatal).then(()=>done('Pendaftaran dibatalkan')).catch(fail)}
+ else if(d.tnrr&&t){TRN.reg[t.id]=undefined;tnRegLoad(t.id);tnLoad(true)}
+ else if(d.tnrp&&t){const[id,ok]=d.tnrp.split('|');if(ok==='0'){const g=(TRN.reg[t.id]||[]).find(x=>x.id===id)||{};
+   openDlg(`<h2>Tolak pendaftaran</h2><p style="margin-top:0">${xe(g.nama||'')}${g.u?' (@'+xe(g.u)+')':''}</p><label class="f"><span>Alasan (dilihat member, tidak wajib)</span><input id="tnAl" maxlength="120" placeholder="Misalnya: kuota divisi penuh"></label>
+   <div class="row" style="gap:6px"><button type="button" class="btn red" data-tnrtolak="${xe(id)}">Tolak</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`);return}
+  b.disabled=true;TNA.tnRegPutus(id,true,'').then(g=>{TRN.reg[t.id]=undefined;tnRegLoad(t.id);done(g.nama+' diterima dan masuk daftar peserta')}).catch(fail)}
+ else if(d.tnrtolak&&t){b.disabled=true;TNA.tnRegPutus(d.tnrtolak,false,($('#tnAl')||{}).value||'').then(g=>{closeDlg();TRN.reg[t.id]=undefined;tnRegLoad(t.id);done('Pendaftaran '+g.nama+' ditolak')}).catch(fail)}
+ else if(d.tnrh&&t){const[id,h]=d.tnrh.split('|');b.disabled=true;TNA.tnRegHadir(id,h==='1').then(g=>{TRN.reg[t.id]=undefined;tnRegLoad(t.id);done(g.nama+(g.hadir?' hadir':' ditandai tidak hadir dan keluar dari peserta'))}).catch(fail)}
+ else if(d.tnhadiah&&t){if(TRN.hadiah!==t.id){TRN.hadiah=t.id;toast('Tekan Bagikan hadiah poin sekali lagi. Poin hanya bisa dibagikan satu kali.');setTimeout(()=>{TRN.hadiah=''},4000);return}TRN.hadiah='';b.disabled=true;
+  TNA.tnHadiah(t.id).then(L=>{openDlg(`<h2>Hadiah poin dibagikan</h2>${L.length?L.map(x=>`<div class="price"><span>Juara ${x.juara}${x.dv?' '+xe(x.dv):''} · ${xe(x.nama)}</span><b>+${x.poin.toLocaleString('id-ID')} poin</b></div>`).join(''):'<p>Tidak ada juara yang terhubung akun member, jadi tidak ada poin yang dikirim.</p>'}
+   <div class="row" style="margin-top:10px"><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`);done('Hadiah poin dibagikan ke '+L.length+' member')}).catch(fail)}},true);
+document.addEventListener('change',e=>{const g=e.target;if(!g||!g.dataset||!g.dataset.tnpdv)return;const t=tnCur();if(!t)return;g.disabled=true;
+ tnDo(TNA.tnAtur(t.id,{dv:{[g.dataset.tnpdv]:g.value}}),()=>toast('Divisi '+tnNama(t,g.dataset.tnpdv)+' disimpan')).catch(()=>{g.disabled=false})});
+/* ===== Login member dengan No HP + PIN =====
+   Member membuat PIN 6 angka di Profil (nomor HP diambil dari profil). Setelah itu bisa masuk dari halaman Masuk
+   hanya dengan No HP + PIN. Salah 5 kali = terkunci 15 menit. PIN disimpan sebagai hash di server.
+   Server: migrasi 20261222090000_login_pin.sql + fungsi "login". Mode demo: disimpan di perangkat (cm-pin-demo). */
+const PIN_LEMAH=['123456','234567','345678','456789','012345','987654','876543','765432','654321','543210','121212','112233'];
+const pinHp=s=>{const d=String(s||'').replace(/\D/g,'');return d.startsWith('62')?'0'+d.slice(2):d.startsWith('8')?'0'+d:d};
+const pinCekLemah=p=>{if(!/^[0-9]{6}$/.test(p))return 'PIN harus 6 angka';if(/^(.)\1{5}$/.test(p)||PIN_LEMAH.includes(p))return 'PIN terlalu mudah ditebak. Pakai 6 angka lain.';return ''};
+const PND={rd:()=>{try{return JSON.parse(localStorage.getItem('cm-pin-demo')||'{}')}catch(_){return {}}},sv:o=>{try{localStorage.setItem('cm-pin-demo',JSON.stringify(o))}catch(_){}},gagal:{}};
+const PNA={
+ status:()=>CLOUD?CMB.pinStatus():Promise.resolve((()=>{const r=PND.rd()[member&&member.u];return r?{ada:true,hp:r.hp}:{ada:false}})()),
+ atur:pin=>{if(CLOUD)return CMB.pinAtur(pin);const e=pinCekLemah(pin),h=pinHp(member&&member.hp);if(!member)return poRej('Masuk akun dulu');if(h.length<10||h.length>15)return poRej('Isi nomor HP yang benar di profil dulu');if(e)return poRej(e);
+  const o=PND.rd();if(Object.entries(o).some(([u,r])=>u!==member.u&&r.hp===h))return poRej('Nomor HP ini sudah dipakai akun member lain untuk login PIN. Ubah nomor HP di profil dulu.');o[member.u]={hp:h,pin};PND.sv(o);return Promise.resolve({ada:true,hp:h})},
+ hapus:()=>{if(CLOUD)return CMB.pinHapus();const o=PND.rd();delete o[member&&member.u];PND.sv(o);return Promise.resolve({ada:false})},
+ login:(hp,pin)=>{if(CLOUD)return CMB.loginPin(hp,pin);const h=pinHp(hp),o=PND.rd(),e=Object.entries(o).find(([,r])=>r.hp===h),g=PND.gagal[h]||(PND.gagal[h]={n:0,t:0});
+  if(!/^[0-9]{6}$/.test(pin)||h.length<9)return poRej('Isi nomor HP dan PIN 6 angka');if(g.t>Date.now())return poRej('Terlalu banyak PIN salah. Coba lagi '+Math.ceil((g.t-Date.now())/6e4)+' menit lagi, atau masuk dengan username dan password.');
+  const a=e&&e[1].pin===pin&&ACCS.find(x=>x.u===e[0]&&x.role==='tamu');
+  if(!a){if(!e)return poRej('Nomor HP atau PIN salah');g.n++;if(g.n>=5){g.n=0;g.t=Date.now()+15*6e4;return poRej('Terlalu banyak PIN salah. Coba lagi 15 menit lagi, atau masuk dengan username dan password.')}return poRej(5-g.n<=2?'Nomor HP atau PIN salah. Sisa '+(5-g.n)+' kali sebelum terkunci 15 menit.':'Nomor HP atau PIN salah')}
+  if(a.off)return poRej('Akun ini dinonaktifkan admin');g.n=0;staff=null;curRole='tamu';member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};toast('Selamat datang, '+a.nama.split(' ')[0]);BR.goHome();return Promise.resolve()}};
+const PINS={for:'',d:null,edit:false};
+const pinLoginHtml=()=>`<form class="card" id="pinLF" style="max-width:520px;margin-top:14px"><h2 style="margin:0 0 4px">Masuk cepat: No HP + PIN</h2><p class="note" style="margin-top:0">Khusus member yang sudah membuat PIN di halaman Profil.</p>
+ <label class="f"><span>No HP</span><input id="plH" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0812 3456 7890"></label>
+ <label class="f"><span>PIN (6 angka)</span><input id="plP" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="off"></label>
+ <button class="btn red" style="width:100%">Masuk dengan PIN</button></form>`;
+{const _a=V.akun;V.akun=(...x)=>{const out=_a(...x);if(member||staff)return out;const i=out.indexOf('id="loginF"');if(i<0)return out;const j=out.indexOf('</form>',i);return j<0?out:out.slice(0,j+7)+pinLoginHtml()+out.slice(j+7)}}
+function pinCardHtml(){const k=member&&member.u;if(PINS.for!==k){PINS.for=k;PINS.d=null;PINS.edit=false;PNA.status().then(d=>{if(PINS.for===k){PINS.d=d;rerender()}}).catch(e=>{PINS.d={ada:false,err:e.message};rerender()})}
+ const d=PINS.d,form=`<form id="pinSF" style="margin-top:10px"><div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:140px"><span>PIN baru (6 angka)</span><input id="psP" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="new-password"></label>
+  <label class="f" style="flex:1;min-width:140px"><span>Ulangi PIN</span><input id="psP2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="new-password"></label></div>
+  <div class="row" style="gap:6px"><button class="btn red">Simpan PIN</button>${d&&d.ada?'<button type="button" class="btn ghost" data-pinx="1">Batal</button>':''}</div></form>`;
+ return `<div class="card pincard" style="margin-top:16px;max-width:720px"><h2 style="margin-bottom:4px">Masuk cepat dengan PIN</h2>
+ <p style="margin-top:0;color:var(--mut)">Masuk di HP mana pun cukup dengan nomor HP di profil dan PIN 6 angka. Jangan beri tahu PIN ke siapa pun, termasuk staf cafe.</p>
+ ${!d?'<p>Memuat...</p>':d.ada&&!PINS.edit?`<p style="margin:0"><span class="pill p-ok">PIN aktif</span> untuk nomor <b>${xe(d.hp||'')}</b></p><div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn ghost sm" data-pined="1">Ganti PIN</button><button type="button" class="btn ghost sm" data-pindel="1">Hapus PIN</button></div>
+  <p class="note">Kalau nomor HP di profil diganti, tekan Ganti PIN supaya PIN memakai nomor baru.</p>`
+  :`${d.err?`<p style="color:var(--red)">${xe(d.err)}</p>`:''}<p style="margin:0">PIN akan dipakai untuk nomor <b>${xe(pinHp(member.hp)||'-')}</b>.</p>${form}`}</div>`}
+{const _p=profHtml;profHtml=()=>_p()+(role()==='tamu'?pinCardHtml():'')}
+// staf: reset PIN member dari Kelola member, PIN baru tampil sekali lalu dikirim lewat WhatsApp
+PNA.reset=m=>{if(CLOUD)return CMB.pinReset(m.id);const h=pinHp(m.hp);if(h.length<10)return poRej('Nomor HP member belum benar. Minta member memperbaiki nomor HP di profil.');let pin;do{pin=String(Math.floor(Math.random()*1e6)).padStart(6,'0')}while(pinCekLemah(pin));
+ const o=PND.rd();if(Object.entries(o).some(([u,r])=>u!==m.id&&r.hp===h))return poRej('Nomor HP ini sudah dipakai akun member lain untuk login PIN');o[m.id]={hp:h,pin};PND.sv(o);return Promise.resolve({pin,hp:h,nama:m.nama})};
+const pinWa=(hp,nama,pin)=>{const d=pinHp(hp).replace(/^0/,'62'),c=(tOf(curT)||{}).n||'cafe';return 'https://wa.me/'+d+'?text='+encodeURIComponent(`Halo ${nama||''}, PIN login ${c} kamu sudah direset. PIN baru: ${pin}\nMasuk di aplikasi lewat "Masuk cepat: No HP + PIN", lalu ganti PIN di halaman Profil. Jangan beri tahu PIN ini ke siapa pun.`)};
+{const _s=mbSee;mbSee=k=>{_s(k);const m=(mbL||[])[k],D=$('#dlg');if(!m||!D||m.active===false)return;const x=document.createElement('div');x.className='part pinrst';x.style.marginTop='12px';
+ x.innerHTML=`<b>PIN login member</b><p style="margin:4px 0 8px;color:var(--mut);font-size:14px">Kalau member lupa PIN, buat PIN baru lalu kirim lewat WhatsApp ke nomor di profilnya. PIN lama langsung tidak berlaku.</p><button type="button" class="btn ghost sm" data-pinreset="${k}">Reset PIN</button>`;
+ const last=D.querySelector('.row:last-child');last&&last.parentNode===D?D.insertBefore(x,last):D.appendChild(x)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pinreset]');if(!b)return;const m=(mbL||[])[+b.dataset.pinreset];if(!m)return;
+ if(PINS.rst!==m.id){PINS.rst=m.id;toast('Tekan Reset PIN sekali lagi untuk membuat PIN baru');setTimeout(()=>{PINS.rst=''},4000);return}PINS.rst='';b.disabled=true;
+ PNA.reset(m).then(r=>{const box=b.closest('.pinrst');box.innerHTML=`<b>PIN baru ${xe(r.nama||m.nama||'')}</b><div class="pinbaru" style="font-size:32px;letter-spacing:6px;font-weight:700;margin:6px 0">${xe(r.pin)}</div>
+  <p style="margin:0 0 8px;font-size:14px">Untuk nomor ${xe(r.hp)}. PIN ini hanya tampil sekali.</p><a class="btn red sm" target="_blank" rel="noopener" href="${xe(pinWa(r.hp,r.nama||m.nama,r.pin))}">Kirim lewat WhatsApp</a>`}).catch(err=>{b.disabled=false;toast(err.message)})});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||(f.id!=='pinLF'&&f.id!=='pinSF'))return;e.preventDefault();e.stopImmediatePropagation();const bt=f.querySelector('button.red');
+ if(f.id==='pinLF'){bt.disabled=true;PNA.login($('#plH').value,$('#plP').value.trim()).catch(err=>{toast(err.message);$('#plP')&&($('#plP').value='')}).finally(()=>{bt&&(bt.disabled=false)});return}
+ const p=$('#psP').value.trim();if(p!==$('#psP2').value.trim()){toast('PIN tidak sama');return}const w=pinCekLemah(p);if(w){toast(w);return}bt.disabled=true;
+ PNA.atur(p).then(d=>{PINS.d=d;PINS.edit=false;toast('PIN disimpan. Sekarang bisa masuk dengan nomor '+d.hp+' + PIN.');rerender()}).catch(err=>{bt.disabled=false;toast(err.message)})},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pined],[data-pinx],[data-pindel]');if(!b)return;const d=b.dataset;
+ if(d.pined){PINS.edit=true;rerender()}else if(d.pinx){PINS.edit=false;rerender()}
+ else if(d.pindel){if(PINS.del!==1){PINS.del=1;toast('Tekan Hapus PIN sekali lagi untuk menghapus');setTimeout(()=>{PINS.del=0},4000);return}PINS.del=0;b.disabled=true;
+  PNA.hapus().then(x=>{PINS.d=x;toast('PIN dihapus. Masuk dengan username dan password.');rerender()}).catch(err=>{b.disabled=false;toast(err.message)})}});
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
