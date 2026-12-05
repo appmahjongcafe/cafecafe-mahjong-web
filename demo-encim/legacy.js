@@ -5043,23 +5043,24 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  let seq=0;const mk=(minAgo,st,qr)=>({id:'OR-'+String(130+(seq++)).padStart(4,'0'),t:rnd(mejaN),who:rnd(orang),items:its(),note:Math.random()<.25?rnd(['Tidak pedas','Es sedikit','Gula dipisah','Pakai es']):'',src:qr?'Pelanggan (QR meja)':'Kasir Dewi',ts:now-minAgo*60000,d:isoD(),st,log:[]});
  const sejak=Math.min(7,hNow);for(let h=sejak;h>=1;h--){const n=1+Math.floor(Math.random()*4);for(let i=0;i<n;i++)L.push(mk(h*60-Math.floor(Math.random()*55),'antar',Math.random()<.45))}
  L.push(mk(17,'proses',false),mk(11,'proses',true),mk(7,'proses',false),mk(4,'siap',true),mk(2,'baru',true),mk(1,'baru',false));
- // bar "Lihat sebagai"
- const AS=[['tamu','Pelanggan'],['user','Kasir'],['dapur','Dapur'],['admin','Admin'],['owner','Owner']],GO={tamu:'pesan',user:'kasir',dapur:'dapur',admin:'dapur',owner:'dapur'};
+ // bar "Lihat sebagai": tanpa akun owner (akun owner dihapus dari demo)
+ {const i=ACCS.findIndex(a=>a.role==='owner');if(i>=0)ACCS.splice(i,1)}
+ const AS=[['tamu','Pelanggan'],['member','Member'],['user','Kasir'],['dapur','Dapur'],['admin','Admin']],GO={tamu:'beranda',member:'pesan',user:'kasir',dapur:'dapur',admin:'dapur'};let cur='admin';
  const bar=document.createElement('div');bar.className='demobar';document.body.insertBefore(bar,document.body.firstChild);
- const drawBar=()=>{const r=role();bar.innerHTML=`<div class="db-r"><span>Lihat sebagai</span>${AS.map(([k,l])=>`<button type="button" class="${r===k?'on':''}" data-demoas="${k}">${l}</button>`).join('')}</div><div class="db-n">Ini demo ${xe(NM)} · data contoh, tidak tersimpan · pesanan baru masuk sendiri tiap menit</div>`};
- const lihat=k=>{closeDlg&&closeDlg();member=null;ownerIn=false;
-  if(k==='tamu'){staff=null;curRole='tamu';const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar'}
-  else if(k==='owner'){staff=ACCS.find(a=>a.role==='owner');curRole='owner';ownerIn=true}
-  else{staff=ACCS.find(a=>a.role===k&&a.t==='kmg');curRole=k}
-  if(k==='dapur'||k==='admin'){myStn='semua';LSS('cm-stasiun','semua')}
-  if(k==='tamu'&&!posMeja)posMeja=tables[0].n;
-  idleMark();drawBar();const h=t0.slug+'-'+GO[k];if(location.hash.slice(1)===h)render();else location.hash=h;try{localStorage.setItem('cm-demo-as',k)}catch(_){}};
+ const now_=()=>staff?staff.role:member?'member':'tamu';
+ const drawBar=()=>{const r=now_();bar.innerHTML=`<div class="db-r"><span>Lihat sebagai</span>${AS.map(([k,l])=>`<button type="button" class="${r===k?'on':''}" data-demoas="${k}">${l}</button>`).join('')}</div><div class="db-n">Ini demo ${xe(NM)} · data contoh, tidak tersimpan · pesanan baru masuk sendiri tiap menit</div>`};
+ const pasang=k=>{member=null;ownerIn=false;staff=null;curRole='tamu';
+  if(k==='member'){const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar';if(!posMeja)posMeja=tables[0].n}
+  else if(k!=='tamu'){staff=ACCS.find(a=>a.role===k&&a.t==='kmg');curRole=k}
+  if(k==='dapur'||k==='admin'){myStn='semua';LSS('cm-stasiun','semua')}cur=k};
+ const lihat=k=>{closeDlg&&closeDlg();pasang(k);idleMark();drawBar();const h=GO[k]==='beranda'?t0.slug:t0.slug+'-'+GO[k];if(location.hash.slice(1)===h)render();else location.hash=h};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-demoas]');if(!b)return;e.preventDefault();lihat(b.dataset.demoas)});
  addEventListener('hashchange',drawBar);
- // ?as=kasir di alamat memilih peran awal; bawaan Admin di halaman Pesanan
- const q=new URLSearchParams(location.search).get('as'),pick0=AS.some(([k])=>k===q)?q:'admin';
- const r0=pick0==='tamu'?'tamu':pick0;if(r0!=='tamu'){staff=r0==='owner'?ACCS.find(a=>a.role==='owner'):ACCS.find(a=>a.role===r0&&a.t==='kmg');curRole=r0;ownerIn=r0==='owner'}else{posMeja=tables[0].n;const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar'}
- if(!location.hash||location.hash==='#')history.replaceState(null,'','#'+t0.slug+'-'+GO[r0]);drawBar();
+ // ?as=kasir / member / pelanggan di alamat memilih peran awal; bawaan Admin di halaman Pesanan
+ const q=(new URLSearchParams(location.search).get('as')||'').toLowerCase(),QA={pelanggan:'tamu',kasir:'user'},r0=AS.some(([k])=>k===(QA[q]||q))?(QA[q]||q):'admin';
+ pasang(r0);if(!location.hash||location.hash==='#')history.replaceState(null,'','#'+(GO[r0]==='beranda'?t0.slug:t0.slug+'-'+GO[r0]));drawBar();
+ // tiap render ulang, tombol aktif ikut peran sekarang (mis. setelah keluar akun)
+ setInterval(drawBar,3000);
  // pesanan baru masuk sendiri supaya papan terasa hidup
  setInterval(()=>{const act=L.filter(o=>o.st!=='antar');
   const tua=act.filter(o=>o.st==='siap'&&Date.now()-o.ts>6*60000)[0];if(tua){tua.st='antar';tua.log.push('Diantar '+hhmm(Date.now()))}
