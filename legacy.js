@@ -4972,8 +4972,100 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='loginF')retu
  if(!CLOUD)setTimeout(()=>{if(staff||member||authStep==='otp')svlSukses();else svlPend=null},0)},true);
 if(CLOUD&&CMB.login){const _l=CMB.login;CMB.login=async(...a)=>{try{const r=await _l(...a);svlSukses();return r}catch(err){svlPend=null;throw err}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="svlhapus"]');if(!b)return;SVL.hapus();toast('Login tersimpan dihapus dari perangkat ini');if($('#lgE'))$('#lgE').value='';if($('#lgP'))$('#lgP').value='';b.remove()});
+/* ===== Pesanan & dapur: tampilan papan (header, ringkasan dapur, paling dipesan, sumber, kolom Baru/Dimasak/Siap antar) =====
+   Hanya untuk tampilan "Semua pesanan". Layar khusus dapur/bar tetap memakai tampilan per stasiun di atas. */
+let pdTab='aktif',pdMeja='';
+const pdPrice=([n,q,p])=>(p!=null?+p:((menu.find(x=>x.n===n)||{}).p||0))*q;
+const pdTot=o=>o.items.reduce((a,it)=>a+pdPrice(it),0);
+const pdQR=o=>/pelanggan|qr|tamu/i.test(o.src||'');
+const pdMin=o=>Math.max(0,Math.floor((Date.now()-o.ts)/60000));
+const pdLv=o=>(o.st==='baru'||o.st==='proses')?(pdMin(o)>tkR()?2:pdMin(o)>tkO()?1:0):0;
+const pdCard=o=>{const nx={baru:['proses','Mulai masak'],proses:['siap','Tandai siap'],siap:['antar','Sudah diantar']}[o.st],lv=pdLv(o),m=pdMin(o),act=ordCanAct();
+ return `<div class="card kds pdk ${lv===2?'late':lv===1?'warn':''}"><div class="pdk-h"><span class="pdk-m lv${lv}" title="Menit sejak pesanan masuk">${m>999?'999+':m}′</span><div style="min-width:0"><div class="kt">${xe(o.t)}</div><div class="pdk-s"><span class="pdk-tag ${pdQR(o)?'qr':''}">${pdQR(o)?'QR tamu':'Staf'}</span> ${xe(o.who||'')} <span style="color:var(--mut)">#${xe(String(o.id).replace(/^OR-/,''))}</span></div></div></div>
+ <ul class="pdk-it">${o.items.map(it=>`<li><span><b>${it[1]}×</b> ${xe(it[0])}</span><span class="pdk-r"><span class="pdk-st s-${o.st}">${OST[o.st][0]}</span><small>${rp(pdPrice(it))}</small></span></li>`).join('')}</ul>${o.note?`<div class="knote">${xe(o.note)}</div>`:''}
+ <div class="pdk-tot"><span>Total</span><b>${rp(pdTot(o))}</b></div>
+ ${nx&&act?`<button type="button" class="btn ${o.st==='siap'?'red':''} pdk-b" data-ost="${o.id}|${nx[0]}">${nx[1]}</button>`:''}
+ ${o.st!=='antar'?`<button type="button" class="btn ghost pdk-b" data-pd="cetak" data-pdv="${xe(o.id)}">Cetak ulang tiket</button>`:''}
+ <small class="pdk-ft">Masuk ${agoTxt(o.ts)}${o.log&&o.log.length?' · '+o.log.slice(-2).map(xe).join(' · '):''}</small></div>`};
+function pdHead(){const adm=['spv','admin','owner'].includes(role()),cats=[...new Set(menu.map(m=>m.c).filter(Boolean))],bar=barCats().length;
+ return `<div class="card stnbar pd-set"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>Layar perangkat ini</b> <div class="tabs" style="margin:6px 0 0">${[['semua','Semua pesanan'],['dapur','Dapur (makanan)'],['bar','Bar (minuman)']].map(([k,l])=>`<button type="button" class="cat ${myStn===k?'on':''}" data-op="stn" data-opv="${k}" ${k!=='semua'&&!bar?'disabled title="Atur kategori bar dulu"':''}>${l}</button>`).join('')}</div></div>
+ <small style="color:var(--mut);max-width:360px">Tiket oranye setelah ${tkO()} menit, merah setelah ${tkR()} menit.${bar?' Kategori bar: '+xe(barCats().join(', '))+'.':' Belum ada kategori bar, semua pesanan ke dapur.'}</small></div>
+ ${adm?`<details style="margin-top:8px"><summary>Atur layar bar & warna tiket</summary><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">${cats.map(c=>`<label class="cbl" style="margin:0"><input type="checkbox" class="opBar" value="${xe(c)}" ${barCats().includes(c)?'checked':''}> <span>${xe(c)}</span></label>`).join('')}</div>
+ <div class="row" style="gap:8px;margin-top:8px;align-items:end"><label class="f" style="margin:0"><span>Oranye setelah (menit)</span><input id="opTkO" type="number" inputmode="numeric" min="1" max="120" value="${tkO()}"></label><label class="f" style="margin:0"><span>Merah setelah (menit)</span><input id="opTkR" type="number" inputmode="numeric" min="2" max="240" value="${tkR()}"></label><button type="button" class="btn red" data-op="stnsave">Simpan</button></div></details>`:''}</div>`}
+{const _d2=V.dapur;V.dapur=()=>{if(myStn!=='semua'&&barCats().length)return _d2();
+ const all=ordsOf(curT),today=all.filter(o=>o.d===isoD()),mejaL=[...new Set(all.map(o=>o.t))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true})),fm=o=>!pdMeja||o.t===pdMeja;
+ const act=all.filter(o=>o.st!=='antar'&&fm(o)),done=today.filter(o=>o.st==='antar'&&fm(o)).sort((a,b)=>b.ts-a.ts),cnt=k=>act.filter(o=>o.st===k).length,col=k=>act.filter(o=>o.st===k).sort((a,b)=>a.ts-b.ts);
+ const cook=act.filter(o=>o.st==='baru'||o.st==='proses'),avg=cook.length?Math.round(cook.reduce((a,o)=>a+pdMin(o),0)/cook.length):0,late=cook.filter(o=>pdMin(o)>tkR()).length;
+ const hNow=new Date().getHours(),h0=Math.max(0,hNow-7),hrs=[...Array(hNow-h0+1)].map((_,i)=>h0+i),perH=hrs.map(h=>today.filter(o=>new Date(o.ts).getHours()===h).length),mx=Math.max(1,...perH);
+ const top={};today.forEach(o=>o.items.forEach(([n,q])=>top[n]=(top[n]||0)+q));const topL=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5),tmx=topL.length?topL[0][1]:1;
+ const qr=today.filter(pdQR).length,ks=today.length-qr,pct=today.length?Math.round(qr/today.length*100):0;
+ const canNew=['user','spv','admin','owner'].includes(role()),bar=barCats().length;
+ const cols=[['baru','Baru','Pesanan QR tamu dan kasir yang belum dimasak'],['proses','Dimasak',''],['siap','Siap antar','']];
+ return `<div class="card pd-top"><div class="pd-ttl"><span class="pd-dot"></span><div><h1 style="margin:0">Pesanan</h1><small style="color:var(--mut)">Langsung · ${xe(tName(curT))}</small></div></div>
+ <div class="pd-ctl"><div class="pd-seg"><button type="button" class="${pdTab==='aktif'?'on':''}" data-pd="tab" data-pdv="aktif">Aktif · ${act.length}</button><button type="button" class="${pdTab==='selesai'?'on':''}" data-pd="tab" data-pdv="selesai">Selesai · ${done.length}</button></div>
+ <label class="f pd-mj"><span>Meja</span><select id="pdMeja"><option value="">Semua meja</option>${mejaL.map(t=>`<option ${t===pdMeja?'selected':''}>${xe(t)}</option>`).join('')}</select></label>
+ <button type="button" class="btn ghost" data-pd="bar" ${bar?'':'title="Atur kategori bar dulu di bawah"'}>Layar bar</button>${canNew?`<button type="button" class="btn red" data-pd="baru">+ Pesanan baru</button>`:''}</div></div>
+ <div class="pd-hero"><div class="card pd-dark"><div class="pd-k">DAPUR · SEKARANG</div><div class="pd-big">${cook.length+cnt('siap')}</div><div class="pd-sub">pesanan aktif · ${cnt('baru')} baru, ${cnt('proses')} dimasak, ${cnt('siap')} siap antar</div>
+ <div class="pd-stats"><div><b>${avg}′</b><small>rata-rata</small></div><div class="${late?'bad':''}"><b>${late}</b><small>telat</small></div><div><b>${today.filter(o=>o.st==='antar').length}</b><small>selesai</small></div></div>
+ <button type="button" class="btn pd-kd" data-pd="layar">Buka layar dapur</button></div>
+ <div class="card pd-dark pd-chart"><div class="pd-k">PESANAN PER JAM · HARI INI</div><div class="pd-bars">${hrs.map((h,i)=>`<div><span class="v">${perH[i]}</span><i style="height:${Math.max(3,Math.round(perH[i]/mx*100))}%"></i><span>${h}</span></div>`).join('')}</div></div>
+ <div class="card pd-side"><h2 style="margin:0 0 10px">Paling dipesan <small style="color:var(--mut);font-weight:600;font-size:13px">hari ini</small></h2>${topL.map(([n,q])=>`<div class="pd-tb"><span>${xe(n)}</span><i><b style="width:${Math.round(q/tmx*100)}%"></b></i><span>${q}</span></div>`).join('')||'<p class="note">Belum ada pesanan hari ini.</p>'}
+ <div class="pd-k" style="color:var(--mut);margin-top:14px">SUMBER PESANAN · ${today.length}</div><div class="pd-src"><b style="width:${pct}%"></b></div><div class="row" style="gap:14px;font-size:14px"><span><i class="pd-sw qr"></i> QR tamu ${qr}</span><span><i class="pd-sw"></i> Kasir ${ks}</span></div></div></div>
+ ${pdTab==='aktif'?`<div class="kcols pd-cols">${cols.map(([k,l,e])=>`<div class="card pd-col"><h2 class="kh"><span class="pd-ic s-${k}"></span>${l}<small>${col(k).length} tiket</small></h2>${col(k).map(pdCard).join('')||`<p class="pd-empty">${k==='baru'?'Belum ada pesanan baru':'Kosong'}</p>`}</div>`).join('')}</div>`
+ :`<div class="card" style="margin-top:16px"><h2>Selesai hari ini (${done.length})</h2>${done.map(o=>`<div class="price"><span><b>${xe(o.t)}</b> · ${o.id} · ${xe(o.who||'')}<br><small style="color:var(--mut)">${o.items.map(([n,q])=>q+'× '+xe(n)).join(', ')} · ${pdQR(o)?'QR tamu':'Staf'} · ${hhmm(o.ts)}</small></span><b>${rp(pdTot(o))} <span class="pill p-ok">Diantar</span></b></div>`).join('')||'<p style="color:var(--mut);margin:0">Belum ada.</p>'}</div>`}
+ <div style="margin-top:16px">${pdHead()}</div>`}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='pdMeja'){pdMeja=e.target.value;rerender()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b)return;e.preventDefault();const a=b.dataset.pd,v=b.dataset.pdv;
+ if(a==='tab'){pdTab=v;rerender()}
+ else if(a==='bar'){if(!barCats().length){toast('Atur kategori bar dulu di bagian "Atur layar bar & warna tiket" di bawah');const d=document.querySelector('.pd-set details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'})}return}myStn='bar';LSS('cm-stasiun','bar');rerender()}
+ else if(a==='layar'){if(barCats().length){myStn='dapur';LSS('cm-stasiun','dapur');rerender()}else{pdTab='aktif';rerender();const c=document.querySelector('.pd-cols');if(c)c.scrollIntoView({behavior:'smooth'})}}
+ else if(a==='baru'){location.hash='kasir';toast('Pilih meja di kasir, lalu tekan Pesan F&B')}
+ else if(a==='cetak'){const o=ordsOf(curT).find(x=>x.id===v);if(!o)return;const P=prFor('dapur').concat(prFor('bar').filter(p=>!(p.use||[]).includes('dapur')));if(!P.length){toast('Belum ada printer tiket dapur di perangkat ini. Atur di menu Printer & bunyi.');return}P.forEach(p=>prSend(p,prTicket(o,'semua',+p.lebar===80?48:32)));toast('Tiket '+o.t+' dikirim ke '+P.map(p=>p.n).join(', '))}});
+/* ===== Demo publik untuk satu tenant (build dengan VITE_DEMO_NAME). Tanpa login: pengunjung memilih "Lihat sebagai"
+   Pelanggan / Kasir / Dapur / Admin / Owner. Data contoh di memori, tidak tersimpan, pesanan baru masuk sendiri. ===== */
+if(!CLOUD&&window.APP_DEMO){(()=>{
+ const NM=window.APP_DEMO,t0=TEN[0];
+ t0.n=NM;t0.kota='Jakarta';t0.slug='encim';t0.logo='./demo-encim.jpg';t0.theme={...(t0.theme||{}),bg:'#123d2f',acc:'#9b1c22'};TEN.splice(1);
+ Object.keys(IDLE_MIN).forEach(k=>IDLE_MIN[k]=1e6);
+ ACCS.forEach(a=>{if(a.t==='kmg'){a.email=a.u+'@demo.encim'}});
+ // menu & bahan khas cafe mahjong (contoh)
+ Object.assign(stock,{otak:{n:'Otak-otak beku',u:'pcs',q:120,min:30,c:600},lumpia:{n:'Lumpia mini beku',u:'pcs',q:90,min:30,c:1200},tahu:{n:'Tahu putih',u:'pcs',q:60,min:20,c:1200},
+  thai:{n:'Thai tea bubuk',u:'g',q:1500,min:400,c:75},soda:{n:'Air soda',u:'ml',q:6000,min:2000,c:15},sirup:{n:'Sirup cocopandan',u:'ml',q:1800,min:500,c:48},popcorn:{n:'Chicken popcorn beku',u:'g',q:2500,min:800,c:155},sosis:{n:'Sosis ayam',u:'pcs',q:70,min:20,c:2200},roti:{n:'Roti tawar',u:'lembar',q:60,min:20,c:900},skm:{n:'Susu kental manis',u:'g',q:2000,min:500,c:35}});
+ let mid=Math.max(...menu.map(m=>+m.id||0));
+ [['Otak-otak goreng','Camilan',25000,{otak:8,minyak:30}],['Lumpia mini','Camilan',22000,{lumpia:6,minyak:30}],['Tahu crispy','Camilan',20000,{tahu:4,minyak:30}],['Chicken popcorn','Camilan',30000,{popcorn:150,minyak:30}],['Sosis bakar','Camilan',24000,{sosis:3}],
+  ['Roti bakar susu','Makanan',22000,{roti:2,skm:30}],['Thai tea','Minuman',22000,{thai:25,skm:30}],['Soda gembira','Minuman',25000,{soda:200,sirup:30,skm:30}],['Air mineral','Minuman',8000,{}],['Lemon tea','Minuman',15000,{teh:1,gula:20}]]
+  .forEach(([n,c,p,r])=>menu.push({id:++mid,n,c,p,r}));
+ XC.bar=['Minuman'];
+ // pesanan contoh hari ini: riwayat per jam + pesanan aktif
+ const L=ordsOf(curT);L.splice(0,L.length);const now=Date.now(),hNow=new Date().getHours(),food=menu.filter(m=>m.c!=='Paket'),mejaN=tables.map(t=>t.n),
+  orang=['Budi + 3','Sinta Wijaya','Hendra + 3','Felix','Komunitas Bambu','Yohanes + 3','Rudi','Agus','Linda + 2','Kevin'],rnd=a=>a[Math.floor(Math.random()*a.length)],
+  its=()=>{const k=1+Math.floor(Math.random()*3),S=new Set();while(S.size<k)S.add(rnd(food).n);return [...S].map(n=>[n,1+Math.floor(Math.random()*3)])};
+ let seq=0;const mk=(minAgo,st,qr)=>({id:'OR-'+String(130+(seq++)).padStart(4,'0'),t:rnd(mejaN),who:rnd(orang),items:its(),note:Math.random()<.25?rnd(['Tidak pedas','Es sedikit','Gula dipisah','Pakai es']):'',src:qr?'Pelanggan (QR meja)':'Kasir Dewi',ts:now-minAgo*60000,d:isoD(),st,log:[]});
+ const sejak=Math.min(7,hNow);for(let h=sejak;h>=1;h--){const n=1+Math.floor(Math.random()*4);for(let i=0;i<n;i++)L.push(mk(h*60-Math.floor(Math.random()*55),'antar',Math.random()<.45))}
+ L.push(mk(17,'proses',false),mk(11,'proses',true),mk(7,'proses',false),mk(4,'siap',true),mk(2,'baru',true),mk(1,'baru',false));
+ // bar "Lihat sebagai"
+ const AS=[['tamu','Pelanggan'],['user','Kasir'],['dapur','Dapur'],['admin','Admin'],['owner','Owner']],GO={tamu:'pesan',user:'kasir',dapur:'dapur',admin:'dapur',owner:'dapur'};
+ const bar=document.createElement('div');bar.className='demobar';document.body.insertBefore(bar,document.body.firstChild);
+ const drawBar=()=>{const r=role();bar.innerHTML=`<div class="db-r"><span>Lihat sebagai</span>${AS.map(([k,l])=>`<button type="button" class="${r===k?'on':''}" data-demoas="${k}">${l}</button>`).join('')}</div><div class="db-n">Ini demo ${xe(NM)} · data contoh, tidak tersimpan · pesanan baru masuk sendiri tiap menit</div>`};
+ const lihat=k=>{closeDlg&&closeDlg();member=null;ownerIn=false;
+  if(k==='tamu'){staff=null;curRole='tamu';const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar'}
+  else if(k==='owner'){staff=ACCS.find(a=>a.role==='owner');curRole='owner';ownerIn=true}
+  else{staff=ACCS.find(a=>a.role===k&&a.t==='kmg');curRole=k}
+  if(k==='dapur'||k==='admin'){myStn='semua';LSS('cm-stasiun','semua')}
+  if(k==='tamu'&&!posMeja)posMeja=tables[0].n;
+  idleMark();drawBar();const h=t0.slug+'-'+GO[k];if(location.hash.slice(1)===h)render();else location.hash=h;try{localStorage.setItem('cm-demo-as',k)}catch(_){}};
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-demoas]');if(!b)return;e.preventDefault();lihat(b.dataset.demoas)});
+ addEventListener('hashchange',drawBar);
+ // ?as=kasir di alamat memilih peran awal; bawaan Admin di halaman Pesanan
+ const q=new URLSearchParams(location.search).get('as'),pick0=AS.some(([k])=>k===q)?q:'admin';
+ const r0=pick0==='tamu'?'tamu':pick0;if(r0!=='tamu'){staff=r0==='owner'?ACCS.find(a=>a.role==='owner'):ACCS.find(a=>a.role===r0&&a.t==='kmg');curRole=r0;ownerIn=r0==='owner'}else{posMeja=tables[0].n;const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar'}
+ if(!location.hash||location.hash==='#')history.replaceState(null,'','#'+t0.slug+'-'+GO[r0]);drawBar();
+ // pesanan baru masuk sendiri supaya papan terasa hidup
+ setInterval(()=>{const act=L.filter(o=>o.st!=='antar');
+  const tua=act.filter(o=>o.st==='siap'&&Date.now()-o.ts>6*60000)[0];if(tua){tua.st='antar';tua.log.push('Diantar '+hhmm(Date.now()))}
+  if(act.length<9){L.push(mk(0,'baru',Math.random()<.5))}
+  if(/dapur$/.test(location.hash)&&!dlgOpen)rerender()},60000);
+})()}
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
-
-
 }
