@@ -1388,7 +1388,7 @@ function seedT(kind){const c=structuredClone(SEED);const free=(n,type,rate,wk)=>
  return c}
 tStore.kgd=seedT('kgd');
 const tData=id=>id===curT?{tables,bookings}:tStore[id];
-const staffOf=id=>ACCS.filter(a=>a.t===id);
+const staffOf=id=>ACCS.filter(a=>a.t===id&&a.role!=='owner'&&a.role!=='tamu');
 V.pengguna=()=>{const L=staffOf(curT);return `<h1>Pengguna ${xe(tName(curT))} <span class="code">A-01</span></h1><p class="sub">Admin tenant membuat akun kasir dan supervisor untuk cafe ini. Akun hanya bisa login ke tenant ini, dan level menentukan menu yang terbuka. Semua akun masuk dengan username. Tekan Ubah login untuk mengganti username atau password, termasuk akun kamu sendiri.</p>${role()==='owner'?'<div class="ownbar" style="background:#2b4a80"><div class="ob-t" style="white-space:normal">'+(CLOUD?'Owner bisa membuat password sementara untuk staf. Setiap reset tercatat di log.':'Kolom Password hanya tampil untuk owner. Setiap kali Lihat ditekan, tercatat di log akses.')+' Semua tenant: menu <b>Akun staf</b>.</div></div>':''}
  <div class="card scroll" style="margin-bottom:16px"><table class="t2 stack"><thead><tr><th>Nama</th><th>Username</th>${role()==='owner'?'':'<th>Email</th>'}<th>Level</th>${role()==='owner'?'<th>Password</th>':''}<th>Status</th><th></th></tr></thead><tbody>
  ${L.map(a=>{const i=ACCS.indexOf(a);return `<tr><td><b>${xe(a.nama)}</b>${role()==='owner'?`<br><small style="color:var(--mut);overflow-wrap:anywhere">${xe(a.email)}</small>`:''}</td><td><b>${xe(a.u)}</b>${a===staff?' <small style="color:var(--mut)">(kamu)</small>':''}</td>${role()==='owner'?'':`<td style="overflow-wrap:anywhere">${xe(a.email)}</td>`}<td>${RL[a.role]}</td>${role()==='owner'?`<td style="white-space:nowrap">${CLOUD?`<button type="button" class="btn ghost sm" data-pwrst="${i}">Reset password</button>`:`<code class="pwv">${pwShow.has(i)?xe(a.pw):'••••••••'}</code> <button type="button" class="btn ghost sm" data-pwsee="${i}">${pwShow.has(i)?'Sembunyikan':'Lihat'}</button>`}</td>`:''}<td><span class="pill ${a.off?'p-bad':'p-ok'}">${a.off?'Nonaktif':'Aktif'}</span></td><td>${a.role==='admin'?(a===staff||curRole==='owner'?`<button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px;white-space:nowrap" data-ucred="${i}">Ubah login</button>`:'<small style="color:var(--mut)">dibuat owner</small>'):`<div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px;white-space:nowrap" data-ucred="${i}">Ubah login</button><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-utog="${i}">${a.off?'Aktifkan':'Nonaktifkan'}</button><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px;color:var(--redt,var(--red))" data-udel="${i}">Hapus</button></div>`}</td></tr>`}).join('')}</tbody></table></div>
@@ -4226,7 +4226,8 @@ const pinLoginHtml=()=>`<form class="card" id="pinLF" style="max-width:520px;mar
  <label class="f"><span>No HP</span><input id="plH" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0812 3456 7890"></label>
  <label class="f"><span>PIN (6 angka)</span><input id="plP" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="off"></label>
  <button class="btn red" style="width:100%">Masuk dengan PIN</button></form>`;
-{const _a=V.akun;V.akun=(...x)=>{const out=_a(...x);if(member||staff)return out;const i=out.indexOf('id="loginF"');if(i<0)return out;const j=out.indexOf('</form>',i);return j<0?out:out.slice(0,j+7)+pinLoginHtml()+out.slice(j+7)}}
+const PIN_LOGIN=false; // login No HP + PIN dimatikan, masuk hanya dengan username + password
+if(PIN_LOGIN){const _a=V.akun;V.akun=(...x)=>{const out=_a(...x);if(member||staff)return out;const i=out.indexOf('id="loginF"');if(i<0)return out;const j=out.indexOf('</form>',i);return j<0?out:out.slice(0,j+7)+pinLoginHtml()+out.slice(j+7)}}
 function pinCardHtml(){const k=member&&member.u;if(PINS.for!==k){PINS.for=k;PINS.d=null;PINS.edit=false;PNA.status().then(d=>{if(PINS.for===k){PINS.d=d;rerender()}}).catch(e=>{PINS.d={ada:false,err:e.message};rerender()})}
  const d=PINS.d,form=`<form id="pinSF" style="margin-top:10px"><div class="row" style="gap:8px"><label class="f" style="flex:1;min-width:140px"><span>PIN baru (6 angka)</span><input id="psP" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="new-password"></label>
   <label class="f" style="flex:1;min-width:140px"><span>Ulangi PIN</span><input id="psP2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="new-password"></label></div>
@@ -4236,12 +4237,12 @@ function pinCardHtml(){const k=member&&member.u;if(PINS.for!==k){PINS.for=k;PINS
  ${!d?'<p>Memuat...</p>':d.ada&&!PINS.edit?`<p style="margin:0"><span class="pill p-ok">PIN aktif</span> untuk nomor <b>${xe(d.hp||'')}</b></p><div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn ghost sm" data-pined="1">Ganti PIN</button><button type="button" class="btn ghost sm" data-pindel="1">Hapus PIN</button></div>
   <p class="note">Kalau nomor HP di profil diganti, tekan Ganti PIN supaya PIN memakai nomor baru.</p>`
   :`${d.err?`<p style="color:var(--red)">${xe(d.err)}</p>`:''}<p style="margin:0">PIN akan dipakai untuk nomor <b>${xe(pinHp(member.hp)||'-')}</b>.</p>${form}`}</div>`}
-{const _p=profHtml;profHtml=()=>_p()+(role()==='tamu'?pinCardHtml():'')}
+if(PIN_LOGIN){const _p=profHtml;profHtml=()=>_p()+(role()==='tamu'?pinCardHtml():'')}
 // staf: reset PIN member dari Kelola member, PIN baru tampil sekali lalu dikirim lewat WhatsApp
 PNA.reset=m=>{if(CLOUD)return CMB.pinReset(m.id);const h=pinHp(m.hp);if(h.length<10)return poRej('Nomor HP member belum benar. Minta member memperbaiki nomor HP di profil.');let pin;do{pin=String(Math.floor(Math.random()*1e6)).padStart(6,'0')}while(pinCekLemah(pin));
  const o=PND.rd();if(Object.entries(o).some(([u,r])=>u!==m.id&&r.hp===h))return poRej('Nomor HP ini sudah dipakai akun member lain untuk login PIN');o[m.id]={hp:h,pin};PND.sv(o);return Promise.resolve({pin,hp:h,nama:m.nama})};
 const pinWa=(hp,nama,pin)=>{const d=pinHp(hp).replace(/^0/,'62'),c=(tOf(curT)||{}).n||'cafe';return 'https://wa.me/'+d+'?text='+encodeURIComponent(`Halo ${nama||''}, PIN login ${c} kamu sudah direset. PIN baru: ${pin}\nMasuk di aplikasi lewat "Masuk cepat: No HP + PIN", lalu ganti PIN di halaman Profil. Jangan beri tahu PIN ini ke siapa pun.`)};
-{const _s=mbSee;mbSee=k=>{_s(k);const m=(mbL||[])[k],D=$('#dlg');if(!m||!D||m.active===false)return;const x=document.createElement('div');x.className='part pinrst';x.style.marginTop='12px';
+if(PIN_LOGIN){const _s=mbSee;mbSee=k=>{_s(k);const m=(mbL||[])[k],D=$('#dlg');if(!m||!D||m.active===false)return;const x=document.createElement('div');x.className='part pinrst';x.style.marginTop='12px';
  x.innerHTML=`<b>PIN login member</b><p style="margin:4px 0 8px;color:var(--mut);font-size:14px">Kalau member lupa PIN, buat PIN baru lalu kirim lewat WhatsApp ke nomor di profilnya. PIN lama langsung tidak berlaku.</p><button type="button" class="btn ghost sm" data-pinreset="${k}">Reset PIN</button>`;
  const last=D.querySelector('.row:last-child');last&&last.parentNode===D?D.insertBefore(x,last):D.appendChild(x)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pinreset]');if(!b)return;const m=(mbL||[])[+b.dataset.pinreset];if(!m)return;
@@ -4566,6 +4567,9 @@ Daftar & kirim OTP ke email => Sign up & send OTP to email
 Tampilkan password => Show password
 Password => Password
 Lupa password => Forgot password
+Ingat username & password di perangkat ini => Remember username & password on this device
+Lupakan login tersimpan => Forget saved login
+Login tersimpan dihapus dari perangkat ini => Saved login removed from this device
 Masuk cepat: No HP + PIN => Quick sign in: phone + PIN
 Khusus member yang sudah membuat PIN di halaman Profil. => For members who created a PIN on the Profile page.
 PIN (6 angka) => PIN (6 digits)
@@ -4941,6 +4945,33 @@ function langSet(v){LANG.v=v==='en'?'en':'id';try{localStorage.setItem('cm-lang'
  if(LANG.v==='en')enWalk(document.body);else location.reload()}
 document.addEventListener('click',e=>{const b=e.target.closest('#langBtn');if(!b)return;e.preventDefault();langSet(LANG.v==='en'?'id':'en')});
 langBtnDraw();document.documentElement.lang=LANG.v;
+
+/* ===== Ingat username & password di perangkat ini =====
+   Setelah berhasil masuk, username dan password disimpan terenkripsi (AES-GCM) di perangkat ini. Kuncinya dibuat
+   di perangkat, tidak bisa dibaca keluar (non-extractable), dan disimpan di IndexedDB; yang ada di localStorage
+   hanya data terenkripsi. Halaman Masuk langsung terisi, tinggal tekan Masuk. Hapus dengan "Lupakan login".
+   Tidak ada yang dikirim ke server. */
+const SVL={K:'cm_saved_login',db:null,
+ key(){return new Promise((ok,no)=>{if(!window.indexedDB||!crypto.subtle)return no(new Error('tidak didukung'));const r=indexedDB.open('cm-kunci',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const d=r.result,g=d.transaction('k').objectStore('k').get('login');g.onsuccess=async()=>{if(g.result)return ok(g.result);try{const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);d.transaction('k','readwrite').objectStore('k').put(k,'login');ok(k)}catch(e){no(e)}};g.onerror=()=>no(g.error)}})},
+ async simpan(u,p){try{const k=await this.key(),iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({u,p})));
+  localStorage.setItem(this.K,JSON.stringify({iv:btoa(String.fromCharCode(...iv)),c:btoa(String.fromCharCode(...new Uint8Array(c)))}))}catch(_){}},
+ async baca(){try{const o=JSON.parse(localStorage.getItem(this.K)||'null');if(!o)return null;const k=await this.key(),b=x=>Uint8Array.from(atob(x),ch=>ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},k,b(o.c))))}catch(_){return null}},
+ ada(){try{return !!localStorage.getItem(this.K)}catch(_){return false}},
+ hapus(){try{localStorage.removeItem(this.K)}catch(_){}},
+ off(){try{return localStorage.getItem('cm_saved_off')==='1'}catch(_){return false}},
+ setOff(v){try{v?localStorage.setItem('cm_saved_off','1'):localStorage.removeItem('cm_saved_off')}catch(_){}}};
+let svlPend=null;
+{const _a=V.akun;V.akun=(...x)=>{const out=_a(...x);if(member||staff)return out;const i=out.indexOf('id="loginF"');if(i<0)return out;const j=out.indexOf('<button class="btn red" style="width:100%">Masuk</button>',i);if(j<0)return out;
+ const cb=`<label class="cbl" style="margin:2px 0 12px"><input type="checkbox" id="lgIngat" ${SVL.off()?'':'checked'}> <span>Ingat username & password di perangkat ini</span></label>${SVL.ada()?'<button type="button" class="btn ghost sm" data-act="svlhapus" style="margin:-4px 0 12px">Lupakan login tersimpan</button>':''}`;
+ setTimeout(svlIsi,0);return out.slice(0,j)+cb+out.slice(j)}}
+async function svlIsi(){const e=$('#lgE'),p=$('#lgP');if(!e||!p||e.value||SVL.off())return;const d=await SVL.baca();if(!d||!$('#lgE')||$('#lgE').value)return;$('#lgE').value=d.u||'';$('#lgP').value=d.p||''}
+function svlSukses(){if(!svlPend)return;const v=svlPend;svlPend=null;if(v.ingat){SVL.setOff(false);SVL.simpan(v.u,v.p)}else{SVL.setOff(true);SVL.hapus()}}
+document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='loginF')return;const c=$('#lgIngat');svlPend={u:($('#lgE')||{}).value||'',p:($('#lgP')||{}).value||'',ingat:!c||c.checked};
+ if(!CLOUD)setTimeout(()=>{if(staff||member||authStep==='otp')svlSukses();else svlPend=null},0)},true);
+if(CLOUD&&CMB.login){const _l=CMB.login;CMB.login=async(...a)=>{try{const r=await _l(...a);svlSukses();return r}catch(err){svlPend=null;throw err}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="svlhapus"]');if(!b)return;SVL.hapus();toast('Login tersimpan dihapus dari perangkat ini');if($('#lgE'))$('#lgE').value='';if($('#lgP'))$('#lgP').value='';b.remove()});
 window.CMApp=BR;
 if(window.CMB&&window.CMB.attach)window.CMB.attach(BR);else render();
 
