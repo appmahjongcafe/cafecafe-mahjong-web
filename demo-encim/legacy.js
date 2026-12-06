@@ -147,7 +147,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function bell(){const n=member?mnUnread():low().length,b=$('#bellN');b.textContent=n;b.style.display=member&&!n?'none':'';$('#bell').setAttribute('aria-label',member?'Notifikasi promo':'Peringatan stok')}
 let curRole='tamu',staff=null;const role=()=>curRole;
 const RL={user:'Kasir',spv:'Supervisor',admin:'Admin tenant',tamu:'Pelanggan',owner:'Owner',dapur:'Dapur'};
-const ACCS=[{u:'sinta',email:'sinta@contoh.id',pw:'sinta123',role:'tamu',nama:'Sinta Wijaya',hp:'0812 3456 7890'},{u:'budi.h',email:'budi.h@contoh.id',pw:'budi1234',role:'tamu',nama:'Budi Hartono',hp:'0813 7777 1212'},{u:'owner',email:'owner@mahjongcloud.id',pw:'owner123',role:'owner',nama:'Hendra Gunawan'},
+const ACCS=[{u:'sinta',email:'sinta@contoh.id',pw:'sinta123',role:'tamu',nama:'Sinta Wijaya',hp:'0812 3456 7890'},{u:'budi.h',email:'budi.h@contoh.id',pw:'budi1234',role:'tamu',nama:'Budi Hartono',hp:'0813 7777 1212'},
  {u:'admin.kemang',email:'admin@cafemahjong.id',pw:'admin123',role:'admin',nama:'Andi Pratama',t:'kmg'},{u:'spv.kemang',email:'spv@cafemahjong.id',pw:'spv12345',role:'spv',nama:'Rina Susanti',t:'kmg'},{u:'kasir.kemang',email:'kasir@cafemahjong.id',pw:'kasir123',role:'user',nama:'Dewi Lestari',t:'kmg'},
  {u:'admin.gading',email:'admin.gading@cafemahjong.id',pw:'admin123',role:'admin',nama:'Maria Tan',t:'kgd'},{u:'dapur.kemang',email:'dapur@cafemahjong.id',pw:'dapur123',role:'dapur',nama:'Sari Wulandari',t:'kmg'},{u:'kasir.gading',email:'kasir.gading@cafemahjong.id',pw:'kasir123',role:'user',nama:'Joko Santoso',t:'kgd'}];
 const uNorm=v=>v.trim().toLowerCase(),uOk=v=>/^[a-z0-9._]{4,20}$/.test(v),uTaken=(v,ex)=>ACCS.some(a=>a.u===v&&a!==ex),eTaken=(v,ex)=>ACCS.some(a=>a.email===v&&a!==ex);
@@ -204,7 +204,7 @@ V.akun=()=>{if(member){return profHtml()}
  <button class="btn red" style="width:100%">Masuk</button><button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-act="forgot">Lupa password</button>
 </form>
  ${CLOUD?'':`<div class="card scroll" style="max-width:760px;margin-top:14px"><h2 style="margin-bottom:4px">Akun contoh untuk mencoba</h2><p style="margin-top:0;color:var(--mut);font-size:14px">Hanya ada di prototipe. Tekan Pakai untuk mengisi form, lalu Masuk. Setiap cafe punya alamat sendiri: ${TEN.map(t=>`<a href="#${t.slug}">#${t.slug}</a>`).join(', ')}. Staf yang masuk dari alamat cafe lain dialihkan ke alamat cafenya.</p>
- <table class="t2" style="width:100%"><thead><tr><th>Level</th><th>Tenant</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role]}</b></td><td style="font-size:14px">${a.t?xe(tName(a.t).replace('Cafe Mahjong ','')):a.role==='owner'?'Semua':'-'}</td><td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
+ <table class="t2" style="width:100%"><thead><tr><th>Level</th>${window.APP_DEMO?'':'<th>Tenant</th>'}<th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role]}</b></td>${window.APP_DEMO?'':`<td style="font-size:14px">${a.t?xe(tName(a.t).replace('Cafe Mahjong ','')):a.role==='owner'?'Semua':'-'}</td>`}<td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
 const TN={E:'東',S:'南',W:'西',N:'北',C:'中',F:'發',P:'白'},SU={w:'萬',t:'筒',s:'條'};
 const TILE_RE=/\d[wts]|[ESWNCFPJ]|[fg][1-4]/g;
 const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:c[0]==='f'||c[0]==='g'?`<span class="tt fl ${c[0]} ${low?'low':''}"><b>${c[1]}</b><i>${c[0]==='f'?'花':'季'}</i></span>`:TN[c]?`<span class="tt ${c==='C'?'r':c==='F'?'g':''} ${low?'low':''}">${TN[c]}</span>`:`<span class="tt s-${c[1]} ${low?'low':''}"><b>${c[0]}</b><i>${SU[c[1]]}</i></span>`;
@@ -5027,7 +5027,10 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  const NM=window.APP_DEMO,t0=TEN[0];
  t0.n=NM;t0.kota='Jakarta';t0.slug='encim';t0.logo='./demo-encim.jpg';t0.theme={...(t0.theme||{}),bg:'#123d2f',acc:'#9b1c22'};TEN.splice(1);
  Object.keys(IDLE_MIN).forEach(k=>IDLE_MIN[k]=1e6);
- ACCS.forEach(a=>{if(a.t==='kmg'){a.email=a.u+'@demo.encim'}});
+ for(let i=ACCS.length-1;i>=0;i--)if(ACCS[i].t&&ACCS[i].t!=='kmg')ACCS.splice(i,1);
+ ACCS.forEach(a=>{if(a.t==='kmg'){a.u=a.u.replace('.kemang','.encim');a.email=a.u+'@demo.encim'}});
+ // login pelanggan di demo tanpa OTP (daftar akun baru tetap pakai OTP)
+ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='loginF'||authStep!=='otp'||!pend||!pend.u)return;const a=ACCS.find(x=>x.u===pend.u&&x.role==='tamu');if(!a)return;member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};pend={};authStep='daftar';toast('Selamat datang, '+a.nama.split(' ')[0]);setTimeout(()=>{drawBar&&drawBar();BR.goHome()},0)});
  // menu & bahan khas cafe mahjong (contoh)
  Object.assign(stock,{otak:{n:'Otak-otak beku',u:'pcs',q:120,min:30,c:600},lumpia:{n:'Lumpia mini beku',u:'pcs',q:90,min:30,c:1200},tahu:{n:'Tahu putih',u:'pcs',q:60,min:20,c:1200},
   thai:{n:'Thai tea bubuk',u:'g',q:1500,min:400,c:75},soda:{n:'Air soda',u:'ml',q:6000,min:2000,c:15},sirup:{n:'Sirup cocopandan',u:'ml',q:1800,min:500,c:48},popcorn:{n:'Chicken popcorn beku',u:'g',q:2500,min:800,c:155},sosis:{n:'Sosis ayam',u:'pcs',q:70,min:20,c:2200},roti:{n:'Roti tawar',u:'lembar',q:60,min:20,c:900},skm:{n:'Susu kental manis',u:'g',q:2000,min:500,c:35}});
