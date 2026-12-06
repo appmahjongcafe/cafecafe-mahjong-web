@@ -186,9 +186,9 @@ const pw=(id,label,ac,extra='')=>`<label class="f"><span>${label}</span><div cla
 V.akun=()=>{if(member){return profHtml()}
  const gate=gateTo?`<div class="alert">${svg('user')}<div><b>Buat akun dulu.</b> Halaman ${views.find(v=>v.id===gateTo).t} hanya untuk pengunjung yang sudah terdaftar dan masuk.</div></div>`:'';
  if(authStep==='otp')return `<h1>Verifikasi email <span class="code">P-03</span></h1>${gate}<form class="card" id="otpF" style="max-width:460px"><p style="margin-top:0">Kode OTP 6 angka sudah dikirim ke <b>${xe(pend.email)}</b>. Kode berlaku 5 menit.</p>
- <label class="f"><span>Kode OTP</span><input id="otpIn" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="______"></label>
+ <label class="f"><span>Kode OTP</span><input id="otpIn" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="______" ${CLOUD?'':`value="${OTP}"`}></label>
  <button class="btn red" style="width:100%">Verifikasi & masuk</button><div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn ghost" data-act="resend">Kirim ulang kode</button><button type="button" class="btn ghost" data-auth="${authMode}">Ganti email</button></div>
- ${CLOUD?'<p class="note">Tidak menerima email? Cek folder spam, atau tekan Kirim ulang kode.</p>':`<p class="note">Prototipe: kode demo ${OTP}.</p>`}</form>`;
+ ${CLOUD?'<p class="note">Tidak menerima email? Cek folder spam, atau tekan Kirim ulang kode.</p>':`<p class="note"><b>Demo: kode OTP contoh ${OTP}</b> (sudah terisi). Di aplikasi asli, kode dikirim ke email pendaftar.</p>`}</form>`;
  const tabs=`<div class="tabs">${[['daftar','Daftar akun baru'],['masuk','Sudah punya akun']].map(([k,l])=>`<button class="cat ${authStep===k?'on':''}" data-auth="${k}">${l}</button>`).join('')}</div>`;
  return `<h1>${authStep==='daftar'?'Daftar akun':'Masuk'} <span class="code">${authStep==='daftar'?'P-02':'P-03'}</span></h1><p class="sub">Akun wajib untuk booking meja, pesan makanan, dan menyimpan skor. Akun pelanggan dikonfirmasi dengan kode OTP ke email; staf masuk dengan akun dari admin.</p>${gate}${tabs}
  ${authStep==='daftar'?`<form class="card" id="regF" style="max-width:520px">
@@ -204,7 +204,7 @@ V.akun=()=>{if(member){return profHtml()}
  <button class="btn red" style="width:100%">Masuk</button><button type="button" class="btn ghost" style="width:100%;margin-top:10px" data-act="forgot">Lupa password</button>
 </form>
  ${CLOUD?'':`<div class="card scroll" style="max-width:760px;margin-top:14px"><h2 style="margin-bottom:4px">Akun contoh untuk mencoba</h2><p style="margin-top:0;color:var(--mut);font-size:14px">Hanya ada di prototipe. Tekan Pakai untuk mengisi form, lalu Masuk. Setiap cafe punya alamat sendiri: ${TEN.map(t=>`<a href="#${t.slug}">#${t.slug}</a>`).join(', ')}. Staf yang masuk dari alamat cafe lain dialihkan ke alamat cafenya.</p>
- <table class="t2" style="width:100%"><thead><tr><th>Level</th><th>Tenant</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role]}</b></td><td style="font-size:14px">${a.t?xe(tName(a.t).replace('Cafe Mahjong ','')):a.role==='owner'?'Semua':'-'}</td><td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
+ <table class="t2" style="width:100%"><thead><tr><th>Level</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role].replace(/ tenant$/,'')}</b></td><td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
 const TN={E:'東',S:'南',W:'西',N:'北',C:'中',F:'發',P:'白'},SU={w:'萬',t:'筒',s:'條'};
 const TILE_RE=/\d[wts]|[ESWNCFPJ]|[fg][1-4]/g;
 const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:c[0]==='f'||c[0]==='g'?`<span class="tt fl ${c[0]} ${low?'low':''}"><b>${c[1]}</b><i>${c[0]==='f'?'花':'季'}</i></span>`:TN[c]?`<span class="tt ${c==='C'?'r':c==='F'?'g':''} ${low?'low':''}">${TN[c]}</span>`:`<span class="tt s-${c[1]} ${low?'low':''}"><b>${c[0]}</b><i>${SU[c[1]]}</i></span>`;
@@ -1329,6 +1329,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  else if(f.id==='loginF'){const un=uNorm($('#lgE').value),a=ACCS.find(x=>x.u===un);if(!a||a.pw!==$('#lgP').value){toast('Username atau password salah');return}
   if(a.off){toast('Akun ini dinonaktifkan admin');return}if(a.t&&!TEN.find(t=>t.id===a.t).on){toast('Tenant cafe ini sedang nonaktif');return}
   if(a.role!=='tamu'){if(a.t&&a.t!==curT)toast('Akun ini milik '+tName(a.t)+', dialihkan ke alamatnya');if(a.t)switchT(a.t);staff=a;curRole=a.role;member=null;toast(`Masuk sebagai ${RL[a.role]}: ${a.nama}${a.t?' · '+tName(a.t):''}`);BR.goHome();return}
+  if(!CLOUD){staff=null;curRole='tamu';member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};toast('Selamat datang, '+a.nama.split(' ')[0]);BR.goHome();return} // akun contoh: tanpa OTP
   pend={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='otp';authMode='masuk';toast('Kode OTP dikirim ke '+pend.email);rerender()}
  else if(f.id==='otpF'&&CLOUD){CMB.verifySignup(pend.email,$('#otpIn').value.trim()).then(()=>{authStep='daftar';gateTo=''}).catch(err=>toast(err.message))}
  else if(f.id==='otpF'){if($('#otpIn').value!==OTP){toast('Kode OTP salah. Coba lagi.');return}if(pend.neu&&!uTaken(pend.u))ACCS.push({u:pend.u,email:pend.email,pw:pend.pw,role:'tamu',nama:pend.nama,hp:pend.hp});member={nama:pend.nama,u:pend.u,email:pend.email,hp:pend.hp};authStep='daftar';toast('Selamat datang, '+member.nama.split(' ')[0]);BR.goHome()}
@@ -5045,19 +5046,19 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  L.push(mk(17,'proses',false),mk(11,'proses',true),mk(7,'proses',false),mk(4,'siap',true),mk(2,'baru',true),mk(1,'baru',false));
  // bar "Lihat sebagai": tanpa akun owner (akun owner dihapus dari demo)
  {const i=ACCS.findIndex(a=>a.role==='owner');if(i>=0)ACCS.splice(i,1)}
- const AS=[['tamu','Pelanggan'],['member','Member'],['user','Kasir'],['dapur','Dapur'],['admin','Admin']],GO={tamu:'beranda',member:'pesan',user:'kasir',dapur:'dapur',admin:'dapur'};let cur='admin';
+ const AS=[['member','Pelanggan'],['user','Kasir'],['spv','Supervisor'],['dapur','Dapur'],['admin','Admin']],GO={tamu:'beranda',member:'pesan',user:'kasir',spv:'dapur',dapur:'dapur',admin:'dapur'};let cur='admin';
  const bar=document.createElement('div');bar.className='demobar';document.body.insertBefore(bar,document.body.firstChild);
  const now_=()=>staff?staff.role:member?'member':'tamu';
  const drawBar=()=>{const r=now_();bar.innerHTML=`<div class="db-r"><span>Lihat sebagai</span>${AS.map(([k,l])=>`<button type="button" class="${r===k?'on':''}" data-demoas="${k}">${l}</button>`).join('')}</div><div class="db-n">Ini demo ${xe(NM)} · data contoh, tidak tersimpan · pesanan baru masuk sendiri tiap menit</div>`};
  const pasang=k=>{member=null;ownerIn=false;staff=null;curRole='tamu';
   if(k==='member'){const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar';if(!posMeja)posMeja=tables[0].n}
   else if(k!=='tamu'){staff=ACCS.find(a=>a.role===k&&a.t==='kmg');curRole=k}
-  if(k==='dapur'||k==='admin'){myStn='semua';LSS('cm-stasiun','semua')}cur=k};
+  if(k==='dapur'||k==='admin'||k==='spv'){myStn='semua';LSS('cm-stasiun','semua')}cur=k};
  const lihat=k=>{closeDlg&&closeDlg();pasang(k);idleMark();drawBar();const h=GO[k]==='beranda'?t0.slug:t0.slug+'-'+GO[k];if(location.hash.slice(1)===h)render();else location.hash=h};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-demoas]');if(!b)return;e.preventDefault();lihat(b.dataset.demoas)});
  addEventListener('hashchange',drawBar);
  // ?as=kasir / member / pelanggan di alamat memilih peran awal; bawaan Admin di halaman Pesanan
- const q=(new URLSearchParams(location.search).get('as')||'').toLowerCase(),QA={pelanggan:'tamu',kasir:'user'},r0=AS.some(([k])=>k===(QA[q]||q))?(QA[q]||q):'admin';
+ const q=(new URLSearchParams(location.search).get('as')||'').toLowerCase(),QA={pelanggan:'member',kasir:'user',supervisor:'spv'},r0=AS.some(([k])=>k===(QA[q]||q))?(QA[q]||q):'admin';
  pasang(r0);if(!location.hash||location.hash==='#')history.replaceState(null,'','#'+(GO[r0]==='beranda'?t0.slug:t0.slug+'-'+GO[r0]));drawBar();
  // tiap render ulang, tombol aktif ikut peran sekarang (mis. setelah keluar akun)
  setInterval(drawBar,3000);
