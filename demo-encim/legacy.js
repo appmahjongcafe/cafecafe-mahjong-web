@@ -1768,7 +1768,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rkr]');if(
 document.addEventListener('change',e=>{if(e.target.id!=='rkD')return;rkD=e.target.value;rerender()});
 
 /* launching tenant (owner) */
-TEN[0].launch={at:'2026-11-02',by:'Hendra Gunawan'};
+TEN[0].launch={at:'2026-11-02',by:'Hendra Wijaya'};
 const apkUrl=t=>`${WEBU}cafe-mahjong.apk`,pwaUrl=t=>`https://${prodUrl(t)}`;
 const apkSig=t=>{let h=5381;const s=(t.n||'')+'|'+(t.logo||'');for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)},apkOk=t=>!!(t.apk&&t.apk.url&&t.apk.sig===apkSig(t)),tApk=t=>t.apk&&t.apk.url?t.apk.url:apkUrl(t);
 const apkKick=()=>{if(CLOUD&&window.CMB&&CMB.apkTrigger)setTimeout(()=>CMB.apkTrigger(),5000)};
@@ -4265,7 +4265,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pined],[da
    Server: migrasi 20270101090000_teman_profil.sql. Mode demo: data di perangkat (cm-teman-demo). */
 const TM_RW={semua:'Semua member cafe ini',teman:'Teman saja',saya:'Hanya saya'};
 const TMD={K:'cm-teman-demo',
- ext:[{u:'hendra.g',nama:'Hendra Gunawan'},{u:'rina.a',nama:'Rina Andayani'},{u:'felix.w',nama:'Felix Wijaya'}],
+ ext:[{u:'hendra.g',nama:'Hendra Wijaya'},{u:'rina.a',nama:'Rina Andayani'},{u:'felix.w',nama:'Felix Wijaya'}],
  rd(){let o;try{o=JSON.parse(localStorage.getItem(this.K)||'null')}catch(_){}o=o||{t:[],b:[],p:{}};return o},sv(o){try{localStorage.setItem(this.K,JSON.stringify(o))}catch(_){}},
  all(){return [...ACCS.filter(a=>a.role==='tamu').map(a=>({u:a.u,nama:a.nama,foto:a.foto||null})),...this.ext.filter(x=>!ACCS.some(a=>a.u===x.u))]},
  me(){if(!member||role()!=='tamu')throw new Error('Fitur teman hanya untuk akun member');return member.u},
@@ -5036,7 +5036,14 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  let typed=false;document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='lgE'||e.target.id==='lgP'))typed=true},true);
  const bersih=()=>{const e=$('#lgE'),p=$('#lgP');if(!e||!p)return;e.setAttribute('autocomplete','off');e.setAttribute('name','demo-u-'+Date.now());p.setAttribute('autocomplete','new-password');p.setAttribute('name','demo-p-'+Date.now());
   const c=$('#lgIngat');if(c){const l=c.closest('label');if(l)l.remove()}document.querySelectorAll('[data-act="svlhapus"]').forEach(x=>x.remove());
-  if(!typed&&!ACCS.some(a=>a.u===uNorm(e.value)&&a.pw===p.value)){e.value='';p.value=''}};
+  // kolom password jadi teks bertitik: browser tidak menganggapnya form login, jadi password tersimpan tidak ditawarkan/diisi
+  if(p.type==='password'){p.type='text';p.classList.add('demo-mask');p.setAttribute('data-lpignore','true');p.setAttribute('data-1p-ignore','true');e.setAttribute('data-lpignore','true');e.setAttribute('data-1p-ignore','true')}
+  if(!typed&&!ACCS.some(a=>a.u===uNorm(e.value)&&a.pw===p.value)){e.value='';p.value=''}
+  // akun di luar daftar demo (misalnya owner) tidak pernah boleh tinggal di form, diketik sekalipun
+  if(e.value&&!ACCS.some(a=>a.u===uNorm(e.value))&&/owner/i.test(e.value)){e.value='';p.value=''}};
+ setInterval(()=>{if($('#lgE'))bersih()},400);
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="pw"]');if(!b)return;const inp=b.previousElementSibling;if(!inp||inp.id!=='lgP')return;e.preventDefault();e.stopImmediatePropagation();const sh=inp.classList.toggle('demo-mask');b.textContent=sh?'Lihat':'Sembunyikan'},true);
+ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='loginF'){const u=$('#lgE');if(u&&!ACCS.some(a=>a.u===uNorm(u.value))){e.preventDefault();e.stopImmediatePropagation();u.value='';$('#lgP').value='';toast('Di demo hanya akun contoh yang bisa dipakai. Tekan Pakai di daftar akun contoh.')}}},true);
  {const _ak=V.akun;V.akun=(...x)=>{const h=_ak(...x);typed=false;[0,150,600,1500,3000].forEach(t=>setTimeout(bersih,t));return h}}
  document.addEventListener('click',e=>{if(e.target.closest('[data-demo]'))typed=true},true);
  // login pelanggan di demo tanpa OTP (daftar akun baru tetap pakai OTP)
