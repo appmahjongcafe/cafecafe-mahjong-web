@@ -5045,19 +5045,19 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  L.push(mk(17,'proses',false),mk(11,'proses',true),mk(7,'proses',false),mk(4,'siap',true),mk(2,'baru',true),mk(1,'baru',false));
  // bar "Lihat sebagai": tanpa akun owner (akun owner dihapus dari demo)
  {const i=ACCS.findIndex(a=>a.role==='owner');if(i>=0)ACCS.splice(i,1)}
- const AS=[['tamu','Pelanggan'],['member','Member'],['user','Kasir'],['dapur','Dapur'],['admin','Admin']],GO={tamu:'beranda',member:'pesan',user:'kasir',dapur:'dapur',admin:'dapur'};let cur='admin';
+ const AS=[['member','Pelanggan'],['user','Kasir'],['spv','Supervisor'],['dapur','Dapur'],['admin','Admin']],GO={tamu:'beranda',member:'pesan',user:'kasir',spv:'dapur',dapur:'dapur',admin:'dapur'};let cur='admin';
  const bar=document.createElement('div');bar.className='demobar';document.body.insertBefore(bar,document.body.firstChild);
  const now_=()=>staff?staff.role:member?'member':'tamu';
  const drawBar=()=>{const r=now_();bar.innerHTML=`<div class="db-r"><span>Lihat sebagai</span>${AS.map(([k,l])=>`<button type="button" class="${r===k?'on':''}" data-demoas="${k}">${l}</button>`).join('')}</div><div class="db-n">Ini demo ${xe(NM)} · data contoh, tidak tersimpan · pesanan baru masuk sendiri tiap menit</div>`};
  const pasang=k=>{member=null;ownerIn=false;staff=null;curRole='tamu';
   if(k==='member'){const a=ACCS.find(x=>x.role==='tamu');member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};authStep='daftar';if(!posMeja)posMeja=tables[0].n}
   else if(k!=='tamu'){staff=ACCS.find(a=>a.role===k&&a.t==='kmg');curRole=k}
-  if(k==='dapur'||k==='admin'){myStn='semua';LSS('cm-stasiun','semua')}cur=k};
+  if(k==='dapur'||k==='admin'||k==='spv'){myStn='semua';LSS('cm-stasiun','semua')}cur=k};
  const lihat=k=>{closeDlg&&closeDlg();pasang(k);idleMark();drawBar();const h=GO[k]==='beranda'?t0.slug:t0.slug+'-'+GO[k];if(location.hash.slice(1)===h)render();else location.hash=h};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-demoas]');if(!b)return;e.preventDefault();lihat(b.dataset.demoas)});
  addEventListener('hashchange',drawBar);
  // ?as=kasir / member / pelanggan di alamat memilih peran awal; bawaan Admin di halaman Pesanan
- const q=(new URLSearchParams(location.search).get('as')||'').toLowerCase(),QA={pelanggan:'tamu',kasir:'user'},r0=AS.some(([k])=>k===(QA[q]||q))?(QA[q]||q):'admin';
+ const q=(new URLSearchParams(location.search).get('as')||'').toLowerCase(),QA={pelanggan:'member',kasir:'user',supervisor:'spv'},r0=AS.some(([k])=>k===(QA[q]||q))?(QA[q]||q):'admin';
  pasang(r0);if(!location.hash||location.hash==='#')history.replaceState(null,'','#'+(GO[r0]==='beranda'?t0.slug:t0.slug+'-'+GO[r0]));drawBar();
  // tiap render ulang, tombol aktif ikut peran sekarang (mis. setelah keluar akun)
  setInterval(drawBar,3000);
