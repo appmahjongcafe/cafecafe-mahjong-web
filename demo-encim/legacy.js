@@ -5030,6 +5030,15 @@ if(!CLOUD&&window.APP_DEMO){(()=>{
  Object.keys(IDLE_MIN).forEach(k=>IDLE_MIN[k]=1e6);
  for(let i=ACCS.length-1;i>=0;i--)if(ACCS[i].t&&ACCS[i].t!=='kmg')ACCS.splice(i,1);
  ACCS.forEach(a=>{if(a.t==='kmg'){a.u=a.u.replace('.kemang','.encim');a.email=a.u+'@demo.encim'}});
+ // demo: jangan pernah mengisi form Masuk dari login tersimpan (aplikasi "Ingat" atau isian otomatis browser,
+ // yang bisa berisi akun owner dari website utama di domain yang sama). Hanya tombol Pakai yang mengisi form.
+ SVL.ada=()=>false;SVL.baca=async()=>null;SVL.simpan=async()=>{};SVL.off=()=>true;
+ let typed=false;document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='lgE'||e.target.id==='lgP'))typed=true},true);
+ const bersih=()=>{const e=$('#lgE'),p=$('#lgP');if(!e||!p)return;e.setAttribute('autocomplete','off');e.setAttribute('name','demo-u-'+Date.now());p.setAttribute('autocomplete','new-password');p.setAttribute('name','demo-p-'+Date.now());
+  const c=$('#lgIngat');if(c){const l=c.closest('label');if(l)l.remove()}document.querySelectorAll('[data-act="svlhapus"]').forEach(x=>x.remove());
+  if(!typed&&!ACCS.some(a=>a.u===uNorm(e.value)&&a.pw===p.value)){e.value='';p.value=''}};
+ {const _ak=V.akun;V.akun=(...x)=>{const h=_ak(...x);typed=false;[0,150,600,1500,3000].forEach(t=>setTimeout(bersih,t));return h}}
+ document.addEventListener('click',e=>{if(e.target.closest('[data-demo]'))typed=true},true);
  // login pelanggan di demo tanpa OTP (daftar akun baru tetap pakai OTP)
  document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='loginF'||authStep!=='otp'||!pend||!pend.u)return;const a=ACCS.find(x=>x.u===pend.u&&x.role==='tamu');if(!a)return;member={nama:a.nama,u:a.u,email:a.email,hp:a.hp};pend={};authStep='daftar';toast('Selamat datang, '+a.nama.split(' ')[0]);setTimeout(()=>{drawBar&&drawBar();BR.goHome()},0)});
  // menu & bahan khas cafe mahjong (contoh)
