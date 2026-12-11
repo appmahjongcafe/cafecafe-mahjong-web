@@ -4360,7 +4360,7 @@ const jlOk=t=>t&&t.on!==false&&t.jelajah!==false;
 const jlHas=t=>Number.isFinite(+t.lat)&&Number.isFinite(+t.lng)&&t.lat!==''&&t.lat!=null;
 const jlRute=t=>jlHas(t)?'https://www.google.com/maps/dir/?api=1&destination='+(+t.lat)+','+(+t.lng):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([t.n,t.alamat,t.kota].filter(Boolean).join(' '));
 const jlTnDemo=()=>{let o;try{o=JSON.parse(localStorage.getItem('cm-turnamen-demo')||'{}')}catch(_){o={}}const R=o.R||[],td=isoD(0);
- return (o.L||[]).filter(t=>(t.status==='siap'&&(t.daftar||'tutup')!=='tutup'&&t.tanggal>=td)||(t.status==='berjalan')).map(t=>({tenant:t.tenant,nama:t.nama,tanggal:t.tanggal,jenis:t.jenis||'turnamen',rule:t.rule,status:t.status,daftar:t.daftar||'tutup',kuota:t.kuota||null,terisi:R.filter(g=>g.tid===t.id&&['menunggu','diterima'].includes(g.status)).length}))};
+ return (o.L||[]).filter(t=>(t.status==='siap'&&t.tanggal>=td)||(t.status==='berjalan')).map(t=>({tenant:t.tenant,nama:t.nama,tanggal:t.tanggal,jenis:t.jenis||'turnamen',rule:t.rule,status:t.status,daftar:t.daftar||'tutup',kuota:t.kuota||null,terisi:R.filter(g=>g.tid===t.id&&['menunggu','diterima'].includes(g.status)).length}))};
 const jlLoad=f=>{if(JL.busy||(!f&&JL.tn&&Date.now()-JL.at<60000))return;JL.busy=true;JL.at=Date.now();
  (CLOUD?CMB.jelajahTurnamen():Promise.resolve(jlTnDemo())).then(L=>{JL.busy=false;JL.tn=L||[];rerender()}).catch(()=>{JL.busy=false;JL.tn=[];rerender()})};
 function jlLokasi(){if(!navigator.geolocation){JL.err='HP ini tidak mendukung lokasi.';rerender();return}JL.err='';JL.cari=true;rerender();
@@ -4385,11 +4385,10 @@ V.jelajah=()=>{if(role()==='owner')return jlOwner();if(SUBSET.jlOff===true)retur
   ${T.length?`<div style="margin-top:10px">${T.map(x=>`<div class="price"><span><b>${xe(x.nama)}</b> <small style="color:var(--mut)">${x.jenis==='komunitas'?'Community Play':'Turnamen'} · ${xe((RULES[x.rule]||{}).n||x.rule)}</small></span><b style="font-size:14px">${x.status==='berjalan'?'Berjalan':tnTgl(x.tanggal)+(x.daftar!=='tutup'?' · '+(x.kuota?x.terisi+'/'+x.kuota:x.terisi+' pendaftar'):'')}</b></div>`).join('')}</div>`:''}</div>`}).join('')
  :'<div class="card"><p style="margin:0">Belum ada cafe yang tampil di Jelajah.</p></div>'}`};
 views.splice(views.findIndex(x=>x.id==='beranda')+1,0,{id:'jelajah',t:'Jelajah',s:'Cafe & turnamen terdekat',i:'home',r:['tamu','owner'],g:()=>role()==='owner'?'Kelola platform':'Utama',get hide(){return role()==='owner'?ownerIn:SUBSET.jlOff===true}});
-// Member tidak bisa langsung masuk ke cafe lain dari Jelajah: harus daftar akun di cafe itu (akun pelanggan terikat ke satu cafe).
+// Daftar di cafe ini: buka Beranda cafe itu. Booking, pesan, dan skor tetap minta akun di cafe itu (akun pelanggan terikat ke satu cafe).
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jlpos],[data-jldaftar]');if(!b)return;
  if(b.dataset.jlpos){jlLokasi();return}const t=TEN.find(x=>x.id===b.dataset.jldaftar);if(!t||!jlOk(t))return;
- if(member||staff){toast('Akunmu terdaftar di '+tName(curT)+'. Untuk masuk ke '+t.n+', keluar dulu lalu daftar akun baru di cafe itu.');return}
- switchT(t.id);authMode='daftar';authStep='daftar';location.hash='akun';toast('Daftar akun dulu untuk masuk ke '+t.n)});
+ switchT(t.id);location.hash='beranda';toast('Selamat datang di '+t.n+'. Daftar akun di cafe ini untuk booking dan pesan.')});
 // Profil cafe: lokasi peta dan pilihan tampil di Jelajah
 {const _pc=V.profilcafe;V.profilcafe=()=>{const h=_pc();const t=TEN.find(x=>x.id===curT);if(!h||!t)return h;
  const sec=`<h2 style="margin-top:18px">Lokasi & Jelajah</h2><p style="color:var(--mut);margin-top:0;font-size:14px">Titik lokasi dipakai untuk mengurutkan cafe terdekat dan tombol Rute di halaman Jelajah. Cara paling mudah: buka form ini di HP saat berada di cafe, lalu tekan Pakai lokasi HP ini.</p>
