@@ -985,7 +985,7 @@ V.keuangan=()=>{if(CLOUD||salesOf(curT).length)return finReal();if(week.every(x=
 
 const gated=id=>role()==='tamu'&&!member&&['booking','pesan','skor','bookingsaya','riwayatskor','panggil','antrian','turnamen'].includes(id);
 function pick(){const h=location.hash.slice(1),Rt=parseRoute(h);
- if(Rt.t){if(role()==='owner'){if(!ownerIn||Rt.t!==curT){ownerIn=true;switchT(Rt.t)}}else if(!(staff&&staff.t&&staff.t!==Rt.t)&&Rt.t!==curT)switchT(Rt.t)}
+ if(Rt.t){if(role()==='owner'){if(!ownerIn||Rt.t!==curT){ownerIn=true;switchT(Rt.t)}}else if(!(staff&&staff.t&&staff.t!==Rt.t)&&Rt.t!==curT){if(lainCafe(Rt.t))tamuDi(Rt.t);else switchT(Rt.t)}}
  let id=Rt.v;const ok=views.filter(canSee);if(!ok.find(x=>x.id===id))id=ok[0].id;
  const b=ctxSlug(),want=b?(id==='beranda'?b:b+'-'+id):id;if(h!==want)history.replaceState(null,'','#'+want);return id}
 function nextMid(){const v=menu.map(x=>x.id).filter(x=>Number.isFinite(x));return (v.length?Math.max(...v):0)+1}
@@ -1381,6 +1381,9 @@ function saveT(){tStore[curT]={tables:tables.slice(),menu:menu.slice(),HH:HH.sli
 function loadT(id){const d=tStore[id];putA(tables,d.tables);putA(menu,d.menu);putA(HH,d.HH);putA(week,d.week);putO(stock,d.stock);putO(bookings,d.bookings);stockLog=d.stockLog;tarLog=d.tarLog;if(d.cfg){minH=d.cfg.minH??minH;dpPct=d.cfg.dpPct??dpPct}dpReq=!(d.cfg&&d.cfg.dpReq===false);svcPct=d.cfg&&d.cfg.svcPct!=null?+d.cfg.svcPct:5;taxPct=d.cfg&&d.cfg.taxPct!=null?+d.cfg.taxPct:10;payOn=payNorm(d.cfg&&d.cfg.pay);tTypes=((d.cfg&&d.cfg.types)||[]).slice();BUN=((d.cfg&&d.cfg.bun)||[]).map(x=>({...x}));XC={...((d.cfg&&d.cfg.x)||{})};curT=id;
  subPlanSel='';selTable=Math.max(0,tables.findIndex(t=>t.st!=='free'));menuSel=menu[0]?menu[0].id:1;recDraft=null;cart={};bookSel=null;dpFor=null;moveId=null;inSel=Object.keys(stock)[0]||'';posMeja='';splitN=0;parts=[];splitA={}}
 function switchT(id){if(id===curT)return;saveT();loadT(id)}
+// Akun member terikat ke satu cafe: pindah ke cafe lain = keluar dulu, lalu masuk sebagai tamu di cafe itu.
+const lainCafe=id=>!!(member&&member.home&&member.home!==id);
+function tamuDi(id,then){member=null;staff=null;curRole='tamu';authMode='daftar';authStep='daftar';const go=()=>{switchT(id);then&&then()};if(CLOUD)CMB.logout().then(go,go);else go()}
 function seedT(kind){const c=structuredClone(SEED);const free=(n,type,rate,wk)=>({n,type,rate,wk,st:'free'});c.stockLog=[];c.tarLog=[];
  if(kind==='kgd'){const p=c.tables[0];c.tables=[{...p,lockRate:14000,bkRate:14000,rate:14000,wk:17000,n:'Meja A',who:'Yohanes + 3',bk:'BK-201',dp:31500,fb:[['Kopi susu aren',3,25000]]},free('Meja B','Reguler',14000,17000),free('Meja C','Reguler',14000,17000),free('VIP Gading','VIP',24000,28000),free('Private Gading','Private room',32000,38000)];
   c.bookings={0:[{id:'BK-201',t:'Meja A',s:3,l:3,n:'Yohanes + 3',k:'main',dp:31500},{id:'BK-205',t:'VIP Gading',s:7,l:3,n:'Sinta Wijaya',k:'dp',dp:50400,pl:4}],1:[{id:'BK-207',t:'Meja B',s:2,l:2,n:'Felix + 3',k:'bayar',dp:16800,pl:4,kode:317}]};
@@ -1888,7 +1891,7 @@ const BR={
   set('bookings',B)},
  setSession(p){
   if(!p){member=null;staff=null;ownerIn=false;curRole='tamu';return}
-  if(p.role==='tamu'){staff=null;curRole='tamu';member={id:p.id,nama:p.nama,u:p.username,email:p.email,hp:p.hp,foto:p.foto||undefined};return}
+  if(p.role==='tamu'){staff=null;curRole='tamu';member={id:p.id,nama:p.nama,u:p.username,email:p.email,hp:p.hp,foto:p.foto||undefined,home:p.home_tenant||undefined};return}
   member=null;curRole=p.role;staff=ACCS.find(a=>a.id===p.id)||{id:p.id,u:p.username,email:p.email,role:p.role,nama:p.nama,t:p.tenant_id};
   if(p.tenant_id)this.useTenant(p.tenant_id)},
  goHome(){gateTo='';let t=null;if(curRole==='owner'){t=(window.APP_TENANT&&TEN.find(x=>x.slug===window.APP_TENANT))||TEN.find(x=>x.id===curT)||TEN.find(x=>x.on)||TEN[0];if(!t){if(location.hash!=='#tenant')location.hash='tenant';else render();return}ownerIn=true;this.useTenant(t.id)}else{if(staff&&staff.t)this.useTenant(staff.t);t=TEN.find(x=>x.id===curT)}const w=t&&t.slug?t.slug:'beranda';if(location.hash!=='#'+w)location.hash=w;else render()},
@@ -4385,10 +4388,11 @@ V.jelajah=()=>{if(role()==='owner')return jlOwner();if(SUBSET.jlOff===true)retur
   ${T.length?`<div style="margin-top:10px">${T.map(x=>`<div class="price"><span><b>${xe(x.nama)}</b> <small style="color:var(--mut)">${x.jenis==='komunitas'?'Community Play':'Turnamen'} · ${xe((RULES[x.rule]||{}).n||x.rule)}</small></span><b style="font-size:14px">${x.status==='berjalan'?'Berjalan':tnTgl(x.tanggal)+(x.daftar!=='tutup'?' · '+(x.kuota?x.terisi+'/'+x.kuota:x.terisi+' pendaftar'):'')}</b></div>`).join('')}</div>`:''}</div>`}).join('')
  :'<div class="card"><p style="margin:0">Belum ada cafe yang tampil di Jelajah.</p></div>'}`};
 views.splice(views.findIndex(x=>x.id==='beranda')+1,0,{id:'jelajah',t:'Jelajah',s:'Cafe & turnamen terdekat',i:'home',r:['tamu','owner'],g:()=>role()==='owner'?'Kelola platform':'Utama',get hide(){return role()==='owner'?ownerIn:SUBSET.jlOff===true}});
-// Daftar di cafe ini: buka Beranda cafe itu. Booking, pesan, dan skor tetap minta akun di cafe itu (akun pelanggan terikat ke satu cafe).
+// Daftar di cafe ini: buka Beranda cafe itu sebagai tamu. Member cafe lain dikeluarkan dulu (akun pelanggan terikat ke satu cafe).
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jlpos],[data-jldaftar]');if(!b)return;
  if(b.dataset.jlpos){jlLokasi();return}const t=TEN.find(x=>x.id===b.dataset.jldaftar);if(!t||!jlOk(t))return;
- switchT(t.id);location.hash='beranda';toast('Selamat datang di '+t.n+'. Daftar akun di cafe ini untuk booking dan pesan.')});
+ const done=()=>{location.hash='beranda';toast('Kamu melihat '+t.n+' sebagai tamu. Daftar akun di cafe ini untuk booking dan pesan.')};
+ if(member)tamuDi(t.id,done);else{switchT(t.id);authMode='daftar';authStep='daftar';done()}});
 // Profil cafe: lokasi peta dan pilihan tampil di Jelajah
 {const _pc=V.profilcafe;V.profilcafe=()=>{const h=_pc();const t=TEN.find(x=>x.id===curT);if(!h||!t)return h;
  const sec=`<h2 style="margin-top:18px">Lokasi & Jelajah</h2><p style="color:var(--mut);margin-top:0;font-size:14px">Titik lokasi dipakai untuk mengurutkan cafe terdekat dan tombol Rute di halaman Jelajah. Cara paling mudah: buka form ini di HP saat berada di cafe, lalu tekan Pakai lokasi HP ini.</p>
