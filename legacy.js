@@ -180,7 +180,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-updsw],[da
 window.CMUpd={check:updCheck,reset:()=>{updLast=0}};setTimeout(()=>updCheck(false),9000);setInterval(()=>{if(Date.now()-updLast>3*36e5)updCheck(false)},6e5);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-updLast>36e5)updCheck(false)});
 const V={};
-let posKursi={m:'',k:0};const ordNt=()=>{const n=(($('#ordNote')||{}).value||'').trim();return posKursi.k&&posKursi.m===posMeja?'Kursi '+posKursi.k+(n?' · '+n:''):n};
+let posKursi={m:'',k:0};const ordNt=()=>{const n=(($('#ordNote')||{}).value||'').trim();return posKursi.k&&posKursi.m===posMeja?'Kursi '+posKursi.k+(posKursi.n?' ('+posKursi.n+')':'')+(n?' · '+n:''):n};
 let member=null,authStep='daftar',authMode='daftar',pend={},gateTo='',posMeja='',skTab='papan',prefFan=null,scan=null,photoURL='';
 const OTP='482913';
 const pw=(id,label,ac,extra='')=>`<label class="f"><span>${label}</span><div class="pw"><input id="${id}" type="password" minlength="8" required autocomplete="${ac}" ${extra}><button type="button" class="eye" data-act="pw" aria-label="Tampilkan password">Lihat</button></div></label>`;
@@ -1133,7 +1133,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.end){endT(+d.end)}
  else if(d.ff){const t=tables[+d.ff];t.skip=(t.skip||0)+10;rerender()}
  else if(d.cat){cat=d.cat;rerender()}
- else if(d.add){cart[d.add]=(cart[d.add]||0)+1;rerender()}
+ else if(d.add){cart[d.add]=(cart[d.add]||0)+1;rerender();if(role()==='tamu'){const m=menu.find(x=>x.id==d.add);if(m)toast(m.n+' masuk ke daftar pesanan ('+cart[d.add]+'×)')}}
  else if(d.q){const[id,n]=d.q.split('|');cart[id]=Math.max(0,(cart[id]||0)+ +n);rerender()}
  else if(d.act==='bulk'){const ty=$('#blT').value,r=+$('#blR').value,w=+$('#blW').value;tables.forEach((t,i)=>{if(t.type===ty){if(r)$('#tr-'+i).value=r;if(w)$('#tw-'+i).value=w}});toast('Tarif '+ty+' diisi. Tekan Simpan tarif.')}
  else if(d.ordfor){posMeja=tables[+d.ordfor].n;cart={};location.hash='pesan'}
@@ -2576,7 +2576,8 @@ const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
    else if(k==='ab'||k==='ng'||k==='kb'){if(typeof v!=='boolean')throw new Error('Pilihan ronde tidak valid');o[k]=v}
    else if(k==='rb'||k==='tp'){if(!Array.isArray(v)||v.length!==4||v.some(x=>x!==0&&x!==1))throw new Error('Daftar riichi/tenpai tidak valid');o[k]=v.slice()}}return o};
  const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
- const pasang=(o,r,k,u,oleh)=>{if(![0,1,2,3].includes(k))throw new Error('Nomor kursi tidak valid');if(!dalam24(r))throw new Error('Skor tamu hanya bisa digabungkan sampai 24 jam setelah game selesai');if(r.kursi[k].uid)throw new Error('Kursi ini sudah terhubung ke akun member');if(r.kursi.some(x=>x.uid===u))throw new Error('Member ini sudah ada di kursi lain pada game ini');
+ const lain=(o,r,u)=>{const x=Object.values(o).find(y=>y.token!==r.token&&aktif(y)&&y.kursi.some(z=>z.uid===u));if(x)throw new Error((ACCS.find(a=>a.u===u)||{}).nama+' sudah duduk di '+x.meja+' Kursi '+(x.kursi.findIndex(z=>z.uid===u)+1)+'. Berdiri dulu dari kursi itu, baru duduk di kursi lain.')};
+ const pasang=(o,r,k,u,oleh)=>{if(![0,1,2,3].includes(k))throw new Error('Nomor kursi tidak valid');if(!dalam24(r))throw new Error('Skor tamu hanya bisa digabungkan sampai 24 jam setelah game selesai');if(r.kursi[k].uid)throw new Error('Kursi ini sudah terhubung ke akun member');if(r.kursi.some(x=>x.uid===u))throw new Error('Member ini sudah ada di kursi lain pada game ini');if(aktif(r))lain(o,r,u);
   const a=ACCS.find(x=>x.u===u)||{};const x={n:nm(String(a.nama||u).replace(/[<>"'&`]/g,''),k),uid:u,u};if(typeof r.kursi[k].o==='number')x.o=r.kursi[k].o;(r.log=r.log||[]).push({at:Date.now(),oleh,t:'gabung',k,dari:r.kursi[k].n,ke:u});r.kursi=r.kursi.map((y,i)=>i===k?x:y);save(o,r);return js(r)};
  return {
   myId:()=>me(),
@@ -2617,7 +2618,7 @@ const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
   skorKlaim:(t,k)=>P(()=>{const u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu');const o=db(),r=o[t];if(!r)throw new Error('QR kursi tidak valid');return pasang(o,r,k,u,(member&&member.nama||u)+' (klaim sendiri)')}),
   skorGabung:(tid,id,k,un)=>P(()=>{if(!isSt())throw new Error('Hanya staf cafe ini');const o=db(),r=o[id];if(!r||r.tenant!==tid)throw new Error('Sesi skor tidak ditemukan');const a=ACCS.find(x=>x.role==='tamu'&&x.u.toLowerCase()===String(un||'').toLowerCase());if(!a)throw new Error('Member dengan username itu tidak ditemukan');return pasang(o,r,k,a.u,staff?staff.nama:'Staf')}),
 
-  skorDuduk:(t,k)=>P(()=>{const[o,r]=get(t),u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu untuk duduk di kursi');const x=r.kursi[k];if(x.uid&&x.uid!==u)throw new Error('Kursi ini sudah dipakai akun lain. Pilih kursi lain atau minta kasir mengosongkannya.');
+  skorDuduk:(t,k)=>P(()=>{const[o,r]=get(t),u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu untuk duduk di kursi');const x=r.kursi[k];if(x.uid&&x.uid!==u)throw new Error('Kursi ini sudah dipakai akun lain. Pilih kursi lain atau minta kasir mengosongkannya.');lain(o,r,u);
    r.kursi=r.kursi.map((y,i)=>i===k?{n:nm(String(member.nama||u).replace(/[<>"'&`]/g,''),i),uid:u,u}:y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
   skorLepas:t=>P(()=>{const[o,r]=get(t),u=me();r.kursi=r.kursi.map((y,i)=>y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
   skorTutup:(tid,meja)=>P(()=>{const o=db();let n=0;Object.values(o).forEach(r=>{if(r.tenant===tid&&r.meja===meja&&r.status==='aktif'){r.status='tutup';r.tutupAt=Date.now();save(o,r);n++}});return n}),
@@ -2650,7 +2651,7 @@ function skDiff(a,b){const ops=[],A=new Map(a.rounds.map(r=>[r.id,JSON.stringify
  if(JSON.stringify(a.rcfg)!==JSON.stringify(b.rcfg)||a.pemula!==b.pemula)ops.push({t:'meta',rcfg:b.rcfg,pemula:b.pemula});
  if(SKB&&SKB.d&&SKB.d.staf)b.players.forEach((n,k)=>{if(n!==a.players[k])ops.push({t:'kursi',k,n})});if(AL)ops.forEach(o=>{if(o.t==='del'||o.t==='upd'||o.t==='reset')o.alasan=AL});return ops}
 // dipanggil setelah setiap render: kirim perubahan papan lokal ke server
-function skPush(){if(!SKB||!SKB.d||SKB.busy)return;if(!SKB.d.boleh){if(SKB.base&&JSON.stringify(skSnap())!==SKB.base)skApply(SKB.d);return}
+function skPush(){if(!SKB||!SKB.d||SKB.busy)return;if(!SKB.d.boleh){if(SKB.base&&JSON.stringify(skSnap())!==SKB.base){skApply(SKB.d);toast('Skor meja ini dicatat kasir. Minta kasir mengizinkan pemain mencatat skor.');skIdle()}return}
  const a0=JSON.parse(SKB.base);if(a0.rule!==rule&&rounds.length&&rounds.some(r=>!r.id))rounds=[];
  rounds.forEach(r=>{if(!r.id)r.id=skRid()});players.forEach((n,i)=>{const c=skClean(n)||('Pemain '+(i+1));if(c!==n)players[i]=c});
  const cur=skSnap(),cj=JSON.stringify(cur);if(cj===SKB.base)return;const ops=skDiff(a0,cur);if(!ops.length){SKB.base=cj;return}
@@ -2694,7 +2695,8 @@ function skvStart(){const q=new URLSearchParams(location.search),t=(q.get('skor'
 function skvOn(){if(!SKV.tok)return;if(SKV.un&&SKV.on===SKV.tok)return;skvOff();SKV.on=SKV.tok;const t=SKV.tok;SKV.un=SKA.skorDengar(t,p=>{if(p.sub){SKV.live=p.sub==='SUBSCRIBED';return}skvTarik()});
  SKV.iv=setInterval(()=>{if(!document.hidden)skvTarik()},SKV.live?15000:4000);skvTarik()}
 function skvOff(){try{SKV.un&&SKV.un()}catch(_){}SKV.un=null;SKV.on='';clearInterval(SKV.iv)}
-function skvTarik(){if(!SKV.tok||SKV.busy)return;SKV.busy=true;const t=SKV.tok;SKA.skorLihat(t).then(d=>{SKV.busy=false;if(SKV.tok!==t)return;const was=JSON.stringify(SKV.d);SKV.d=d||{status:'hilang'};SKV.err='';const ak=SKV.auto;if(ak>=0&&d&&d.status==='aktif'&&member&&role()==='tamu'){SKV.auto=-1;if(d.saya!==ak&&!(d.kursi[ak]||{}).akun)SKA.skorDuduk(t,ak).then(x=>{if(SKV.tok!==t)return;SKV.d=x;toast('Kamu duduk di '+x.meja+' · Kursi '+(ak+1));skIdle()}).catch(err=>toast(err.message))}if(JSON.stringify(SKV.d)!==was&&/lihatskor$/.test(location.hash))skIdle()})
+function skvTarik(){if(!SKV.tok||SKV.busy)return;SKV.busy=true;const t=SKV.tok;SKA.skorLihat(t).then(d=>{SKV.busy=false;if(SKV.tok!==t)return;const was=JSON.stringify(SKV.d);SKV.d=d||{status:'hilang'};SKV.err='';const ak=SKV.auto;if(ak>=0&&d&&d.status==='aktif'&&member&&role()==='tamu'){SKV.auto=-1;const ke=x=>{if(SKV.tok!==t)return;SKV.d=x;if(!x||x.saya!==ak||!x.token){skIdle();return}skPasang(x);skTab='papan';toast('Kamu duduk di '+x.meja+' · Kursi '+(ak+1)+' sebagai '+x.kursi[ak].n);const s=ctxSlug();location.hash=(s?s+'-':'')+'skor';skIdle()};
+ if(d.saya===ak)ke(d);else SKA.skorDuduk(t,ak).then(ke).catch(err=>{toast(err.message);skIdle()})}if(JSON.stringify(SKV.d)!==was&&/lihatskor$/.test(location.hash))skIdle()})
  .catch(err=>{SKV.busy=false;SKV.err=err.message;if(/lihatskor$/.test(location.hash))skIdle()})}
 V.lihatskor=()=>{skvStart();if(!SKV.tok)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">Scan QR di kursi meja mahjong dengan kamera HP untuk melihat skor meja itu secara langsung.</p></div>`;
  skvOn();const d=SKV.d;if(!d)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">${SKV.err?xe(SKV.err):'Memuat skor meja...'}</p></div>`;
@@ -3730,7 +3732,11 @@ function qsMeja(txt){const s=String(txt||'').trim();if(!s)return Promise.resolve
  if(pm&&byName(pm))return Promise.resolve(byName(pm));if(byName(s))return Promise.resolve(byName(s));
  const tok=u&&(u.searchParams.get('skor')||'').toLowerCase();if(tok&&/^[a-f0-9]{32}$/.test(tok))return SKA.skorLihat(tok).then(d=>d&&d.meja?byName(d.meja)||d.meja:'').catch(()=>'');return Promise.resolve('')}
 function qsClose(){if(QS.stop)try{QS.stop()}catch(_){}QS.stop=null;QS.on=false}
-function qsHasil(txt){if(QS.mode==='kursi'){kqScan(txt);return}qsMeja(txt).then(m=>{if(!m){toast('QR ini bukan QR meja cafe ini. Pilih meja dari daftar.');return}qsClose();closeDlg();posMeja=m;toast('QR terbaca: '+m);rerender()})}
+function qsHasil(txt){if(QS.mode==='kursi'){kqScan(txt);return}qsMeja(txt).then(m=>{if(!m){toast('QR ini bukan QR meja cafe ini. Pilih meja dari daftar.');return}qsClose();closeDlg();posMeja=m;
+ let u=null;try{u=new URL(String(txt).trim(),location.href)}catch(_){}const q=u?u.searchParams:new URLSearchParams(''),kq=parseInt(q.get('kursi')||'',10),kt=parseInt(q.get('k')??'-1',10),k=kq>=1&&kq<=4?kq:kt>=0&&kt<=3?kt+1:0;
+ posKursi=k?{m,k,n:''}:{m:'',k:0};toast('QR terbaca: '+m+(k?' · Kursi '+k:''));rerender();if(!k)return;
+ const tok=(q.get('skor')||'').toLowerCase(),pr=/^[a-f0-9]{32}$/.test(tok)?SKA.skorLihat(tok):SKA.skorKursi(curT,m);
+ pr.then(d=>{const x=d&&d.kursi&&d.kursi[k-1];if(posKursi.m!==m||posKursi.k!==k)return;posKursi.n=x&&!/^Pemain \d$/.test(x.n)?x.n:(member&&member.nama)||'';rerender()}).catch(()=>{})})}
 function qsOpen(mode){QS.mode=mode||'';openDlg(`<h2>Scan QR ${QS.mode?'kursi':'meja'}</h2><p style="margin-top:0">${QS.mode?'Arahkan kamera ke stiker QR di kursimu. Kamu langsung masuk ke meja dan kursi itu.':'Arahkan kamera ke QR di meja atau kursi.'}</p><div class="qsv"><video id="qsV" playsinline muted autoplay></video><i></i></div><p class="note" id="qsMsg">Membuka kamera...</p>
  <div class="row"><label class="btn ghost" style="cursor:pointer">Foto QR<input type="file" accept="image/*" capture="environment" id="qsF" hidden></label><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`);
  QS.on=true;const v=$('#qsV'),msg=$('#qsMsg');if(!CMB.qrLive){if(msg)msg.textContent='Kamera langsung tidak tersedia. Tekan Foto QR.';return}
@@ -3868,6 +3874,9 @@ function kqScan(txt){let u=null;try{u=new URL(String(txt||'').trim(),location.hr
  if(m){KQ.m=m;KQ.k=k;KQ.d=null;KQ.err='';KQ.auto=true;location.hash=(s?s+'-':'')+'kursiqr';rerender();return}
  SKV.tok=tok;SKV.k=kk>=0&&kk<=3?kk:-1;SKV.d=null;SKV.auto=SKV.k;try{sessionStorage.setItem('cm-skor-tok',tok+'|'+SKV.k)}catch(_){}location.hash=(s?s+'-':'')+'lihatskor'}
 {const _v=V.skor;V.skor=(...a)=>{const h=_v(...a);if(SKB&&SKB.d)return h;const c=`<div class="card no-print" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="flex:1;min-width:200px"><h2 style="margin:0">Duduk di meja</h2><small style="color:var(--mut)">Scan stiker QR di kursimu. Kamu langsung masuk ke meja dan kursi itu, dan skornya tersambung.</small></div><button type="button" class="btn red" data-act="scankursi">Scan QR kursi</button></div></div>`;const i=h.indexOf('</p>');return i>=0?h.slice(0,i+4)+c+h.slice(i+4):c+h}}
+// Pesan F&B: tampilkan kursi dan nama pemain hasil scan QR kursi di bawah pilihan meja
+{const _vp=V.pesan;V.pesan=(...a)=>{const h=_vp(...a);if(!posKursi.k||posKursi.m!==posMeja)return h;const i=h.indexOf('</label>',h.indexOf('id="posSel"'));if(i<0)return h;
+ return h.slice(0,i+8)+`<p class="pqkursi" style="margin:-6px 0 12px"><span class="pill p-ok">${xe(posMeja)} · Kursi ${posKursi.k}</span>${posKursi.n?` <b>${xe(posKursi.n)}</b>`:''}</p>`+h.slice(i+8)}}
 views.push({id:'kursiqr',t:'QR kursi',s:'Skor & pesan dari kursi',i:'star',r:['tamu','user','spv','admin','dapur','owner'],hide:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kqlagi],[data-kqpesan]');if(!b)return;
  if(b.dataset.kqlagi){KQ.d=null;KQ.err='';rerender()}else{posMeja=KQ.m;posKursi={m:KQ.m,k:KQ.k};const s=ctxSlug();location.hash=(s?s+'-':'')+'pesan'}});
