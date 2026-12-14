@@ -1021,7 +1021,7 @@ const idleMark=()=>{try{localStorage.setItem(IDLE_K,String(Date.now()))}catch(_)
 const idleLast=()=>{try{return +localStorage.getItem(IDLE_K)||0}catch(_){return 0}};
 let idleT0=0;
 function idleCheck(){const r=idleWho();if(!r)return;const lim=(IDLE_MIN[r]||10)*60000,last=idleLast()||idleT0||Date.now();if(!idleT0)idleT0=last;if(Date.now()-last<lim)return;
- const lbl=IDLE_MIN[r]>=60?'1 jam':IDLE_MIN[r]+' menit';if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';closeDlg&&closeDlg();location.hash='akun';idleMark();
+ const lbl=IDLE_MIN[r]>=60?'1 jam':IDLE_MIN[r]+' menit';resetPilih();if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';closeDlg&&closeDlg();location.hash='akun';idleMark();
  setTimeout(()=>toast(`Kamu otomatis keluar karena tidak ada aktivitas selama ${lbl}. Silakan masuk lagi dengan username dan password.`),400);rerender()}
 let idleW=0;['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{const n=Date.now();if(n-idleW<5000)return;idleCheck();idleMark();idleW=n},{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')idleCheck()});
@@ -1260,7 +1260,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.act==='thlogox'){thDraft.logo=null;thPrev()}
  else if(d.act==='threset'){const lg=thDraft.logo;thDraft={id:curT,...TH0,acc:'#c8282d',logo:lg};rerender()}
  else if(d.act==='gologin'){authStep='masuk';authMode='masuk';if(location.hash!=='#akun')location.hash='akun';else rerender()}
- else if(d.act==='logout'){if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';location.hash='beranda';toast('Kamu sudah keluar');rerender()}
+ else if(d.act==='logout'){if(CLOUD)CMB.logout();resetPilih();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';location.hash='beranda';toast('Kamu sudah keluar');rerender()}
  else if(d.demo){authStep='masuk';authMode='masuk';rerender();const a=ACCS[+d.demo];$('#lgE').value=a.u;$('#lgP').value=a.pw}
  else if(d.act==='scanqr'){posMeja='Meja 2';toast('QR terbaca: Meja 2');rerender()}
  else if(d.sk){skTab=d.sk;scrollTo(0,0);rerender()}
@@ -1783,7 +1783,9 @@ document.addEventListener('change',e=>{if(e.target.id!=='rkD')return;rkD=e.targe
 
 /* launching tenant (owner) */
 TEN[0].launch={at:'2026-11-02',by:'Hendra Gunawan'};
-const apkUrl=t=>`${WEBU}cafe-mahjong.apk`,pwaUrl=t=>`https://${prodUrl(t)}`;
+let APKM='';if(window.CMB&&CMB.latestApp)CMB.latestApp().then(a=>{if(a&&a.url)APKM=a.url}).catch(()=>{});
+// APK umum terbaru dari server (diunggah workflow Build APK); file di website hanya cadangan
+const apkUrl=t=>APKM||`${WEBU}cafe-mahjong.apk`,pwaUrl=t=>`https://${prodUrl(t)}`;
 const apkSig=t=>{let h=5381;const s=(t.n||'')+'|'+(t.logo||'');for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)},apkOk=t=>!!(t.apk&&t.apk.url&&t.apk.sig===apkSig(t)),tApk=t=>t.apk&&t.apk.url?t.apk.url:apkUrl(t);
 const apkKick=()=>{if(CLOUD&&window.CMB&&CMB.apkTrigger)setTimeout(()=>CMB.apkTrigger(),5000)};
 const apkSt=t=>{if(!CLOUD)return '';if(!t.on)return '<br><small style="color:var(--mut)">APK dibuat setelah tenant aktif</small>';if(!t.logo)return '<br><span class="pill p-warn" style="margin-top:4px">Belum ada logo toko · belum bisa dilaunching, APK dibuat setelah logo diunggah</span>';const a=t.apk;if(apkOk(t))return `<br><span class="pill p-ok" style="margin-top:4px">APK siap · versi ${xe(a.ver||'')} · ${xe(fmtD((a.at||'').slice(0,10)))}</span><br><a class="btn ghost sm" style="margin-top:4px;text-decoration:none" href="${xe(a.url)}" target="_blank" rel="noopener" download>Unduh APK ${xe(t.n)}</a>`;return `<br><span class="pill p-warn" style="margin-top:4px">APK ${a?'versi baru ':''}sedang dibuat, paling lama ±1 jam</span>${a&&a.url?`<br><a style="font-size:13px" href="${xe(a.url)}" target="_blank" rel="noopener">Unduh versi sebelumnya</a>`:''}`};
@@ -1901,6 +1903,7 @@ const BR={
   const B=structuredClone(p.bookings||{});(mine||[]).filter(b=>b.tenant===id).forEach(b=>{const L=B[b.date]=B[b.date]||[];const i=L.findIndex(x=>x.id===b.id);const v={...b};delete v.tenant;delete v.date;if(i>=0)L[i]=v;else L.push(v)});
   set('bookings',B)},
  setSession(p){
+  if((p&&p.id||'')!==sesUid){sesUid=p&&p.id||'';resetPilih()}
   if(!p){member=null;staff=null;ownerIn=false;curRole='tamu';return}
   if(p.role==='tamu'){staff=null;curRole='tamu';member={id:p.id,nama:p.nama,u:p.username,email:p.email,hp:p.hp,foto:p.foto||undefined,home:p.home_tenant||undefined};return}
   member=null;curRole=p.role;staff=ACCS.find(a=>a.id===p.id)||{id:p.id,u:p.username,email:p.email,role:p.role,nama:p.nama,t:p.tenant_id};
@@ -2321,7 +2324,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='pjPk'){PJ.
 views.splice(views.findIndex(x=>x.id==='jualjam'),0,{id:'poin',t:'Membership',s:'Member, poin & level',i:'star',r:['user','spv','admin'],g:'Operasional'});
 views.splice(views.findIndex(x=>x.id==='paketjam'),0,{id:'aturanpoin',t:'Aturan membership',s:'Poin, level & voucher',i:'star',r:['admin'],g:'Pengaturan cafe'});
 views.splice(views.findIndex(x=>x.id==='akun')+1,0,{id:'poinsaya',t:'Membership',s:'Poin & level saya',i:'star',r:['tamu'],g:'Utama'});
-const PO={cfg:{},cfgLd:{},q:'',res:null,sel:null,hist:null,busy:false,my:null,myErr:'',pick:null,ed:null};
+const PO={cfg:{},cfgLd:{},q:'',res:null,sel:null,hist:null,busy:false,my:null,myErr:'',pick:null,ed:null}
+// Pilihan member di Jual paket jam, poin, dan voucher milik akun yang sedang masuk: dikosongkan saat ganti akun
+let sesUid='';function resetPilih(){Object.assign(PJ,{q:'',res:null,sel:null,hist:null,pid:'',m:'',my:null,myErr:'',use:null,err:''});Object.assign(PO,{q:'',res:null,sel:null,hist:null,my:null,myErr:'',pick:null,ed:null});Object.assign(VC,{my:null,myFor:'',cek:null,i:-1,mem:null,memFor:''});};
 const PO_DEF={aktif:false,rp_per_poin:10000,poin_per_jam:0,nilai_poin:100,min_tukar:0,maks_persen:100,dasar:'poin',level:[],hadiah:[],voucher_hari:30};
 const poN=v=>Math.round(+v||0).toLocaleString('id-ID');
 const poAdm=()=>role()==='admin'||role()==='owner';
