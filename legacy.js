@@ -180,6 +180,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-updsw],[da
 window.CMUpd={check:updCheck,reset:()=>{updLast=0}};setTimeout(()=>updCheck(false),9000);setInterval(()=>{if(Date.now()-updLast>3*36e5)updCheck(false)},6e5);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-updLast>36e5)updCheck(false)});
 const V={};
+let posKursi={m:'',k:0};const ordNt=()=>{const n=(($('#ordNote')||{}).value||'').trim();return posKursi.k&&posKursi.m===posMeja?'Kursi '+posKursi.k+(posKursi.n?' ('+posKursi.n+')':'')+(n?' · '+n:''):n};
 let member=null,authStep='daftar',authMode='daftar',pend={},gateTo='',posMeja='',skTab='papan',prefFan=null,scan=null,photoURL='';
 const OTP='482913';
 const pw=(id,label,ac,extra='')=>`<label class="f"><span>${label}</span><div class="pw"><input id="${id}" type="password" minlength="8" required autocomplete="${ac}" ${extra}><button type="button" class="eye" data-act="pw" aria-label="Tampilkan password">Lihat</button></div></label>`;
@@ -751,12 +752,13 @@ const billBox=(tb,i)=>{const b=bill(tb),r=tb.lockRate||tb.bkRate||tb.rate;return
 V.pesan=()=>{const cats=['Semua',...new Set(menu.map(m=>m.c))],list=menu.filter(m=>cat==='Semua'||m.c===cat);
  const items=Object.entries(cart).filter(([,q])=>q>0),sub=items.reduce((a,[id,q])=>a+menu.find(m=>m.id==id).p*q,0);
  return `<h1>Pesan makanan & minuman <span class="code">P-09 · K-05</span></h1><p class="sub">Pelanggan memesan lewat QR di meja, staf bisa input dari kasir. Harga ditulis dalam ribuan (23,5 = Rp23.500). Menu otomatis habis kalau bahan tidak cukup.</p>
+ <div class="card pmeja" style="margin-bottom:16px">${role()==='tamu'?`<h2>Pesanan${posMeja?' · '+xe(posMeja):''}${posKursi.k&&posKursi.m===posMeja?' · Kursi '+posKursi.k:''}</h2><div class="row" style="margin:0 0 10px;flex-wrap:nowrap;align-items:center"><button class="btn red" data-act="scanqr" style="flex:none">Scan QR meja / kursi</button><small style="color:var(--mut)">Scan dulu sebelum memilih menu. Meja saat main bisa berbeda dari nomor meja booking.</small></div>
+ <label class="f" style="margin-bottom:0"><span>Posisi meja saat ini (wajib)</span><select id="posSel" required><option value="">Pilih meja tempat kamu bermain</option>${tables.map(t=>`<option ${posMeja===t.n?'selected':''}>${t.n}</option>`).join('')}</select></label>`
+ :`<h2>Pesan untuk pelanggan <span class="code">K-05</span></h2><label class="f"><span>Meja & nama booking (wajib)</span><select id="posSel" required><option value="">Pilih meja yang sedang dipakai</option>${tables.filter(t=>t.st!=='free').map(t=>`<option value="${t.n}" ${posMeja===t.n?'selected':''}>${t.n} · ${xe(t.who||'')}${t.bk?' · '+t.bk:''}</option>`).join('')}</select></label>
+ ${(()=>{const T=tables.find(t=>t.n===posMeja);return T?`<p style="margin:-4px 0 12px;color:var(--mut);font-size:14px">Atas nama <b style="color:var(--ink)">${xe(T.who||'')}</b>${T.bk?' · '+T.bk:' · walk-in'} · ${T.pl||4} orang · ${T.st==='play'?'sedang main':T.st==='bill'?'menunggu bayar':'belum mulai'}</p>`:''})()}`}</div>
  <div class="grid g2 psx"><div><div class="cats">${cats.map(c=>`<button class="cat ${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>
  <div class="menu">${list.map(m=>{const ok=can(m);return`<button class="mi" data-add="${m.id}" ${ok?'':'disabled'}>${m.img?`<img class="mph" src="${xe(m.img)}" alt="">`:`<div class="ic">${mIni(m)}</div>`}<span class="mrow"><b>${xe(m.n)}</b><span class="kp">${kk(m.p)}</span></span>${isPkg(m)?'<span class="pill p-info" style="align-self:flex-start">Paket</span>':''}${pkgList(m)}${ok?'':(role()==='tamu'?'<span class="pill p-bad">Habis</span>':(()=>{const L=Object.entries(rOf(m)).filter(([k,v])=>!stock[k]||stock[k].q<v);return `<span class="pill p-bad">Stok bahan kurang</span><span class="mi-why">${L.slice(0,2).map(([k,v])=>stock[k]?`${xe(stock[k].n)}: ada ${(+stock[k].q).toLocaleString('id-ID')} ${xe(stock[k].u)}, perlu ${(+v).toLocaleString('id-ID')} ${xe(stock[k].u)}`:'Ada bahan resep yang sudah dihapus').join('<br>')}${L.length>2?`<br>dan ${L.length-2} bahan lain`:''}</span>`})())}</button>`}).join('')}</div></div>
- <div class="grid" style="align-content:start"><div class="card">${role()==='tamu'?`<h2>Pesanan${posMeja?' · '+posMeja:''}</h2><label class="f"><span>Posisi meja saat ini (wajib)</span><select id="posSel" required><option value="">Pilih meja tempat kamu bermain</option>${tables.map(t=>`<option ${posMeja===t.n?'selected':''}>${t.n}</option>`).join('')}</select></label>
- <div class="row" style="margin:-4px 0 12px;flex-wrap:nowrap"><button class="btn ghost" data-act="scanqr" style="font-size:14px;flex:none">Scan QR meja</button><small style="color:var(--mut)">Meja saat main bisa berbeda dari nomor meja booking, jadi pilih meja yang sedang dipakai.</small></div>`
- :`<h2>Pesan untuk pelanggan <span class="code">K-05</span></h2><label class="f"><span>Meja & nama booking (wajib)</span><select id="posSel" required><option value="">Pilih meja yang sedang dipakai</option>${tables.filter(t=>t.st!=='free').map(t=>`<option value="${t.n}" ${posMeja===t.n?'selected':''}>${t.n} · ${xe(t.who||'')}${t.bk?' · '+t.bk:''}</option>`).join('')}</select></label>
- ${(()=>{const T=tables.find(t=>t.n===posMeja);return T?`<p style="margin:-4px 0 12px;color:var(--mut);font-size:14px">Atas nama <b style="color:var(--ink)">${xe(T.who||'')}</b>${T.bk?' · '+T.bk:' · walk-in'} · ${T.pl||4} orang · ${T.st==='play'?'sedang main':T.st==='bill'?'menunggu bayar':'belum mulai'}</p>`:''})()}`}${items.length?items.map(([id,q])=>{const m=menu.find(x=>x.id==id);return`<div class="line"><span class="mrow" style="flex:1;margin-right:10px"><span>${m.n}</span><span class="kp">${kk(m.p)}</span></span><span class="qty"><button data-q="${id}|-1" aria-label="Kurangi">−</button><b>${q}</b><button data-q="${id}|1" aria-label="Tambah">+</button></span></div>`}).join(''):'<p style="color:var(--mut)">Ketuk menu untuk menambah pesanan.</p>'}
+ <div class="grid" style="align-content:start"><div class="card"><h2>Daftar pesanan</h2>${items.length?items.map(([id,q])=>{const m=menu.find(x=>x.id==id);return`<div class="line"><span class="mrow" style="flex:1;margin-right:10px"><span>${m.n}</span><span class="kp">${kk(m.p)}</span></span><span class="qty"><button data-q="${id}|-1" aria-label="Kurangi">−</button><b>${q}</b><button data-q="${id}|1" aria-label="Tambah">+</button></span></div>`}).join(''):'<p style="color:var(--mut)">Ketuk menu untuk menambah pesanan.</p>'}
  <label class="f" style="margin-top:12px"><span>Catatan untuk dapur</span><input id="ordNote" placeholder="Contoh: tidak pedas, es sedikit"></label>
  <div class="price"><span>Subtotal</span><b class="total">${rp(sub)}</b></div>
  <button class="btn red" style="width:100%;margin-top:8px" data-act="order" ${items.length&&posMeja?'':'disabled'}>${posMeja?'Kirim ke dapur':'Pilih posisi meja dulu'}</button>
@@ -1020,7 +1022,7 @@ const idleMark=()=>{try{localStorage.setItem(IDLE_K,String(Date.now()))}catch(_)
 const idleLast=()=>{try{return +localStorage.getItem(IDLE_K)||0}catch(_){return 0}};
 let idleT0=0;
 function idleCheck(){const r=idleWho();if(!r)return;const lim=(IDLE_MIN[r]||10)*60000,last=idleLast()||idleT0||Date.now();if(!idleT0)idleT0=last;if(Date.now()-last<lim)return;
- const lbl=IDLE_MIN[r]>=60?'1 jam':IDLE_MIN[r]+' menit';if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';closeDlg&&closeDlg();location.hash='akun';idleMark();
+ const lbl=IDLE_MIN[r]>=60?'1 jam':IDLE_MIN[r]+' menit';resetPilih();if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';closeDlg&&closeDlg();location.hash='akun';idleMark();
  setTimeout(()=>toast(`Kamu otomatis keluar karena tidak ada aktivitas selama ${lbl}. Silakan masuk lagi dengan username dan password.`),400);rerender()}
 let idleW=0;['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{const n=Date.now();if(n-idleW<5000)return;idleCheck();idleMark();idleW=n},{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')idleCheck()});
@@ -1099,7 +1101,7 @@ function finXl(){const R=finRange(),L=salesOf(curT).filter(x=>x.d>=R.s&&x.d<=R.e
  const RFx=rfFin(R);dl(makeXlsx([{name:'Transaksi',rows,w:[12,7,16,10,18,20,10,12,12,10,10,10,13,10,16,50]},{name:'Metode bayar',rows:[['Metode','Jumlah transaksi','Uang masuk (setelah refund)'],...finPm(L,RFx).map(([m,v,n])=>[m,n,v])],w:[18,16,24]},...(RFx.length?[{name:'Refund',rows:rfRows(RFx),w:[12,7,16,16,10,14,10,12,12,10,10,13,10,22,40,16,16,10,40]}]:[])]),'keuangan-'+(t?t.slug:'cafe')+'-'+R.s+'-sd-'+R.e+'.xlsx')}
 const pctL=v=>String(+v).replace('.',','),svEd=()=>['admin','spv'].includes(role()),dpEd=()=>['admin','owner'].includes(role());
 function draw(){fixMids();if(CLOUD&&!TEN.length&&role()!=='owner'){nav('akun');$('#view').innerHTML=gated('akun')?'':(location.hash==='#akun'?V.akun():`<div class="card" style="max-width:640px;margin-top:20px"><h1>Belum ada cafe</h1><p style="color:var(--mut)">Aplikasi sudah tersambung, tetapi belum ada cafe yang dibuat. Owner bisa masuk dan menambahkan cafe pertama.</p><button class="btn red" data-act="gologin">Masuk</button></div>`);return}if(CLOUD&&TEN.length&&!TEN.some(t=>t.id===curT)&&window.CMApp)window.CMApp.pickFirstTenant();const id=pick();const tt=tOf(curT);if(role()==='tamu'&&tt&&!tt.on){nav(id);$('#view').innerHTML=`<div class="card" style="max-width:640px;margin-top:20px"><h1>${xe(tt.n)} sedang tidak aktif</h1><p style="color:var(--mut)">Halaman cafe ini sementara ditutup. Silakan hubungi cafe langsung.</p></div>`;return}if(gated(id)){gateTo=id;if(authStep==='otp'&&!pend.email)authStep='daftar'}else if(id!=='akun')gateTo='';nav(id);$('#view').innerHTML=topBanner()+iosHint()+(gated(id)?V.akun():V[id]());bell();try{brandHead()}catch(_){}try{mnTick()}catch(_){}}
-function render(){draw();window.scrollTo(0,0);const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');fxInit();if(typeof skAfter==='function')skAfter();if(typeof lyAfter==='function')lyAfter()}
+function render(){draw();window.scrollTo(0,0);const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(render.et);render.et=setTimeout(()=>v.classList.remove('enter'),1000);fxInit();if(typeof skAfter==='function')skAfter();if(typeof lyAfter==='function')lyAfter()}
 function rerender(){const y=scrollY;draw();scrollTo(0,y);fxInit();if(typeof skAfter==='function')skAfter();if(typeof lyAfter==='function')lyAfter()}
 function fxInit(){const v=$('#view');if(!v)return;const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=v.querySelectorAll('.rv:not(.in)');
  if(rm||!('IntersectionObserver' in window))R.forEach(e=>e.classList.add('in'));else{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -30px 0px'});R.forEach(e=>io.observe(e));setTimeout(()=>R.forEach(e=>{if(!e.classList.contains('in')&&e.getBoundingClientRect().top<innerHeight)e.classList.add('in')}),1200)}
@@ -1132,7 +1134,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.end){endT(+d.end)}
  else if(d.ff){const t=tables[+d.ff];t.skip=(t.skip||0)+10;rerender()}
  else if(d.cat){cat=d.cat;rerender()}
- else if(d.add){cart[d.add]=(cart[d.add]||0)+1;rerender()}
+ else if(d.add){cart[d.add]=(cart[d.add]||0)+1;rerender();if(role()==='tamu'){const m=menu.find(x=>x.id==d.add);if(m)toast(m.n+' masuk ke daftar pesanan ('+cart[d.add]+'×)')}}
  else if(d.q){const[id,n]=d.q.split('|');cart[id]=Math.max(0,(cart[id]||0)+ +n);rerender()}
  else if(d.act==='bulk'){const ty=$('#blT').value,r=+$('#blR').value,w=+$('#blW').value;tables.forEach((t,i)=>{if(t.type===ty){if(r)$('#tr-'+i).value=r;if(w)$('#tw-'+i).value=w}});toast('Tarif '+ty+' diisi. Tekan Simpan tarif.')}
  else if(d.ordfor){posMeja=tables[+d.ordfor].n;cart={};location.hash='pesan'}
@@ -1191,11 +1193,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.act==='pre'){receipt(tables[selTable],'',true)}
  else if(d.act==='print'){closeDlg();toast('Struk dikirim ke printer thermal kasir')}
  else if(d.act==='close'){closeDlg()}
- else if(d.act==='order'&&CLOUD&&role()==='tamu'){const oi=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>[menu.find(x=>x.id==id).n,q]);if(!posMeja){toast('Pilih posisi meja dulu');return}if(!oi.length)return;CMB.orderAdd(curT,{t:posMeja,items:oi,note:(($('#ordNote')||{}).value||'').trim()}).then(()=>{cart={};toast(`Pesanan ${posMeja} terkirim ke dapur.`);rerender()}).catch(err=>toast(err.message))}
+ else if(d.act==='order'&&CLOUD&&role()==='tamu'){const oi=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>[menu.find(x=>x.id==id).n,q]);if(!posMeja){toast('Pilih posisi meja dulu');return}if(!oi.length)return;CMB.orderAdd(curT,{t:posMeja,items:oi,note:ordNt()}).then(()=>{cart={};toast(`Pesanan ${posMeja} terkirim ke dapur.`);rerender()}).catch(err=>toast(err.message))}
  else if(d.act==='order'){const need={};for(const[id,q]of Object.entries(cart)){const m=menu.find(x=>x.id==id);for(const[k,v]of Object.entries(rOf(m)))need[k]=(need[k]||0)+v*q}
   const short=Object.entries(need).filter(([k,v])=>stock[k].q<v);if(short.length){toast('Bahan tidak cukup: '+short.map(([k])=>stock[k].n).join(', '));return}
   const before=low().length;for(const[k,v]of Object.entries(need))stock[k].q-=v;const T=tables.find(t=>t.n===posMeja);if(!T){toast('Pilih posisi meja dulu');return}T.fb=T.fb||[];if(T.st!=='free')for(const[id,q]of Object.entries(cart))if(q>0){const m=menu.find(x=>x.id==id),ex=T.fb.find(x=>x[0]===m.n);ex?ex[1]+=q:T.fb.push([m.n,q,m.p])}
-  const oi=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>[menu.find(x=>x.id==id).n,q]),nt=($('#ordNote')||{}).value||'';ordAdd({t:posMeja,who:role()==='tamu'&&member?member.nama:(T.who||'Walk-in'),items:oi,note:nt.trim(),src:role()==='tamu'?'Pelanggan':RL[role()]+' '+(staff?staff.nama.split(' ')[0]:'')});
+  const oi=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>[menu.find(x=>x.id==id).n,q]),nt=ordNt();ordAdd({t:posMeja,who:role()==='tamu'&&member?member.nama:(T.who||'Walk-in'),items:oi,note:nt,src:role()==='tamu'?'Pelanggan':RL[role()]+' '+(staff?staff.nama.split(' ')[0]:'')});
   cart={};const nl=low().length;toast(nl>before?`Pesanan terkirim. ${nl-before} bahan baru masuk stok minimum!`:`Pesanan ${posMeja}${T.who?' atas nama '+T.who:''} terkirim ke dapur dan masuk tagihan.`);rerender()}
  else if(d.act==='undo'){rounds.pop();rerender()}
  else if(d.act==='skSave'){if(!rounds.length){toast('Belum ada ronde untuk disimpan');return}if(savedLen===rounds.length){toast('Sesi ini sudah tersimpan di histori');return}const sc=score(),now=new Date(),L=histOf().slice();L.unshift({id:now.getTime().toString(36),at:now.toISOString(),d:now.toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),rule,rn:RULES[rule].n,n:games(),p:players.map((nm,i)=>[nm,sc[i]]),r:rounds.map(r=>({...r}))});histPut(L.slice(0,200));savedLen=rounds.length;toast(`Tersimpan ke histori: ${games()} ${rule==='orama'?'permainan':'ronde'}. Tekan Reset papan ke nol untuk mulai lagi.`);rerender()}
@@ -1259,7 +1261,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.act==='thlogox'){thDraft.logo=null;thPrev()}
  else if(d.act==='threset'){const lg=thDraft.logo;thDraft={id:curT,...TH0,acc:'#c8282d',logo:lg};rerender()}
  else if(d.act==='gologin'){authStep='masuk';authMode='masuk';if(location.hash!=='#akun')location.hash='akun';else rerender()}
- else if(d.act==='logout'){if(CLOUD)CMB.logout();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';location.hash='beranda';toast('Kamu sudah keluar');rerender()}
+ else if(d.act==='logout'){if(CLOUD)CMB.logout();resetPilih();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';location.hash='beranda';toast('Kamu sudah keluar');rerender()}
  else if(d.demo){authStep='masuk';authMode='masuk';rerender();const a=ACCS[+d.demo];$('#lgE').value=a.u;$('#lgP').value=a.pw}
  else if(d.act==='scanqr'){posMeja='Meja 2';toast('QR terbaca: Meja 2');rerender()}
  else if(d.sk){skTab=d.sk;scrollTo(0,0);rerender()}
@@ -1759,7 +1761,7 @@ V.dapur=()=>{const L=ordsOf(curT),col=k=>L.filter(o=>o.st===k).sort((a,b)=>a.ts-
  return `<h1>Pesanan dapur <span class="code">D-01</span></h1><p class="sub">${ordCanAct()?'Semua pesanan F&B dari kasir dan pelanggan masuk ke sini, urut dari yang paling lama. Tekan tombol di kartu untuk memajukan status. Status langsung terlihat di kasir dan di akun pelanggan.':'Tampilan baca saja. Hanya akun Dapur, Admin, dan Owner yang bisa mengubah status pesanan.'}</p>
  <div class="kcols">${[['baru','Baru'],['proses','Diproses'],['siap','Siap diantar']].map(([k,l])=>`<div><h2 class="kh">${l} <span class="pill ${OST[k][1]}">${col(k).length}</span></h2>${col(k).map(ordCard).join('')||'<p style="color:var(--mut)">Kosong</p>'}</div>`).join('')}</div>
  <div class="card" style="margin-top:16px"><h2>Sudah diantar hari ini (${done.length})</h2>${done.map(o=>`<div class="price"><span><b>${xe(o.t)}</b> · ${o.id} · ${xe(o.who)}<br><small style="color:var(--mut)">${o.items.map(([n,q])=>q+'× '+xe(n)).join(', ')}</small></span><b><span class="pill p-ok">Diantar</span></b></div>`).join('')||'<p style="color:var(--mut);margin:0">Belum ada.</p>'}</div>`};
-const ordStatusCard=(title,L,empty)=>`<div class="card" style="margin-top:16px"><h2>${title}</h2>${L.length?L.slice().sort((a,b)=>b.ts-a.ts).map(o=>`<div class="price"><span><b>${xe(o.t)}</b> · ${o.id} · ${xe(o.who)}<br><small style="color:var(--mut)">${o.items.map(([n,q])=>q+'× '+xe(n)).join(', ')} · ${agoTxt(o.ts)}</small></span><b><span class="pill ${OST[o.st][1]}">${OST[o.st][0]}</span></b></div>`).join(''):`<p style="color:var(--mut);margin:0">${empty}</p>`}</div>`;
+const ordStatusCard=(title,L,empty)=>`<div class="card" style="margin-top:16px"><h2>${title}</h2>${L.length?L.slice().sort((a,b)=>b.ts-a.ts).map(o=>`<div class="price"><span><b>${xe(o.t)}</b> · ${o.id} · ${xe(o.who)}<br><small style="color:var(--mut)">${o.items.map(([n,q])=>q+'× '+xe(n)).join(', ')}${o.note?' · '+xe(o.note):''} · ${agoTxt(o.ts)}</small></span><b><span class="pill ${OST[o.st][1]}">${OST[o.st][0]}</span></b></div>`).join(''):`<p style="color:var(--mut);margin:0">${empty}</p>`}</div>`;
 const _vk=V.kasir;V.kasir=()=>_vk()+ordStatusCard('Status pesanan dapur <span class="code">D-01</span>',ordsOf(curT).filter(o=>o.st!=='antar'),'Tidak ada pesanan yang sedang diproses.');
 const _vp=V.pesan;V.pesan=()=>{const h=_vp();if(role()==='tamu'&&member)return h+ordStatusCard('Pesanan saya',ordsOf(curT).filter(o=>o.who===member.nama),'Belum ada pesanan. Status Baru, Diproses, Siap, lalu Diantar akan muncul di sini.');if(posMeja)return h+ordStatusCard('Status pesanan '+xe(posMeja),ordsOf(curT).filter(o=>o.t===posMeja),'Belum ada pesanan untuk meja ini.');return h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ost]');if(!b||!ordCanAct())return;const[id,st]=b.dataset.ost.split('|'),o=ordsOf(curT).find(x=>x.id===id);if(!o)return;o.st=st;const nm=staff?staff.nama.split(' ')[0]:'';o.log.push(`${OST[st][0]} ${hhmm(Date.now())}${nm?' oleh '+nm:''}`);toast(st==='antar'?`${o.id} sudah diantar ke ${o.t}`:`${o.id} ${o.t}: ${OST[st][0]}`);rerender()});
@@ -1782,7 +1784,9 @@ document.addEventListener('change',e=>{if(e.target.id!=='rkD')return;rkD=e.targe
 
 /* launching tenant (owner) */
 TEN[0].launch={at:'2026-11-02',by:'Hendra Gunawan'};
-const apkUrl=t=>`${WEBU}cafe-mahjong.apk`,pwaUrl=t=>`https://${prodUrl(t)}`;
+let APKM='';if(window.CMB&&CMB.latestApp)CMB.latestApp().then(a=>{if(a&&a.url)APKM=a.url}).catch(()=>{});
+// APK umum terbaru dari server (diunggah workflow Build APK); file di website hanya cadangan
+const apkUrl=t=>APKM||`${WEBU}cafe-mahjong.apk`,pwaUrl=t=>`https://${prodUrl(t)}`;
 const apkSig=t=>{let h=5381;const s=(t.n||'')+'|'+(t.logo||'');for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)},apkOk=t=>!!(t.apk&&t.apk.url&&t.apk.sig===apkSig(t)),tApk=t=>t.apk&&t.apk.url?t.apk.url:apkUrl(t);
 const apkKick=()=>{if(CLOUD&&window.CMB&&CMB.apkTrigger)setTimeout(()=>CMB.apkTrigger(),5000)};
 const apkSt=t=>{if(!CLOUD)return '';if(!t.on)return '<br><small style="color:var(--mut)">APK dibuat setelah tenant aktif</small>';if(!t.logo)return '<br><span class="pill p-warn" style="margin-top:4px">Belum ada logo toko · belum bisa dilaunching, APK dibuat setelah logo diunggah</span>';const a=t.apk;if(apkOk(t))return `<br><span class="pill p-ok" style="margin-top:4px">APK siap · versi ${xe(a.ver||'')} · ${xe(fmtD((a.at||'').slice(0,10)))}</span><br><a class="btn ghost sm" style="margin-top:4px;text-decoration:none" href="${xe(a.url)}" target="_blank" rel="noopener" download>Unduh APK ${xe(t.n)}</a>`;return `<br><span class="pill p-warn" style="margin-top:4px">APK ${a?'versi baru ':''}sedang dibuat, paling lama ±1 jam</span>${a&&a.url?`<br><a style="font-size:13px" href="${xe(a.url)}" target="_blank" rel="noopener">Unduh versi sebelumnya</a>`:''}`};
@@ -1900,6 +1904,7 @@ const BR={
   const B=structuredClone(p.bookings||{});(mine||[]).filter(b=>b.tenant===id).forEach(b=>{const L=B[b.date]=B[b.date]||[];const i=L.findIndex(x=>x.id===b.id);const v={...b};delete v.tenant;delete v.date;if(i>=0)L[i]=v;else L.push(v)});
   set('bookings',B)},
  setSession(p){
+  if((p&&p.id||'')!==sesUid){sesUid=p&&p.id||'';resetPilih()}
   if(!p){member=null;staff=null;ownerIn=false;curRole='tamu';return}
   if(p.role==='tamu'){staff=null;curRole='tamu';member={id:p.id,nama:p.nama,u:p.username,email:p.email,hp:p.hp,foto:p.foto||undefined,home:p.home_tenant||undefined};return}
   member=null;curRole=p.role;staff=ACCS.find(a=>a.id===p.id)||{id:p.id,u:p.username,email:p.email,role:p.role,nama:p.nama,t:p.tenant_id};
@@ -2320,7 +2325,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='pjPk'){PJ.
 views.splice(views.findIndex(x=>x.id==='jualjam'),0,{id:'poin',t:'Membership',s:'Member, poin & level',i:'star',r:['user','spv','admin'],g:'Operasional'});
 views.splice(views.findIndex(x=>x.id==='paketjam'),0,{id:'aturanpoin',t:'Aturan membership',s:'Poin, level & voucher',i:'star',r:['admin'],g:'Pengaturan cafe'});
 views.splice(views.findIndex(x=>x.id==='akun')+1,0,{id:'poinsaya',t:'Membership',s:'Poin & level saya',i:'star',r:['tamu'],g:'Utama'});
-const PO={cfg:{},cfgLd:{},q:'',res:null,sel:null,hist:null,busy:false,my:null,myErr:'',pick:null,ed:null};
+const PO={cfg:{},cfgLd:{},q:'',res:null,sel:null,hist:null,busy:false,my:null,myErr:'',pick:null,ed:null}
+// Pilihan member di Jual paket jam, poin, dan voucher milik akun yang sedang masuk: dikosongkan saat ganti akun
+let sesUid='';function resetPilih(){Object.assign(PJ,{q:'',res:null,sel:null,hist:null,pid:'',m:'',my:null,myErr:'',use:null,err:''});Object.assign(PO,{q:'',res:null,sel:null,hist:null,my:null,myErr:'',pick:null,ed:null});Object.assign(VC,{my:null,myFor:'',cek:null,i:-1,mem:null,memFor:''});};
 const PO_DEF={aktif:false,rp_per_poin:10000,poin_per_jam:0,nilai_poin:100,min_tukar:0,maks_persen:100,dasar:'poin',level:[],hadiah:[],voucher_hari:30};
 const poN=v=>Math.round(+v||0).toLocaleString('id-ID');
 const poAdm=()=>role()==='admin'||role()==='owner';
@@ -2570,7 +2577,8 @@ const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
    else if(k==='ab'||k==='ng'||k==='kb'){if(typeof v!=='boolean')throw new Error('Pilihan ronde tidak valid');o[k]=v}
    else if(k==='rb'||k==='tp'){if(!Array.isArray(v)||v.length!==4||v.some(x=>x!==0&&x!==1))throw new Error('Daftar riichi/tenpai tidak valid');o[k]=v.slice()}}return o};
  const P=f=>new Promise((ok,no)=>setTimeout(()=>{try{ok(f())}catch(e){no(e)}},60));
- const pasang=(o,r,k,u,oleh)=>{if(![0,1,2,3].includes(k))throw new Error('Nomor kursi tidak valid');if(!dalam24(r))throw new Error('Skor tamu hanya bisa digabungkan sampai 24 jam setelah game selesai');if(r.kursi[k].uid)throw new Error('Kursi ini sudah terhubung ke akun member');if(r.kursi.some(x=>x.uid===u))throw new Error('Member ini sudah ada di kursi lain pada game ini');
+ const lain=(o,r,u)=>{const x=Object.values(o).find(y=>y.token!==r.token&&aktif(y)&&y.kursi.some(z=>z.uid===u));if(x)throw new Error((ACCS.find(a=>a.u===u)||{}).nama+' sudah duduk di '+x.meja+' Kursi '+(x.kursi.findIndex(z=>z.uid===u)+1)+'. Berdiri dulu dari kursi itu, baru duduk di kursi lain.')};
+ const pasang=(o,r,k,u,oleh)=>{if(![0,1,2,3].includes(k))throw new Error('Nomor kursi tidak valid');if(!dalam24(r))throw new Error('Skor tamu hanya bisa digabungkan sampai 24 jam setelah game selesai');if(r.kursi[k].uid)throw new Error('Kursi ini sudah terhubung ke akun member');if(r.kursi.some(x=>x.uid===u))throw new Error('Member ini sudah ada di kursi lain pada game ini');if(aktif(r))lain(o,r,u);
   const a=ACCS.find(x=>x.u===u)||{};const x={n:nm(String(a.nama||u).replace(/[<>"'&`]/g,''),k),uid:u,u};if(typeof r.kursi[k].o==='number')x.o=r.kursi[k].o;(r.log=r.log||[]).push({at:Date.now(),oleh,t:'gabung',k,dari:r.kursi[k].n,ke:u});r.kursi=r.kursi.map((y,i)=>i===k?x:y);save(o,r);return js(r)};
  return {
   myId:()=>me(),
@@ -2578,6 +2586,10 @@ const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
    const o=db();let r=Object.values(o).find(x=>x.tenant===tid&&x.meja===meja&&aktif(x));if(r)return js(r);const t=tOf(tid)||{};
    r={token:hx(),tenant:tid,slug:t.slug||'',cafe:t.n||'',meja,status:'aktif',rule:RU.includes(ru)?ru:'sederhana',kursi:[0,1,2,3].map(k=>({n:nm(ks&&ks[k],k)})),rounds:[],rcfg:{n:null,rw:-1},pemula:false,catat:false,versi:0,at:Date.now()};save(o,r);return js(r)}),
   skorLihat:t=>P(()=>{const r=db()[t];return r?js(r):null}),
+  skorKursi:(tid,meja)=>P(()=>{const t=tOf(tid)||{},T=tables.find(x=>x.n===meja&&(x.st==='play'||x.st==='bill'));if(!T)return {status:'kosong',meja,cafe:t.n||'',slug:t.slug||'',tenant:tid};
+   const o=db();let r=Object.values(o).find(x=>x.tenant===tid&&x.meja===meja&&aktif(x));
+   if(!r){r={token:hx(),tenant:tid,slug:t.slug||'',cafe:t.n||'',meja,status:'aktif',rule:'sederhana',kursi:[0,1,2,3].map(k=>({n:nm(k?'':String(T.who||'').replace(/[<>"'&`]/g,'').split(/[+,(]/)[0],k)})),rounds:[],rcfg:{n:null,rw:-1},pemula:false,catat:false,versi:0,at:Date.now()};save(o,r)}
+   return {...js(r),token:r.token}}),
   skorAktif:tid=>P(()=>Object.values(db()).filter(x=>x.tenant===tid&&aktif(x)).map(js)),
   skorSimpan:(t,ops)=>P(()=>{const[o,r]=get(t),st=isSt(),u=me(),saya=r.kursi.findIndex(x=>u&&x.uid===u);if(!st&&!(r.catat&&saya>=0))throw new Error('Skor meja ini dicatat oleh kasir. Minta kasir mengizinkan pemain mencatat skor.');if(!st&&r.mode==='wasit')throw new Error('Mode wasit: hand dicatat oleh wasit atau staf. Tekan Panggil wasit.');
    const now=Date.now(),who=st?(staff?staff.nama:'Staf'):(member&&member.nama)||u,L=r.log=r.log||[],lg=e=>{L.push({at:now,oleh:who,...e});if(L.length>200)L.splice(0,L.length-200)};
@@ -2607,7 +2619,7 @@ const SKD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
   skorKlaim:(t,k)=>P(()=>{const u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu');const o=db(),r=o[t];if(!r)throw new Error('QR kursi tidak valid');return pasang(o,r,k,u,(member&&member.nama||u)+' (klaim sendiri)')}),
   skorGabung:(tid,id,k,un)=>P(()=>{if(!isSt())throw new Error('Hanya staf cafe ini');const o=db(),r=o[id];if(!r||r.tenant!==tid)throw new Error('Sesi skor tidak ditemukan');const a=ACCS.find(x=>x.role==='tamu'&&x.u.toLowerCase()===String(un||'').toLowerCase());if(!a)throw new Error('Member dengan username itu tidak ditemukan');return pasang(o,r,k,a.u,staff?staff.nama:'Staf')}),
 
-  skorDuduk:(t,k)=>P(()=>{const[o,r]=get(t),u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu untuk duduk di kursi');const x=r.kursi[k];if(x.uid&&x.uid!==u)throw new Error('Kursi ini sudah dipakai akun lain. Pilih kursi lain atau minta kasir mengosongkannya.');
+  skorDuduk:(t,k)=>P(()=>{const[o,r]=get(t),u=me();if(!u||role()!=='tamu')throw new Error('Masuk akun member dulu untuk duduk di kursi');const x=r.kursi[k];if(x.uid&&x.uid!==u)throw new Error('Kursi ini sudah dipakai akun lain. Pilih kursi lain atau minta kasir mengosongkannya.');lain(o,r,u);
    r.kursi=r.kursi.map((y,i)=>i===k?{n:nm(String(member.nama||u).replace(/[<>"'&`]/g,''),i),uid:u,u}:y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
   skorLepas:t=>P(()=>{const[o,r]=get(t),u=me();r.kursi=r.kursi.map((y,i)=>y.uid===u?{n:'Pemain '+(i+1)}:y);save(o,r);return js(r)}),
   skorTutup:(tid,meja)=>P(()=>{const o=db();let n=0;Object.values(o).forEach(r=>{if(r.tenant===tid&&r.meja===meja&&r.status==='aktif'){r.status='tutup';r.tutupAt=Date.now();save(o,r);n++}});return n}),
@@ -2640,7 +2652,7 @@ function skDiff(a,b){const ops=[],A=new Map(a.rounds.map(r=>[r.id,JSON.stringify
  if(JSON.stringify(a.rcfg)!==JSON.stringify(b.rcfg)||a.pemula!==b.pemula)ops.push({t:'meta',rcfg:b.rcfg,pemula:b.pemula});
  if(SKB&&SKB.d&&SKB.d.staf)b.players.forEach((n,k)=>{if(n!==a.players[k])ops.push({t:'kursi',k,n})});if(AL)ops.forEach(o=>{if(o.t==='del'||o.t==='upd'||o.t==='reset')o.alasan=AL});return ops}
 // dipanggil setelah setiap render: kirim perubahan papan lokal ke server
-function skPush(){if(!SKB||!SKB.d||SKB.busy)return;if(!SKB.d.boleh){if(SKB.base&&JSON.stringify(skSnap())!==SKB.base)skApply(SKB.d);return}
+function skPush(){if(!SKB||!SKB.d||SKB.busy)return;if(!SKB.d.boleh){if(SKB.base&&JSON.stringify(skSnap())!==SKB.base){skApply(SKB.d);toast('Skor meja ini dicatat kasir. Minta kasir mengizinkan pemain mencatat skor.');skIdle()}return}
  const a0=JSON.parse(SKB.base);if(a0.rule!==rule&&rounds.length&&rounds.some(r=>!r.id))rounds=[];
  rounds.forEach(r=>{if(!r.id)r.id=skRid()});players.forEach((n,i)=>{const c=skClean(n)||('Pemain '+(i+1));if(c!==n)players[i]=c});
  const cur=skSnap(),cj=JSON.stringify(cur);if(cj===SKB.base)return;const ops=skDiff(a0,cur);if(!ops.length){SKB.base=cj;return}
@@ -2684,7 +2696,8 @@ function skvStart(){const q=new URLSearchParams(location.search),t=(q.get('skor'
 function skvOn(){if(!SKV.tok)return;if(SKV.un&&SKV.on===SKV.tok)return;skvOff();SKV.on=SKV.tok;const t=SKV.tok;SKV.un=SKA.skorDengar(t,p=>{if(p.sub){SKV.live=p.sub==='SUBSCRIBED';return}skvTarik()});
  SKV.iv=setInterval(()=>{if(!document.hidden)skvTarik()},SKV.live?15000:4000);skvTarik()}
 function skvOff(){try{SKV.un&&SKV.un()}catch(_){}SKV.un=null;SKV.on='';clearInterval(SKV.iv)}
-function skvTarik(){if(!SKV.tok||SKV.busy)return;SKV.busy=true;const t=SKV.tok;SKA.skorLihat(t).then(d=>{SKV.busy=false;if(SKV.tok!==t)return;const was=JSON.stringify(SKV.d);SKV.d=d||{status:'hilang'};SKV.err='';if(JSON.stringify(SKV.d)!==was&&/lihatskor$/.test(location.hash))skIdle()})
+function skvTarik(){if(!SKV.tok||SKV.busy)return;SKV.busy=true;const t=SKV.tok;SKA.skorLihat(t).then(d=>{SKV.busy=false;if(SKV.tok!==t)return;const was=JSON.stringify(SKV.d);SKV.d=d||{status:'hilang'};SKV.err='';const ak=SKV.auto;if(ak>=0&&d&&d.status==='aktif'&&member&&role()==='tamu'){SKV.auto=-1;const ke=x=>{if(SKV.tok!==t)return;SKV.d=x;if(!x||x.saya!==ak||!x.token){skIdle();return}skPasang(x);skTab='papan';toast('Kamu duduk di '+x.meja+' · Kursi '+(ak+1)+' sebagai '+x.kursi[ak].n);const s=ctxSlug();location.hash=(s?s+'-':'')+'skor';skIdle()};
+ if(d.saya===ak)ke(d);else SKA.skorDuduk(t,ak).then(ke).catch(err=>{toast(err.message);skIdle()})}if(JSON.stringify(SKV.d)!==was&&/lihatskor$/.test(location.hash))skIdle()})
  .catch(err=>{SKV.busy=false;SKV.err=err.message;if(/lihatskor$/.test(location.hash))skIdle()})}
 V.lihatskor=()=>{skvStart();if(!SKV.tok)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">Scan QR di kursi meja mahjong dengan kamera HP untuk melihat skor meja itu secara langsung.</p></div>`;
  skvOn();const d=SKV.d;if(!d)return `<h1>Skor meja</h1><div class="card" style="max-width:560px"><p style="margin:0">${SKV.err?xe(SKV.err):'Memuat skor meja...'}</p></div>`;
@@ -3712,7 +3725,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='bpImg'||!
 setInterval(()=>{try{if(role()==='tamu'&&member&&/poinsaya$|saldojam$/.test(location.hash)&&!document.hidden){const was=JSON.stringify(BP.mine);BPA.saya().then(L=>{if(JSON.stringify(L||[])!==was){const act=(L||[]).some(x=>x.status==='aktif'&&!(JSON.parse(was||'[]')||[]).some(y=>y.id===x.id&&y.status==='aktif'));BP.mine=L||[];if(act){PJ.my=null;PJ.myFor=''}rerender()}}).catch(()=>{})}}catch(_){}},15000);
 // ---------- Panggil staf: "Pesan makanan" langsung ke menu pesan ----------
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lym="pesan"],[data-lyq="pesan"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
- const m=b.dataset.lym?(($('#lyMM')||{}).value||LY.meSel||''):((SKV.d&&SKV.d.meja)||'');if(m)posMeja=m;const s=ctxSlug();location.hash=(s?s+'-':'')+'pesan'},true);
+ const m=b.dataset.lym?(($('#lyMM')||{}).value||LY.meSel||''):((SKV.d&&SKV.d.meja)||'');if(m)posMeja=m;posKursi=!b.dataset.lym&&m&&SKV.k>=0?{m,k:SKV.k+1}:{m:'',k:0};const s=ctxSlug();location.hash=(s?s+'-':'')+'pesan'},true);
 // ---------- Scan QR meja dengan kamera ----------
 const QS={on:false,stop:null};
 function qsMeja(txt){const s=String(txt||'').trim();if(!s)return Promise.resolve('');let u=null;try{u=new URL(s,location.href)}catch(_){}
@@ -3720,12 +3733,16 @@ function qsMeja(txt){const s=String(txt||'').trim();if(!s)return Promise.resolve
  if(pm&&byName(pm))return Promise.resolve(byName(pm));if(byName(s))return Promise.resolve(byName(s));
  const tok=u&&(u.searchParams.get('skor')||'').toLowerCase();if(tok&&/^[a-f0-9]{32}$/.test(tok))return SKA.skorLihat(tok).then(d=>d&&d.meja?byName(d.meja)||d.meja:'').catch(()=>'');return Promise.resolve('')}
 function qsClose(){if(QS.stop)try{QS.stop()}catch(_){}QS.stop=null;QS.on=false}
-function qsHasil(txt){qsMeja(txt).then(m=>{if(!m){toast('QR ini bukan QR meja cafe ini. Pilih meja dari daftar.');return}qsClose();closeDlg();posMeja=m;toast('QR terbaca: '+m);rerender()})}
-function qsOpen(){openDlg(`<h2>Scan QR meja</h2><p style="margin-top:0">Arahkan kamera ke QR di meja atau kursi.</p><div class="qsv"><video id="qsV" playsinline muted autoplay></video><i></i></div><p class="note" id="qsMsg">Membuka kamera...</p>
+function qsHasil(txt){if(QS.mode==='kursi'){kqScan(txt);return}qsMeja(txt).then(m=>{if(!m){toast('QR ini bukan QR meja cafe ini. Pilih meja dari daftar.');return}qsClose();closeDlg();posMeja=m;
+ let u=null;try{u=new URL(String(txt).trim(),location.href)}catch(_){}const q=u?u.searchParams:new URLSearchParams(''),kq=parseInt(q.get('kursi')||'',10),kt=parseInt(q.get('k')??'-1',10),k=kq>=1&&kq<=4?kq:kt>=0&&kt<=3?kt+1:0;
+ posKursi=k?{m,k,n:''}:{m:'',k:0};toast('QR terbaca: '+m+(k?' · Kursi '+k:''));rerender();if(!k)return;
+ const tok=(q.get('skor')||'').toLowerCase(),pr=/^[a-f0-9]{32}$/.test(tok)?SKA.skorLihat(tok):SKA.skorKursi(curT,m);
+ pr.then(d=>{const x=d&&d.kursi&&d.kursi[k-1];if(posKursi.m!==m||posKursi.k!==k)return;posKursi.n=x&&!/^Pemain \d$/.test(x.n)?x.n:(member&&member.nama)||'';rerender()}).catch(()=>{})})}
+function qsOpen(mode){QS.mode=mode||'';openDlg(`<h2>Scan QR ${QS.mode?'kursi':'meja'}</h2><p style="margin-top:0">${QS.mode?'Arahkan kamera ke stiker QR di kursimu. Kamu langsung masuk ke meja dan kursi itu.':'Arahkan kamera ke QR di meja atau kursi.'}</p><div class="qsv"><video id="qsV" playsinline muted autoplay></video><i></i></div><p class="note" id="qsMsg">Membuka kamera...</p>
  <div class="row"><label class="btn ghost" style="cursor:pointer">Foto QR<input type="file" accept="image/*" capture="environment" id="qsF" hidden></label><button type="button" class="btn ghost" data-act="dlgx">Tutup</button></div>`);
  QS.on=true;const v=$('#qsV'),msg=$('#qsMsg');if(!CMB.qrLive){if(msg)msg.textContent='Kamera langsung tidak tersedia. Tekan Foto QR.';return}
  CMB.qrLive(v,qsHasil).then(stop=>{if(!QS.on||!$('#qsV')){stop();return}QS.stop=stop;if(msg)msg.textContent='Kamera aktif. QR akan terbaca otomatis.'}).catch(err=>{if(msg)msg.textContent=(err&&err.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera untuk aplikasi ini di pengaturan HP, atau tekan Foto QR.':'Kamera tidak bisa dibuka. Tekan Foto QR.')})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="scanqr"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();qsOpen()},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="scanqr"],[data-act="scankursi"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();qsOpen(b.dataset.act==='scankursi'?'kursi':'')},true);
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='qsF'||!t.files||!t.files[0])return;CMB.qrRead(t.files[0]).then(x=>{if(!x){toast('QR tidak terbaca. Coba foto lebih dekat dan terang.');return}qsHasil(x)}).catch(()=>toast('QR tidak terbaca'))});
 {const _c=closeDlg;closeDlg=(...a)=>{qsClose();return _c(...a)}}
 document.addEventListener('click',e=>{if(QS.on&&e.target.closest('[data-act="dlgx"]'))qsClose()},true);
@@ -3826,16 +3843,44 @@ views.splice(views.findIndex(x=>x.id==='kasir')+1,0,{id:'denah',t:'Denah meja',s
 function dnSave(c){XC.denah={areas:c.areas,pos:c.pos};saveT();rerender()}
 // ---------- poster daftar member + stiker QR meja ----------
 const pqMejaUrl=n=>{const t=tOf(curT)||{};return WEBU+'?meja='+encodeURIComponent(n)+'#'+(t.slug||'')+'-pesan'};
+const pqKursiUrl=(n,k)=>{const t=tOf(curT)||{};return WEBU+'?meja='+encodeURIComponent(n)+'&kursi='+k+'#'+(t.slug||'')+'-kursiqr'};
 const pqDaftarUrl=()=>{const t=tOf(curT)||{};return WEBU+'#'+(t.slug||'')+'-akun'};
 let pqMode='poster';
 V.posterqr=()=>{const t=tOf(curT)||{},nm=t.n||tName(curT)||'Cafe Mahjong';
- return `<h1>Poster & stiker QR</h1><p class="sub">Cetak poster pendaftaran member (A5/A6) dan stiker QR meja (12 per kertas A4). QR meja membuka menu Pesan F&B dengan meja sudah terpilih.</p>
- <div class="row no-print" style="gap:8px;margin-bottom:12px"><div class="tabs" style="margin:0"><button type="button" class="cat ${pqMode==='poster'?'on':''}" data-op="pqm" data-opv="poster">Poster daftar member</button><button type="button" class="cat ${pqMode==='meja'?'on':''}" data-op="pqm" data-opv="meja">Stiker QR meja</button></div><button type="button" class="btn red" data-op="pqprint">Cetak</button></div>
+ return `<h1>Poster & stiker QR</h1><p class="sub">Cetak poster pendaftaran member (A5/A6), stiker QR meja, dan stiker QR kursi (12 per kertas A4). QR meja membuka menu Pesan F&B dengan meja sudah terpilih. QR kursi membuka skor pemain di kursi itu dan pesan menu.</p>
+ <div class="row no-print" style="gap:8px;margin-bottom:12px"><div class="tabs" style="margin:0"><button type="button" class="cat ${pqMode==='poster'?'on':''}" data-op="pqm" data-opv="poster">Poster daftar member</button><button type="button" class="cat ${pqMode==='meja'?'on':''}" data-op="pqm" data-opv="meja">Stiker QR meja</button><button type="button" class="cat ${pqMode==='kursi'?'on':''}" data-op="pqm" data-opv="kursi">Stiker QR kursi</button></div><button type="button" class="btn red" data-op="pqprint">Cetak</button></div>
  <div class="printarea">${pqMode==='poster'?`<div class="pqposter"><b class="pqcafe">${xe(nm)}</b><h2>Daftar member gratis</h2><p>Kumpulkan poin, booking meja online, beli paket jam, dan pantau skor dari HP.</p>${CMB.qrSvg(pqDaftarUrl(),260)}<p class="pqstep">1. Scan QR dengan kamera HP<br>2. Isi nama, nomor HP, dan email<br>3. Masukkan kode OTP dari email</p><small>${xe(pqDaftarUrl())}</small></div>`
+ :pqMode==='kursi'?`<p class="note no-print">4 stiker per meja: Kursi 1 untuk Pemain 1, Kursi 2 untuk Pemain 2, dan seterusnya. Tempel di sandaran kursi sesuai urutan papan skor (Kursi 1 = Timur di awal permainan). Stiker ini tidak perlu dicetak ulang: saat meja sedang main, scan membuka skor meja itu dengan kursi sudah terpilih, lengkap dengan tombol pesan menu dan panggil staf.</p><div class="pqgrid">${tables.flatMap(x=>[1,2,3,4].map(k=>`<div class="pqst"><b>${xe(x.n)} · Kursi ${k}</b>${CMB.qrSvg(pqKursiUrl(x.n,k),130)}<small>Pemain ${k} · Scan untuk skor & pesan menu<br>${xe(nm)}</small></div>`)).join('')}</div>`
  :`<div class="pqgrid">${tables.map(x=>`<div class="pqst"><b>${xe(x.n)}</b>${CMB.qrSvg(pqMejaUrl(x.n),130)}<small>Scan untuk pesan F&B<br>${xe(nm)}</small></div>`).join('')}</div>`}</div>`};
-views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'posterqr',t:'Poster & stiker QR',s:'Daftar member, QR meja',i:'grid',r:['spv','admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'posterqr',t:'Poster & stiker QR',s:'Daftar member, QR meja & kursi',i:'grid',r:['spv','admin'],g:'Pengaturan cafe'});
 // QR meja: buka menu pesan dengan meja terpilih
 {const q=new URLSearchParams(location.search).get('meja');if(q){const _p=V.pesan;let done=false;V.pesan=(...a)=>{if(!done&&!posMeja){const t=tables.find(x=>x.n.toLowerCase()===q.toLowerCase());if(t){posMeja=t.n;done=true}}return _p(...a)}}}
+// Stiker QR kursi permanen: ambil papan skor sesi meja yang sedang main, lalu buka halaman skor dengan kursi terpilih
+const KQ={m:'',k:0,d:null,err:'',busy:false};
+function kqStart(){const q=new URLSearchParams(location.search),m=(q.get('meja')||'').trim().slice(0,60),k=parseInt(q.get('kursi')||'',10);if(m&&k>=1&&k<=4&&location.search!==KQ.q){KQ.q=location.search;KQ.m=m;KQ.k=k;KQ.d=null;KQ.err=''}}
+function kqLoad(){if(KQ.busy||!KQ.m||!curT)return;KQ.busy=true;const m=KQ.m;SKA.skorKursi(curT,m).then(d=>{KQ.busy=false;if(KQ.m!==m)return;KQ.d=d||{status:'kosong',meja:m};KQ.err='';
+ if(d&&d.status==='aktif'&&d.token){SKV.tok=d.token;SKV.k=KQ.k-1;SKV.d=null;SKV.auto=KQ.auto?KQ.k-1:-1;KQ.auto=false;try{sessionStorage.setItem('cm-skor-tok',d.token+'|'+(KQ.k-1))}catch(_){}const s=ctxSlug();location.hash=(s?s+'-':'')+'lihatskor';return}
+ if(/kursiqr$/.test(location.hash))skIdle()}).catch(e=>{KQ.busy=false;KQ.err=e.message;if(/kursiqr$/.test(location.hash))skIdle()})}
+V.kursiqr=()=>{kqStart();if(!KQ.m)return `<h1>QR kursi</h1><div class="card" style="max-width:560px"><p style="margin:0">Scan stiker QR di kursi meja mahjong dengan kamera HP untuk melihat skor dan memesan menu.</p></div>`;
+ if(!KQ.d&&!KQ.err){kqLoad();return `<h1>${xe(KQ.m)} · Kursi ${KQ.k}</h1><div class="card" style="max-width:560px"><p style="margin:0">Membuka skor meja...</p></div>`}
+ const T=tables.find(t=>t.n===KQ.m);
+ return `<h1>${xe(KQ.m)} · Kursi ${KQ.k}</h1><p class="sub">Pemain ${KQ.k}</p><div class="card" style="max-width:560px"><h2 style="margin-top:0">${KQ.err?'Skor meja belum bisa dibuka':'Meja ini belum dimulai'}</h2><p style="color:var(--mut)">${KQ.err?xe(KQ.err):'Skor dan pesanan tersambung ke kursi ini begitu kasir memulai meja. Sudah duduk? Minta kasir memulai meja, lalu tekan Cek lagi.'}</p>
+ <div class="row" style="gap:8px"><button type="button" class="btn red" data-kqlagi="1">Cek lagi</button>${T?`<button type="button" class="btn ghost" data-kqpesan="1">Lihat menu</button>`:''}</div></div>`};
+// Scan QR kursi dari menu Skor: stiker kursi atau QR kursi kasir -> langsung ke meja & kursi itu (member otomatis duduk)
+function kqScan(txt){let u=null;try{u=new URL(String(txt||'').trim(),location.href)}catch(_){}const q=u?u.searchParams:new URLSearchParams(''),m=(q.get('meja')||'').trim().slice(0,60),k=parseInt(q.get('kursi')||'',10),tok=(q.get('skor')||'').toLowerCase(),kk=parseInt(q.get('k')??'-1',10);
+ const sl=u&&(u.hash.slice(1).match(/^(.*)-(kursiqr|lihatskor)$/)||[])[1],my=(tOf(curT)||{}).slug||'';
+ if(!(m&&k>=1&&k<=4)&&!/^[a-f0-9]{32}$/.test(tok)){toast('Ini bukan QR kursi. Scan stiker QR yang ada di kursi.');return}
+ if(sl&&my&&sl!==my){toast('QR kursi ini milik cafe lain');return}
+ qsClose();closeDlg();const s=ctxSlug();
+ if(m){KQ.m=m;KQ.k=k;KQ.d=null;KQ.err='';KQ.auto=true;location.hash=(s?s+'-':'')+'kursiqr';rerender();return}
+ SKV.tok=tok;SKV.k=kk>=0&&kk<=3?kk:-1;SKV.d=null;SKV.auto=SKV.k;try{sessionStorage.setItem('cm-skor-tok',tok+'|'+SKV.k)}catch(_){}location.hash=(s?s+'-':'')+'lihatskor'}
+{const _v=V.skor;V.skor=(...a)=>{const h=_v(...a);if(SKB&&SKB.d)return h;const c=`<div class="card no-print" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="flex:1;min-width:200px"><h2 style="margin:0">Duduk di meja</h2><small style="color:var(--mut)">Scan stiker QR di kursimu. Kamu langsung masuk ke meja dan kursi itu, dan skornya tersambung.</small></div><button type="button" class="btn red" data-act="scankursi">Scan QR kursi</button></div></div>`;const i=h.indexOf('</p>');return i>=0?h.slice(0,i+4)+c+h.slice(i+4):c+h}}
+// Pesan F&B: tampilkan kursi dan nama pemain hasil scan QR kursi di bawah pilihan meja
+{const _vp=V.pesan;V.pesan=(...a)=>{const h=_vp(...a);if(!posKursi.k||posKursi.m!==posMeja)return h;const i=h.indexOf('</label>',h.indexOf('id="posSel"'));if(i<0)return h;
+ return h.slice(0,i+8)+`<p class="pqkursi" style="margin:-6px 0 12px"><span class="pill p-ok">${xe(posMeja)} · Kursi ${posKursi.k}</span>${posKursi.n?` <b>${xe(posKursi.n)}</b>`:''}</p>`+h.slice(i+8)}}
+views.push({id:'kursiqr',t:'QR kursi',s:'Skor & pesan dari kursi',i:'star',r:['tamu','user','spv','admin','dapur','owner'],hide:true});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kqlagi],[data-kqpesan]');if(!b)return;
+ if(b.dataset.kqlagi){KQ.d=null;KQ.err='';rerender()}else{posMeja=KQ.m;posKursi={m:KQ.m,k:KQ.k};const s=ctxSlug();location.hash=(s?s+'-':'')+'pesan'}});
 // ---------- printer ----------
 const prList=()=>LSJ('cm-printer',[]),prSave=L=>LSS('cm-printer',L);
 const PR_USE={struk:'Struk kasir',dapur:'Tiket dapur',bar:'Tiket bar'};
