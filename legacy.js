@@ -3826,22 +3826,25 @@ function stpOk(id,ok){const x=stpL().find(z=>z.id===id);if(!x)return;XC.stp=stpL
  return (adm||XC.stkAppr||P.length)?h.replace(/(<\/p>)/,'$1'+card):h}}
 // ---------- denah & lantai ----------
 const DNM={edit:false,a:0,sel:''};
-const dnCfg=()=>{const d=XC.denah||{};return {areas:Array.isArray(d.areas)&&d.areas.length?d.areas:['Lantai 1'],pos:d.pos&&typeof d.pos==='object'?d.pos:{}}};
-const DN_W=10,DN_H=7;
+// Satu meja = satu kotak besar (dulu 2x2 kotak kecil). Jumlah kotak per area = batas meja per area (bawaan 20, bisa diubah admin).
+const dnCfg=()=>{const d=XC.denah||{};return {areas:Array.isArray(d.areas)&&d.areas.length?d.areas:['Lantai 1'],pos:d.pos&&typeof d.pos==='object'?d.pos:{},max:Math.min(60,Math.max(4,parseInt(d.max,10)||20))}};
+const DN_W=5;
+const dnSlot=p=>p.s?{x:p.x,y:p.y}:{x:p.x>>1,y:p.y>>1}; // posisi lama (grid 10x7) dipetakan ke kotak besar
 function dnTile(t){const i=tables.indexOf(t),r=t.st==='play'?remain(t):null,cls=t.st==='free'?'free':t.st==='play'?(r<=15?'warn':'play'):t.st==='bill'?'bill':'book';
  return `<button type="button" class="dnt ${cls} ${DNM.sel===t.n?'sel':''}" data-op="${DNM.edit?'dnsel':'dngo'}" data-opv="${DNM.edit?xe(t.n):i}"><b>${xe(t.n)}</b><small>${t.st==='free'?'Kosong':t.st==='play'?(r>0?'sisa '+hm(Math.round(r)):'lewat waktu'):t.st==='bill'?'Menunggu bayar':'Booking '+xe(t.at||'')}</small></button>`}
-V.denah=()=>{const c=dnCfg(),A=c.areas,a=Math.min(DNM.a,A.length-1),adm=['spv','admin','owner'].includes(role()),grid=[];
- for(let y=0;y<DN_H;y++)for(let x=0;x<DN_W;x++){const t=tables.find(z=>{const p=c.pos[z.n];return p&&p.a===a&&p.x===x&&p.y===y});grid.push(t?dnTile(t):`<div class="dnc" ${DNM.edit?`data-op="dnput" data-opv="${x}|${y}"`:''}></div>`)}
- const loose=tables.filter(t=>!c.pos[t.n]);
+V.denah=()=>{const c=dnCfg(),A=c.areas,a=Math.min(DNM.a,A.length-1),adm=['spv','admin','owner'].includes(role()),grid=[],at={},placed=new Set();
+ tables.forEach(t=>{const p=c.pos[t.n];if(!p)return;const q=dnSlot(p),i=q.y*DN_W+q.x;if(q.x<DN_W&&i<c.max){if(p.a!==a){placed.add(t.n);return}if(!at[i]){at[i]=t;placed.add(t.n)}}});
+ for(let i=0;i<c.max;i++){const t=at[i];grid.push(t?dnTile(t):`<div class="dnc" ${DNM.edit?`data-op="dnput" data-opv="${i%DN_W}|${Math.floor(i/DN_W)}"`:''}></div>`)}
+ const loose=tables.filter(t=>!placed.has(t.n));
  return `<h1>Denah meja</h1><p class="sub">Meja ditaruh sesuai posisi asli per lantai atau area. Ketuk meja untuk membukanya di kasir.${adm?' Tekan Atur posisi untuk memindahkan meja.':''}</p>
  <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div class="tabs" style="margin:0">${A.map((n,k)=>`<button type="button" class="cat ${k===a?'on':''}" data-op="dna" data-opv="${k}">${xe(n)}</button>`).join('')}</div>
- ${adm?`<div class="row" style="gap:6px">${DNM.edit?`<button type="button" class="btn ghost sm" data-op="dnarea">Tambah area</button><button type="button" class="btn ghost sm" data-op="dnren">Ganti nama area</button>`:''}<button type="button" class="btn ${DNM.edit?'red':'ghost'} sm" data-op="dnedit">${DNM.edit?'Selesai mengatur':'Atur posisi'}</button></div>`:''}</div>
+ ${adm?`<div class="row" style="gap:6px">${DNM.edit?`<button type="button" class="btn ghost sm" data-op="dnarea">Tambah area</button><button type="button" class="btn ghost sm" data-op="dnren">Ganti nama area</button><button type="button" class="btn ghost sm" data-op="dnmax">Maks. ${c.max} meja per area</button>`:''}<button type="button" class="btn ${DNM.edit?'red':'ghost'} sm" data-op="dnedit">${DNM.edit?'Selesai mengatur':'Atur posisi'}</button></div>`:''}</div>
  ${DNM.edit?`<p class="note">${DNM.sel?'Ketuk kotak kosong untuk menaruh <b>'+xe(DNM.sel)+'</b>, atau <button type="button" class="btn ghost sm" data-op="dnlepas">Lepas dari denah</button>':'Pilih meja (di denah atau di daftar Belum ditaruh), lalu ketuk kotak kosong.'}</p>`:''}
  <div class="dng" style="--w:${DN_W}">${grid.join('')}</div>
  <div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>Kosong</span><span><i style="background:var(--felt2)"></i>Sedang main</span><span><i style="background:var(--amber)"></i>Sisa 15 menit / menunggu bayar</span><span><i style="background:var(--red)"></i>Booking</span></div>
  ${loose.length?`<div class="card" style="margin-top:12px"><h2>Belum ditaruh di denah (${loose.length})</h2><div class="row" style="gap:6px;flex-wrap:wrap">${loose.map(dnTile).join('')}</div></div>`:''}`};
 views.splice(views.findIndex(x=>x.id==='kasir')+1,0,{id:'denah',t:'Denah meja',s:'Posisi meja per lantai',i:'grid',r:['user','spv','admin'],g:'Operasional'});
-function dnSave(c){XC.denah={areas:c.areas,pos:c.pos};saveT();rerender()}
+function dnSave(c){XC.denah={areas:c.areas,pos:c.pos,max:c.max};saveT();rerender()}
 // ---------- poster daftar member + stiker QR meja ----------
 const pqMejaUrl=n=>{const t=tOf(curT)||{};return WEBU+'?meja='+encodeURIComponent(n)+'#'+(t.slug||'')+'-pesan'};
 const pqKursiUrl=(n,k)=>{const t=tOf(curT)||{};return WEBU+'?meja='+encodeURIComponent(n)+'&kursi='+k+'#'+(t.slug||'')+'-kursiqr'};
@@ -3931,10 +3934,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-op],[data-
  else if(a==='stpok'||a==='stpno'){if(stCanEd())stpOk(v,a==='stpok')}
  else if(a==='dna'){DNM.a=+v;rerender()}else if(a==='dnedit'){DNM.edit=!DNM.edit;DNM.sel='';rerender()}else if(a==='dnsel'){DNM.sel=DNM.sel===v?'':v;rerender()}
  else if(a==='dngo'){selTable=+v;location.hash='kasir'}
- else if(a==='dnput'){if(!DNM.sel){toast('Pilih meja dulu');return}const c=dnCfg(),[x,y]=v.split('|').map(Number);c.pos={...c.pos,[DNM.sel]:{a:Math.min(DNM.a,c.areas.length-1),x,y}};DNM.sel='';dnSave(c)}
+ else if(a==='dnput'){if(!DNM.sel){toast('Pilih meja dulu');return}const c=dnCfg(),[x,y]=v.split('|').map(Number);c.pos={...c.pos,[DNM.sel]:{a:Math.min(DNM.a,c.areas.length-1),x,y,s:1}};DNM.sel='';dnSave(c)}
  else if(a==='dnlepas'){const c=dnCfg(),P={...c.pos};delete P[DNM.sel];c.pos=P;DNM.sel='';dnSave(c)}
  else if(a==='dnarea'){const c=dnCfg();if(c.areas.length>=6){toast('Maksimal 6 area');return}c.areas=[...c.areas,'Lantai '+(c.areas.length+1)];DNM.a=c.areas.length-1;dnSave(c)}
  else if(a==='dnren'){const c=dnCfg(),k=Math.min(DNM.a,c.areas.length-1);openDlg(`<h2>Ganti nama area</h2><label class="f"><span>Nama area</span><input id="dnN" maxlength="24" value="${xe(c.areas[k])}"></label><div class="row"><button type="button" class="btn red" data-op="dnrenok">Simpan</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`)}
+ else if(a==='dnmax'){const c=dnCfg();openDlg(`<h2>Maksimal meja per area</h2><p style="margin-top:0;color:var(--mut)">Jumlah kotak meja di setiap lantai atau area. Bawaan 20.</p><label class="f"><span>Jumlah meja (4 sampai 60)</span><input id="dnMax" type="number" min="4" max="60" value="${c.max}"></label><div class="row"><button type="button" class="btn red" data-op="dnmaxok">Simpan</button><button type="button" class="btn ghost" data-act="dlgx">Batal</button></div>`)}
+ else if(a==='dnmaxok'){const n=parseInt(($('#dnMax')||{}).value,10);if(!(n>=4&&n<=60)){toast('Isi angka 4 sampai 60');return}const c=dnCfg();c.max=n;closeDlg();dnSave(c);toast('Maksimal '+n+' meja per area')}
  else if(a==='dnrenok'){const n=($('#dnN').value||'').trim();if(!n||/[<>]/.test(n)){toast('Isi nama area');return}const c=dnCfg(),k=Math.min(DNM.a,c.areas.length-1);c.areas=c.areas.map((x,i)=>i===k?n:x);closeDlg();dnSave(c)}
  else if(a==='pqm'){pqMode=v;rerender()}else if(a==='pqprint'){document.body.classList.add('pqon');setTimeout(()=>{try{window.print()}catch(_){}setTimeout(()=>document.body.classList.remove('pqon'),500)},50)}
  else if(a==='pradd'){const n=($('#prN').value||'').trim(),use=[...document.querySelectorAll('.prU:checked')].map(x=>x.value);if(n.length<2||/[<>]/.test(n)){toast('Isi nama printer');return}if(!use.length){toast('Pilih minimal satu kegunaan');return}const L=prList();L.push({n,use,lebar:+$('#prW').value,via:$('#prV').value,auto:$('#prA').checked});prSave(L);toast('Printer '+n+' ditambahkan');rerender()}
