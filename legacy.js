@@ -2014,7 +2014,7 @@ const BR={
   if(p.tenant_id)this.useTenant(p.tenant_id)},
  goHome(){gateTo='';let t=null;if(curRole==='owner'){t=(window.APP_TENANT&&TEN.find(x=>x.slug===window.APP_TENANT))||TEN.find(x=>x.id===curT)||TEN.find(x=>x.on)||TEN[0];if(!t){if(location.hash!=='#tenant')location.hash='tenant';else render();return}ownerIn=true;this.useTenant(t.id)}else{if(staff&&staff.t)this.useTenant(staff.t);t=TEN.find(x=>x.id===curT)}const w=t&&t.slug?t.slug:'beranda';if(location.hash!=='#'+w)location.hash=w;else render()},
  applyCustomerOrder(o){const T=tables.find(t=>t.n===o.t);(o.items||[]).forEach(([n,q])=>{const m=menu.find(x=>x.n===n);if(!m)return;Object.entries(rOf(m)).forEach(([k,v])=>{if(stock[k])stock[k].q-=v*q});if(T&&T.st!=='free'){T.fb=T.fb||[];const ex=T.fb.find(x=>x[0]===m.n);ex?ex[1]+=q:T.fb.push([m.n,q,m.p])}});saveT()},
- resetCloud(){putA(TEN,[]);putA(ACCS,[]);putA(INV,[]);Object.keys(tStore).forEach(k=>delete tStore[k]);[ORDS,OPX,STADJ,tNotif,SALES,SKHIST,SHIFTS,REFS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));curT=''},
+ resetCloud(){putA(TEN,[]);putA(ACCS,[]);putA(INV,[]);Object.keys(tStore).forEach(k=>delete tStore[k]);[ORDS,OPX,STADJ,tNotif,SALES,SKHIST,SHIFTS,REFS,TGH].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));curT=''},
  pickFirstTenant(){if(TEN.some(t=>t.id===curT)||!TEN.length)return;const on=TEN.filter(x=>x.on),L=on.length?on:TEN;let pk='';try{pk=localStorage.getItem('cm_pick_t')||''}catch(_){}
   const nat=!!(window.__CM_TEST_NATIVE||window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
   const h0=decodeURIComponent(location.hash.slice(1)),bs=TEN.filter(x=>x.slug&&(h0===x.slug||h0.startsWith(x.slug+'-'))).sort((a,b)=>b.slug.length-a.slug.length)[0];const t=bs||L.find(x=>x.id===pk)||L[0];this.useTenant(t.id);if(bs)return;
@@ -3990,7 +3990,7 @@ function odDraw(L){let el=$('#odPop');if(!el){el=document.createElement('div');e
  <div class="row" style="gap:6px;margin-top:8px">${ordCanAct()?`<button type="button" class="btn red sm" data-op="odgo" data-opv="${o.id}">Mulai proses</button>`:''}<button type="button" class="btn ghost sm" data-op="odlihat">Lihat pesanan</button><button type="button" class="btn ghost sm" data-op="odx" data-opv="${o.id}">Oke</button></div></div>`}).join('')}
 setInterval(()=>{try{odTick()}catch(_){}},3000);
 // ---------- pita koneksi ----------
-function netBand(s){let el=document.getElementById('netSt');if(!el){el=document.createElement('div');el.id='netSt';el.className='netst';document.body.appendChild(el)}
+function netBand(s){if(CLOUD)return;/* aplikasi asli: src/cloud.js */let el=document.getElementById('netSt');if(!el){el=document.createElement('div');el.id='netSt';el.className='netst';document.body.appendChild(el)}
  el.textContent=s==='off'?'Tidak ada koneksi internet. Perubahan tetap tersimpan di perangkat dan dikirim saat tersambung lagi.':s==='on'?'Tersambung lagi. Menyinkronkan data...':'';el.classList.toggle('on',!!s);el.classList.toggle('ok',s==='on');if(s==='on')setTimeout(()=>{if(navigator.onLine&&el.classList.contains('ok')){el.classList.remove('on','ok');el.textContent=''}},4000)}
 window.addEventListener('offline',()=>netBand('off'));window.addEventListener('online',()=>netBand('on'));if(navigator.onLine===false)setTimeout(()=>netBand('off'),500);
 // ---------- cari menu ----------
