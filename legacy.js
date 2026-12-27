@@ -210,9 +210,10 @@ V.akun=()=>{if(member){return profHtml()}
 </form>
  ${CLOUD?'':`<div class="card scroll" style="max-width:760px;margin-top:14px"><h2 style="margin-bottom:4px">Akun contoh untuk mencoba</h2><p style="margin-top:0;color:var(--mut);font-size:14px">Hanya ada di prototipe. Tekan Pakai untuk mengisi form, lalu Masuk. Setiap cafe punya alamat sendiri: ${TEN.map(t=>`<a href="#${t.slug}">#${t.slug}</a>`).join(', ')}. Staf yang masuk dari alamat cafe lain dialihkan ke alamat cafenya.</p>
  <table class="t2" style="width:100%"><thead><tr><th>Level</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${ACCS.map((a,i)=>`<tr><td><b>${RL[a.role].replace(/ tenant$/,'')}</b></td><td style="font-size:14px;overflow-wrap:anywhere">${xe(a.u)}</td><td style="font-size:14px">${xe(a.pw)}</td><td><button type="button" class="btn ghost" style="padding:6px 12px;min-height:38px" data-demo="${i}">Pakai</button></td></tr>`).join('')}</tbody></table></div>`}`}`};
-const TN={E:'東',S:'南',W:'西',N:'北',C:'中',F:'發',P:'白'},SU={w:'萬',t:'筒',s:'條'};
+const TN={E:'Angin Timur',S:'Angin Selatan',W:'Angin Barat',N:'Angin Utara',C:'Naga merah',F:'Naga hijau',P:'Naga putih'},SU={w:'Wan',t:'Dot',s:'Bambu'},FB=['Plum','Anggrek','Krisan','Bambu'],MB=['Semi','Panas','Gugur','Dingin'];
+const tNama=c=>TN[c]||(c[0]==='f'?'Bunga '+c[1]+' '+FB[c[1]-1]:c[0]==='g'?'Musim '+c[1]+' '+MB[c[1]-1]:c[0]+' '+SU[c[1]]);
 const TILE_RE=/\d[wts]|[ESWNCFPJ]|[fg][1-4]/g;
-const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:c[0]==='f'||c[0]==='g'?`<span class="tt fl ${c[0]} ${low?'low':''}"><b>${c[1]}</b><i>${c[0]==='f'?'花':'季'}</i></span>`:TN[c]?`<span class="tt ${c==='C'?'r':c==='F'?'g':''} ${low?'low':''}">${TN[c]}</span>`:`<span class="tt s-${c[1]} ${low?'low':''}"><b>${c[0]}</b><i>${SU[c[1]]}</i></span>`;
+const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:`<span class="tt ${low?'low':''}"><svg viewBox="0 0 60 80" role="img" aria-label="${tNama(c)}"><use href="./ubin.svg#${c}"/></svg></span>`; // gambar dari scripts/buat-ubin.py
 const hand=(str,lowAt=-1,lg)=>{let k=0;const L=Array.isArray(lowAt)?lowAt:[lowAt];return `<div class="hand ${lg?'lg':''}">${str.trim().split(/\s+/).filter(Boolean).map(g=>`<span class="grp ${g[0]==='+'?'op':''}">${(g.match(TILE_RE)||[]).map(c=>{const fl=/^[fg]/.test(c),lw=!fl&&L.includes(k);if(!fl)k++;return tile(c,lw)}).join('')}</span>`).join('')}</div>`};
 const COMBOS={
  hk:[
@@ -506,8 +507,8 @@ let tFix=-1;
 const scanTok=()=>scanStr.trim().split(/\s+/).filter(Boolean).map(g=>({op:g[0]==='+',t:g.match(TILE_RE)||[]}));
 const scanJoin=G=>G.filter(g=>g.t.length).map(g=>(g.op?'+':'')+g.t.join('')).join(' ');
 const fixHand=()=>{let k=0,u=0;return `<div class="hand lg">${scanTok().map(g=>`<span class="grp ${g.op?'op':''}">${g.t.map(c=>{const fl=/^[fg]/.test(c),lw=!fl&&scanUnc.includes(u);if(!fl)u++;const i=k++;return `<button type="button" class="tfx ${tFix===i?'on':''}" data-tfix="${i}" aria-label="Ganti tile">${tile(c,lw)}</button>`}).join('')}</span>`).join('')}<button type="button" class="tfx add ${tFix===-2?'on':''}" data-tfix="-2" aria-label="Tambah tile">+</button></div>`};
-const PICK=[['Aksara','123456789'.split('').map(n=>n+'w')],['Bulatan','123456789'.split('').map(n=>n+'t')],['Bambu','123456789'.split('').map(n=>n+'s')],['Angin dan naga',['E','S','W','N','C','F','P']],['Joker dan bunga',['J','f1','f2','f3','f4','g1','g2','g3','g4']]];
-const fixPicker=()=>tFix===-1?'':`<div class="card" style="margin:10px 0;padding:12px;background:var(--bg2,#f4f1ea)"><b>${tFix===-2?'Pilih tile yang ditambahkan':'Ganti dengan tile'}</b>${PICK.map(([n,L])=>`<div style="margin-top:8px"><small style="color:var(--mut)">${n}</small><div class="hand" style="margin:4px 0 0">${L.map(c=>`<button type="button" class="tfx" data-tpick="${c}" aria-label="Pilih">${tile(c)}</button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:10px;gap:8px">${tFix>=0?'<button type="button" class="btn ghost" data-tpick="DEL">Hapus tile ini</button>':''}<button type="button" class="btn ghost" data-tpick="X">Batal</button></div></div>`;
+const PICK=[['Wan','123456789'.split('').map(n=>n+'w')],['Dot','123456789'.split('').map(n=>n+'t')],['Bambu','123456789'.split('').map(n=>n+'s')],['Angin dan naga',['E','S','W','N','C','F','P']],['Joker dan bunga',['J','f1','f2','f3','f4','g1','g2','g3','g4']]];
+const fixPicker=()=>tFix===-1?'':`<div class="card" style="margin:10px 0;padding:12px"><b>${tFix===-2?'Pilih tile yang ditambahkan':'Ganti dengan tile'}</b>${PICK.map(([n,L])=>`<div style="margin-top:8px"><small style="color:var(--mut)">${n}</small><div class="hand" style="margin:4px 0 0">${L.map(c=>`<button type="button" class="tfx" data-tpick="${c}" aria-label="Pilih">${tile(c)}</button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:10px;gap:8px">${tFix>=0?'<button type="button" class="btn ghost" data-tpick="DEL">Hapus tile ini</button>':''}<button type="button" class="btn ghost" data-tpick="X">Batal</button></div></div>`;
 const skFoto=()=>{const u=UNIT[fam()],X=ctxX(),E=scan==='done'?scanEv:null,tot=E?kTot():0,T=rule==='trad'?tCalc():null;
  const lines=!E?[]:rule==='orama'?oCalc().lines.map(([c,n,v])=>[`${c.no}. ${c.n}${n>1?' ×'+n:''}`,`${v} poin`]):rule==='trad'?TRP.filter(c=>tQ[c.id]).map(c=>[`${c.n}${tQ[c.id]>1?' ×'+tQ[c.id]:''}`,`${c.p*tQ[c.id]} poin`]).concat(TRD.filter(c=>tQ[c.id]).map(c=>[`${c.n}${tQ[c.id]>1?' ×'+tQ[c.id]:''}`,`×${2**tQ[c.id]}`])):Object.entries(cSel).filter(([,n])=>n>0).map(([i,n])=>{const c=COMBOS[fam()][i];return [`${c.n}${n>1?' ×'+n:''}`,`${c.f*n} ${u}`]});
  const nFl=E?E.H.fl.f.length+E.H.fl.g.length:0,TW=rule==='tw';
@@ -527,7 +528,7 @@ const skFoto=()=>{const u=UNIT[fam()],X=ctxX(),E=scan==='done'?scanEv:null,tot=E
  <button class="btn ghost" data-sk="kombinasi" style="margin-top:8px">Lihat atau ubah di Kombinasi</button>${winPanel(tot,'f')}`}`}
  <p class="note">Hasil foto langsung mengisi kalkulator di tab Kombinasi, jadi angkanya selalu sama. ${rule==='riichi'?'Deklarasi riichi, ':''}Cara dapat tile terakhir, tunggu tile, dan kejadian khusus lain tidak terlihat di foto; centang sendiri di tab Kombinasi.</p></div></div>`};
 V.skor=()=>`<h1>Hitung skor mahjong <span class="code">S-01 sampai S-06</span></h1><p class="sub">${SKB&&SKB.d?'Sesi '+xe(SKB.d.meja):'Sesi Meja 1'} · ${players.map(xe).join(', ')}. Skor berupa angka poin saja, tanpa rupiah.</p>${SKB&&SKB.d?skBindCard():skBindCard()+seatCard()}
- <div class="tabs">${[['papan','Papan skor'],['kombinasi','Kombinasi & nilai'],['foto','Foto tile']].map(([k,l])=>`<button class="cat ${skTab===k?'on':''}" data-sk="${k}">${l}</button>`).join('')}<a class="cat" href="#aturan" style="text-decoration:none">Aturan main</a></div>
+ <div class="tabs">${[['papan','Papan skor'],['kombinasi','Kombinasi & nilai'],['foto','Foto tile']].map(([k,l])=>`<button class="cat ${skTab===k?'on':''}" data-sk="${k}">${l}</button>`).join('')}<a class="cat" href="#aturan" style="text-decoration:none">Aturan & contekan ubin</a></div>
  ${skTab==='papan'?skorPapan():skTab==='kombinasi'?skKomb():skFoto()}`;
 
 
@@ -3466,13 +3467,22 @@ function tnQr(no,i){const t=tnCur();if(!t)return;const m=t.babak[no-1].meja[i],n
 // ---------- menu & tombol ----------
 if(!ico.trophy)ico.trophy='M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4';
 // ---------- Aturan main: ringkasan HK tanpa pangkat bergambar ubin + cari kombinasi ----------
-views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'aturan',t:'Aturan main',s:'Cara menang & nilai fan',i:'grid',r:['tamu','user','spv','admin'],g:()=>role()==='tamu'?'Utama':'Operasional'});
+views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'aturan',t:'Aturan main',s:'Contekan ubin & nilai fan',i:'grid',r:['tamu','user','spv','admin'],g:()=>role()==='tamu'?'Utama':'Operasional'});
 let atQ='',atG='Semua';
+const atBaris=(t,k,d,L,lbl)=>`<h3>${t} <small>${k}</small></h3><p class="ubk">${d}</p><div class="ubs ${lbl?'nm':''}">${L.map((c,i)=>`<span class="atl">${tile(c)}<small>${lbl?lbl[i]:c[0]}</small></span>`).join('')}</div>`;
+const atContekan=()=>{const n=k=>[1,2,3,4,5,6,7,8,9].map(i=>i+k),b=k=>[1,2,3,4].map(i=>k+i);return `<div class="card" id="contekan" style="margin-bottom:16px"><h2>Contekan semua ubin</h2><p style="margin:0">Angka di bawah gambar adalah nilai ubinnya. Tiap ubin ada 4 buah, kecuali bunga dan musim masing-masing 1.</p>
+ ${atBaris('Wan','萬 · Karakter','Angka 1 sampai 9 dalam huruf Tionghoa.',n('w'))}
+ ${atBaris('Bambu','條 · Suo / Tiao','Hitung batang bambunya. Nomor 1 bergambar burung.',n('s'))}
+ ${atBaris('Dot','筒 · Tong','Hitung lingkarannya.',n('t'))}
+ ${atBaris('Angin','風','Empat arah mata angin.',['E','S','W','N'],['Timur','Selatan','Barat','Utara'])}
+ ${atBaris('Naga','三元','Tiga warna naga.',['C','F','P'],['Merah','Hijau','Putih'])}
+ ${atBaris('Bunga','花','Ubin bonus. Nomor 1 Timur, 2 Selatan, 3 Barat, 4 Utara.',b('f'),FB)}
+ ${atBaris('Musim','季','Ubin bonus, nomornya sama dengan bunga.',b('g'),MB)}</div>`};
 const atLbl=(h,l)=>`<span class="atl">${hand(h)}<small>${l}</small></span>`;
 function atSaring(){const q=atQ.toLowerCase().trim();let n=0;document.querySelectorAll('[data-atrow]').forEach(x=>{const ok=(atG==='Semua'||x.dataset.atg===atG)&&(!q||x.dataset.atrow.includes(q));x.style.setProperty('display',ok?'block':'none','important');if(ok)n++});const k=$('#atKosong');if(k)k.classList.toggle('hide',n>0);document.querySelectorAll('[data-atf]').forEach(b=>{const on=b.dataset.atf===atG;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 V.aturan=()=>{const L=COMBOS.hkrata,G=['Semua',...new Set(L.map(c=>c.g))];setTimeout(atSaring,0);
  return `<h1>Aturan main</h1><p class="sub">Hong Kong klasik tanpa pangkat. Hitungannya sama dengan aturan "HK tanpa pangkat" di menu Skor.</p>
- <div class="grid g2"><div class="card"><h2>Syarat menang</h2><p style="margin:0">14 ubin: 4 set + 1 pasangan, dan minimal 3 fan.</p>
+ ${atContekan()}<div class="grid g2"><div class="card"><h2>Syarat menang</h2><p style="margin:0">14 ubin: 4 set + 1 pasangan, dan minimal 3 fan.</p>
  <div class="ath">${atLbl('2w2w2w','Pung')}${atLbl('1s2s3s','Chi')}${atLbl('5t5t5t5t','Kong')}${atLbl('CCC','Pung')}${atLbl('SS','Pasangan')}</div>
  <ul class="atu"><li>Chi: 3 angka berurutan dari satu suit. Hanya boleh dari buangan pemain sebelum kamu.</li><li>Pung: 3 ubin sama. Kong: 4 ubin sama, dihitung satu set, lalu ambil satu ubin pengganti.</li><li>Angin dan naga hanya bisa jadi pung, kong, atau pasangan.</li><li>Bunga dan musim ditaruh di depan kamu, lalu ambil ubin pengganti.</li><li>Tujuh pasang dan tiga belas yatim juga sah.</li></ul></div>
  <div class="card"><h2>Fan jadi poin</h2><p style="margin:0">1 fan = 1 poin, tidak berlipat. Lebih dari 13 fan tetap dihitung 13.</p>
@@ -5069,7 +5079,17 @@ Sederhana (aturan rumah) => Simple (house rules)
 Hong Kong (tabel fan) => Hong Kong (fan table)
 HK tanpa pangkat (1 fan = 1 poin) => HK flat (1 fan = 1 point)
 Aturan main => How to play
-Cara menang & nilai fan => Winning & fan values
+Contekan ubin & nilai fan => Tile guide & fan values
+Aturan & contekan ubin => Rules & tile guide
+Contekan semua ubin => Guide to every tile
+Angka di bawah gambar adalah nilai ubinnya. Tiap ubin ada 4 buah, kecuali bunga dan musim masing-masing 1. => The number under each picture is the tile's value. There are 4 of each tile, except flowers and seasons (1 each).
+Angka 1 sampai 9 dalam huruf Tionghoa. => Numbers 1 to 9 in Chinese characters.
+Hitung batang bambunya. Nomor 1 bergambar burung. => Count the bamboo sticks. Number 1 is a bird.
+Hitung lingkarannya. => Count the circles.
+Empat arah mata angin. => The four wind directions.
+Tiga warna naga. => Three dragon colours.
+Ubin bonus. Nomor 1 Timur, 2 Selatan, 3 Barat, 4 Utara. => Bonus tiles. 1 East, 2 South, 3 West, 4 North.
+Ubin bonus, nomornya sama dengan bunga. => Bonus tiles, numbered like the flowers.
 Hong Kong klasik tanpa pangkat. Hitungannya sama dengan aturan "HK tanpa pangkat" di menu Skor. => Classic Hong Kong, flat scoring. Same calculation as the "HK flat" rules in the Score menu.
 Syarat menang => To win
 14 ubin: 4 set + 1 pasangan, dan minimal 3 fan. => 14 tiles: 4 sets + 1 pair, and at least 3 fan.
