@@ -11,34 +11,34 @@ const ico={check:'M4 12l5 5L20 6',home:'M3 11l9-8 9 8v10H3z',cal:'M4 5h16v16H4zM
 Object.assign(ico,{clock:'M12 3a9 9 0 1 1-.01 0M12 7v5l3 2',tag:'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',seat:'M5 11h14v3H5zM7 14v6M17 14v6M7 11V6h10v5'});
 const svg=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${ico[k]}"/></svg>`;
 const views=[
- {id:'beranda',t:'Beranda',s:'Harga & promo',i:'home',r:['tamu','user','spv','admin','dapur'],g:'Utama'},
- {id:'akun',t:'Akun',s:'Daftar & masuk',i:'user',r:['tamu'],g:'Utama'},
- {id:'booking',t:'Booking',s:'Jadwal meja',i:'cal',r:['tamu','user','spv','admin'],g:'Operasional'},
- {id:'verif',t:'Verifikasi DP',s:'Bukti transfer',i:'check',r:['spv','admin'],g:'Operasional'},
- {id:'kasir',t:'Kasir',s:'Meja & tagihan',i:'grid',r:['user','spv','admin'],g:'Operasional'},
- {id:'pesan',t:'Pesan F&B',s:'Makanan & minuman',i:'bag',r:['tamu','user','spv','admin'],g:'Operasional'},
- {id:'dapur',t:'Pesanan dapur',s:'Antrian & bahan',i:'box',r:['dapur','spv','admin'],g:'Operasional'},
- {id:'skor',t:'Skor',s:'Hitung & peringkat',i:'star',r:['tamu','user','spv','admin'],g:'Operasional'},
- {id:'hargamenu',t:'Harga menu',s:'Nama & harga jual',i:'bag',r:['spv','admin'],g:'Menu & stok'},
- {id:'resep',t:'Resep',s:'Takaran & bahan',i:'box',r:['spv','admin'],g:'Menu & stok'},
- {id:'gudang',t:'Gudang',s:'Stok & resep',i:'box',r:['spv','admin'],g:'Menu & stok'},
- {id:'mutasi',t:'Mutasi stok harian',s:'Awal, masuk, terpakai, akhir',i:'box',r:['spv','admin'],g:'Menu & stok'},
- {id:'rekap',t:'Rekap bahan',s:'Pemakaian dari pesanan',i:'chart',r:['spv','admin'],g:'Menu & stok'},
- {id:'belanja',t:'Rekap belanja gudang',s:'Total, bahan & pemasok',i:'chart',r:['spv','admin'],g:'Menu & stok'},
- {id:'refund',t:'Refund',s:'Pengembalian dana',i:'check',r:['user','spv','admin'],g:'Keuangan'},
- {id:'shift',t:'Shift kas',s:'Buka, tutup & selisih',i:'chart',r:['user','spv','admin'],g:'Keuangan'},
- {id:'keuangan',t:'Keuangan',s:'Laba & COGS',i:'chart',r:['spv','admin'],g:'Keuangan'},
- {id:'biaya',t:'Biaya operasional',s:'Gaji, listrik, sewa',i:'box',r:['admin'],g:'Keuangan'},
- {id:'profilcafe',t:'Profil cafe',s:'Nama, alamat & telepon',i:'home',r:['admin'],g:'Pengaturan cafe'},
- {id:'tarif',t:'Meja & tarif',s:'Tipe meja & harga',i:'chart',r:['spv','admin'],g:'Pengaturan cafe'},
- {id:'promo',t:'Promo',s:'Happy hour & member',i:'star',r:['spv','admin'],g:'Pengaturan cafe'},
- {id:'pengguna',t:'Pengguna',s:'Kasir, spv & dapur',i:'user',r:['admin'],g:'Pengaturan cafe'},
- {id:'member',t:'Kelola member',s:'Profil & export Excel',i:'user',r:['admin','owner'],g:()=>role()==='owner'&&!ownerIn?'Kelola platform':'Pengaturan cafe'},
- {id:'tampilan',t:'Tampilan',s:'Logo, warna & alamat',i:'home',r:['admin'],g:'Pengaturan cafe'},
- {id:'langganan',t:'Langganan',s:'Paket & tagihan',i:'chart',r:['owner','admin'],g:()=>role()==='owner'?'Kelola platform':'Pengaturan cafe'},
- {id:'tenant',t:'Tenant',s:'Cafe & admin',i:'grid',r:['owner'],g:'Kelola platform'},
- {id:'akunstaf',t:'Akun staf',s:'Username & password',i:'user',r:['owner'],g:'Kelola platform'},
- {id:'validasi',t:'Validasi langganan',s:'Bukti transfer tenant',i:'check',r:['owner'],g:'Kelola platform'},
+ {id:'beranda',t:'Beranda',s:'Harga & promo',i:'home',r:['tamu','user','spv','admin','dapur']},
+ {id:'akun',t:'Akun',s:'Daftar & masuk',i:'user',r:['tamu']},
+ {id:'booking',t:'Booking',s:'Jadwal meja',i:'cal',r:['tamu','user','spv','admin']},
+ {id:'verif',t:'Verifikasi DP',s:'Bukti transfer',i:'check',r:['spv','admin']},
+ {id:'kasir',t:'Kasir',s:'Meja & tagihan',i:'grid',r:['user','spv','admin']},
+ {id:'pesan',t:'Pesan F&B',s:'Makanan & minuman',i:'bag',r:['tamu','user','spv','admin']},
+ {id:'dapur',t:'Pesanan dapur',s:'Antrian & bahan',i:'box',r:['dapur','spv','admin']},
+ {id:'skor',t:'Skor',s:'Hitung & peringkat',i:'star',r:['tamu','user','spv','admin']},
+ {id:'hargamenu',t:'Harga menu',s:'Nama & harga jual',i:'bag',r:['spv','admin']},
+ {id:'resep',t:'Resep',s:'Takaran & bahan',i:'box',r:['spv','admin']},
+ {id:'gudang',t:'Gudang',s:'Stok & resep',i:'box',r:['spv','admin']},
+ {id:'mutasi',t:'Mutasi stok harian',s:'Awal, masuk, terpakai, akhir',i:'box',r:['spv','admin']},
+ {id:'rekap',t:'Rekap bahan',s:'Pemakaian dari pesanan',i:'chart',r:['spv','admin']},
+ {id:'belanja',t:'Rekap belanja gudang',s:'Total, bahan & pemasok',i:'chart',r:['spv','admin']},
+ {id:'refund',t:'Refund',s:'Pengembalian dana',i:'check',r:['user','spv','admin']},
+ {id:'shift',t:'Shift kas',s:'Buka, tutup & selisih',i:'chart',r:['user','spv','admin']},
+ {id:'keuangan',t:'Keuangan',s:'Laba & COGS',i:'chart',r:['spv','admin']},
+ {id:'biaya',t:'Biaya operasional',s:'Gaji, listrik, sewa',i:'box',r:['admin']},
+ {id:'profilcafe',t:'Profil cafe',s:'Nama, alamat & telepon',i:'home',r:['admin']},
+ {id:'tarif',t:'Meja & tarif',s:'Tipe meja & harga',i:'chart',r:['spv','admin']},
+ {id:'promo',t:'Promo',s:'Happy hour & member',i:'star',r:['spv','admin']},
+ {id:'pengguna',t:'Pengguna',s:'Kasir, spv & dapur',i:'user',r:['admin']},
+ {id:'member',t:'Kelola member',s:'Profil & export Excel',i:'user',r:['admin','owner']},
+ {id:'tampilan',t:'Tampilan',s:'Logo, warna & alamat',i:'home',r:['admin']},
+ {id:'langganan',t:'Langganan',s:'Paket & tagihan',i:'chart',r:['owner','admin']},
+ {id:'tenant',t:'Tenant',s:'Cafe & admin',i:'grid',r:['owner']},
+ {id:'akunstaf',t:'Akun staf',s:'Username & password',i:'user',r:['owner']},
+ {id:'validasi',t:'Validasi langganan',s:'Bukti transfer tenant',i:'check',r:['owner']},
  {id:'bookingsaya',t:'Booking saya',s:'',i:'cal',r:['tamu'],hide:true},
  {id:'riwayatskor',t:'Riwayat skor',s:'',i:'star',r:['tamu'],hide:true},
  {id:'lihatskor',t:'Skor meja',s:'Lewat QR kursi',i:'star',r:['tamu','user','spv','admin','dapur','owner'],hide:true}];
@@ -159,9 +159,28 @@ const ACCS=[{u:'sinta',email:'sinta@contoh.id',pw:'sinta123',role:'tamu',nama:'S
 const uNorm=v=>v.trim().toLowerCase(),uOk=v=>/^[a-z0-9._]{4,20}$/.test(v),uTaken=(v,ex)=>ACCS.some(a=>a.u===v&&a!==ex),eTaken=(v,ex)=>ACCS.some(a=>a.email===v&&a!==ex);
 const U_HINT='4-20 karakter: huruf kecil, angka, titik, atau garis bawah';
 const HOME={user:'beranda',spv:'beranda',admin:'beranda',owner:'beranda',dapur:'beranda',tamu:'beranda'};
-function nav(cur){views.forEach(x=>{if(x.id==='akun'){x.t=member?'Profil':'Akun';x.s=member?'Data & riwayat':'Daftar & masuk'}});const v=views.filter(x=>x.id!=='akun'&&!x.hide&&canSee(x)),tm=role()==='tamu';if(tm){const O=['beranda','booking','antrian','skor','panggil','pesan','poinsaya','turnamen'],ix=x=>{const i=O.indexOf(x.id);return i<0?99:i};v.sort((a,b)=>ix(a)-ix(b))}brand();
- const nP=typeof INV!=='undefined'?INV.filter(q=>q.k==='menunggu').length:0,bd=x=>x.id==='validasi'&&nP?` <b class="nbs">${nP}</b>`:x.id==='layan'&&typeof lyN==='function'&&lyN()?` <b class="nbs">${lyN()}</b>`:x.id==='tugas'&&typeof tgN==='function'&&tgN()?` <b class="nbs">${tgN()}</b>`:'';const gOf=x=>tm?'Utama':typeof x.g==='function'?x.g():(x.g||'');let _pg=null;const _sd=$('#side'),_st=_sd.scrollTop;$('#side').innerHTML=v.map(x=>{const g=gOf(x),h=g!==_pg&&g?`<div class="sideg">${g}</div>`:'';_pg=g;return h+`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}<div>${x.t}${bd(x)}<small>${x.s}</small></div></a>`}).join('');_sd.scrollTop=_st;{const on=_sd.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),R=_sd.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)on.scrollIntoView({block:'nearest'})}}
- {const many=v.length>5,B=many?v.slice(0,4):v,rest=many?v.slice(4):[],inRest=rest.some(x=>x.id===cur);$('#bot').innerHTML=B.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}${x.t}</a>`).join('')+(many?`<button type="button" class="bm ${inRest?'on':''}" data-act="botmore" aria-expanded="false" aria-controls="botMore">${svg('grid')}Lainnya</button>`:'');let bm=$('#botMore');if(!bm){bm=document.createElement('div');bm.id='botMore';bm.className='botmore';document.body.appendChild(bm)}bm.classList.remove('open');bm.innerHTML=`<div class="bmg">${rest.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}">${svg(x.i)}<div>${x.t}<small>${x.s}</small></div></a>`).join('')}</div>`}
+// Kelompok menu: urutan kelompok dan isinya diatur di sini saja. Untuk staf, atas = dipakai semua staf tiap hari, bawah = supervisor/admin.
+const NAVG={
+ staf:[['Utama','beranda','tugas'],['Kasir & meja','kasir','booking','verif','denah','layan'],['Pesanan & dapur','pesan','dapur'],['Member & promo','poin','jualjam','member','promo','paketjam','aturanpoin'],['Skor & turnamen','skor','turnamen','peringkat','perludicek','aturan'],['Kas & laporan','shift','refund','tutuphari','keuangan','lapjam','biaya'],['Menu & stok','hargamenu','resep','gudang','belanja','mutasi','rekap'],['Perangkat & cetak','printer','tabletmeja','posterqr','layartv'],['Pengaturan cafe','profilcafe','tampilan','tarif','aturantagih','pinspv','pengguna','langganan'],['Kelola platform','tenant','validasi','akunstaf']],
+ owner:[['Kelola platform','tenant','validasi','langganan','akunstaf','member','jelajah']],
+ tamu:[['Utama','beranda','booking','antrian','jelajah'],['Di meja','panggil','pesan'],['Skor & turnamen','skor','turnamen','teman','aturan'],['Member & promo','poinsaya']]};
+const NAVB={staf:['beranda','tugas','kasir','booking'],owner:['tenant','validasi','langganan','akunstaf'],tamu:['beranda','booking','antrian','skor']},NAVS={tugas:'Tugas',antrian:'Antrian',validasi:'Validasi'};
+Object.assign(ico,{kasir:'M5 10h14v10H5zM8 10V4h8v6M8 14h2M14 14h2M8 17h8',tugas:'M6 5h12v16H6zM9 3h6v4H9zM9 12h6M9 16h6',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',pot:'M3 10h18M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM9 6V3M15 6V3',idcard:'M3 5h18v14H3zM8.5 12a2 2 0 1 0-.01 0M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4',users:'M9 11a3.5 3.5 0 1 0-.01 0M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14a7 7 0 0 1 4 6',hourglass:'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9',calc:'M5 3h14v18H5zM8 6h8v4H8zM8 14h2M14 14h2M8 17h2M14 17h2',podium:'M3 21v-8h6v8M9 21V7h6v14M15 21v-6h6v6M2 21h20',periksa:'M11 4a7 7 0 1 0 .01 0M16 16l5 5M8 11l2 2 4-4',book:'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',cash:'M3 6h18v12H3zM12 15a3 3 0 1 0-.01 0M6 10v4M18 10v4',moon:'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z',undo:'M9 5l-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3',trend:'M3 3v18h18M7 15l4-4 3 3 6-7',receipt:'M5 3v18l2-1.5L9.5 21l2.5-1.5 2.5 1.5 2.5-1.5 2 1.5V3zM9 8h6M9 12h6',fork:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',swap:'M15 4l4 4H4M9 20l-4-4h15',pie:'M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z',cart:'M2 4h4l2.5 11h10L21 7H7M10 20h.01M17 20h.01M9 19h2v2H9zM16 19h2v2h-2z',store:'M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6',drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',slider:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',card:'M3 5h18v14H3zM3 10h18M7 15h4',print:'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',tablet:'M6 2h12v20H6zM10 18h4',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z',pin:'M12 21c5-5 7-8 7-11a7 7 0 1 0-14 0c0 3 2 6 7 11zM12 12a2 2 0 1 0-.01 0'});
+const NAVI={kasir:'kasir',tugas:'tugas',verif:'shield',denah:'map',dapur:'pot',poin:'idcard',member:'users',promo:'tag',paketjam:'hourglass',skor:'calc',peringkat:'podium',perludicek:'periksa',aturan:'book',shift:'cash',refund:'undo',tutuphari:'moon',lapjam:'trend',biaya:'receipt',hargamenu:'fork',resep:'doc',mutasi:'swap',rekap:'pie',belanja:'cart',printer:'print',tabletmeja:'tablet',posterqr:'qr',profilcafe:'store',tampilan:'drop',tarif:'seat',aturantagih:'slider',pinspv:'lock',langganan:'card',tenant:'store',validasi:'shield',akunstaf:'lock',jelajah:'pin',teman:'users'};
+const navMode=()=>role()==='tamu'?'tamu':role()==='owner'&&!ownerIn?'owner':'staf';
+// Menu yang boleh dilihat akun ini, sudah dikelompokkan: [[nama kelompok, [menu, ...]], ...]. Menu yang lupa didaftarkan masuk kelompok Lainnya.
+function navGroups(){const v=views.filter(x=>x.id!=='akun'&&!x.hide&&canSee(x)),G=NAVG[navMode()].map(([n,...ids])=>[n,ids.map(i=>v.find(x=>x.id===i)).filter(Boolean)]),ada=G.flatMap(g=>g[1]);
+ return [...G,['Lainnya',v.filter(x=>!ada.includes(x))]].filter(g=>g[1].length)}
+function nav(cur){views.forEach(x=>{if(x.id==='akun'){x.t=member?'Profil':'Akun';x.s=member?'Data & riwayat':'Daftar & masuk'}});const G=navGroups(),v=G.flatMap(g=>g[1]);brand();
+ const nP=typeof INV!=='undefined'?INV.filter(q=>q.k==='menunggu').length:0,bd=x=>x.id==='validasi'&&nP?` <b class="nbs">${nP}</b>`:x.id==='layan'&&typeof lyN==='function'&&lyN()?` <b class="nbs">${lyN()}</b>`:x.id==='tugas'&&typeof tgN==='function'&&tgN()?` <b class="nbs">${tgN()}</b>`:'';const ic=x=>svg(NAVI[x.id]||x.i),_sd=$('#side'),_st=_sd.scrollTop,tutup=LSJ('cm-navtutup',[]);
+ _sd.innerHTML=G.map(([n,L])=>{const c=G.length>1&&tutup.includes(n)&&!L.some(x=>x.id===cur);return `<button type="button" class="sideg" data-navg="${n}" aria-expanded="${!c}">${n}</button>`+L.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}${c?' gc':''}" title="${x.s}">${ic(x)}<div>${x.t}${bd(x)}<small>${x.s}</small></div></a>`).join('')}).join('');_sd.scrollTop=_st;{const on=_sd.querySelector('a.on');if(on){const r=on.getBoundingClientRect(),R=_sd.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)on.scrollIntoView({block:'nearest'})}}
+ {const many=v.length>5,B=many?NAVB[navMode()].map(i=>v.find(x=>x.id===i)).filter(Boolean):v,rest=many?v.filter(x=>!B.includes(x)):[],inRest=rest.some(x=>x.id===cur);$('#bot').innerHTML=B.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}">${ic(x)}${NAVS[x.id]||x.t}${bd(x)}</a>`).join('')+(many?`<button type="button" class="bm ${inRest?'on':''}" data-act="botmore" aria-expanded="false" aria-controls="botMore">${svg('grid')}Lainnya${rest.map(bd).join('')?'<i class="bmdot"></i>':''}</button>`:'');
+  let bm=$('#botMore');if(!bm){bm=document.createElement('div');bm.id='botMore';bm.className='botmore';document.body.appendChild(bm)}
+  // Sinkron data memanggil nav() berkala: lembar yang sedang dibuka di halaman yang sama tidak ditutup atau digambar ulang.
+  if(many&&bm.classList.contains('open')&&bm._cur===cur)$('#bot .bm').setAttribute('aria-expanded','true');
+  else{bm._cur=cur;bm.classList.remove('open');bm.innerHTML=`<div class="bms" role="dialog" aria-label="Semua menu"><div class="bmh"><b>Semua menu</b><button type="button" data-bmx="1" aria-label="Tutup">×</button></div><input id="bmQ" name="cari-menu-hp" type="search" placeholder="Cari menu (contoh: printer, harga)" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Cari menu">
+   <div class="bmc">${G.map(([n,L],i)=>L.some(x=>rest.includes(x))?`<button type="button" data-bmg="${i}">${n}</button>`:'').join('')}</div>
+   <div class="bmg">${G.map(([n,L],i)=>`<section id="bmg${i}"${L.some(x=>rest.includes(x))?'':' class="bmb"'}><h3>${n}</h3><div>${L.map(x=>`<a href="#${x.id}" class="${x.id===cur?'on':''}${B.includes(x)?' bmb':''}"><span>${ic(x)}</span><b>${x.t}${bd(x)}</b><small>${x.s}</small></a>`).join('')}</div></section>`).join('')}<p class="bm0" hidden>Tidak ada menu yang cocok.</p></div></div>`}}
  $('#bell').classList.toggle('hide',member?false:['tamu','user','owner','dapur'].includes(role()));const ts=$('#tenSel');ts.classList.add('hide');ts.innerHTML=TEN.filter(t=>t.on).map(t=>`<option value="${t.id}" ${t.id===curT?'selected':''}>${xe(t.n)}</option>`).join('');const who=staff||member,on=!!who;$('#whoW').classList.toggle('hide',!on);$('#loginBtn').classList.toggle('hide',on);$('#whoMenu').classList.add('hide');if(on){const av=$('#whoAv');if(!staff&&member.foto){av.innerHTML=`<img src="${sImg(member.foto)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`}else av.textContent=who.nama.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();$('#whoN').textContent=who.nama.split(' ')[0]+(staff?' · '+RL[curRole]:'');const un=staff?0:(notifs[member.nama]||[]).filter(n=>!n.read).length;$('#whoB').textContent=un;$('#whoB').classList.toggle('hide',!un);
  $('#whoMenu').innerHTML=staff?`<div style="padding:10px 12px 6px"><b>${xe(staff.nama)}</b><br><small style="color:var(--mut)">@${xe(staff.u)}<br>${RL[curRole]}${staff.t?' · '+xe(tName(staff.t)):' · semua tenant'}</small></div><button type="button" data-updsw="1">Update software</button><button data-act="logout">Keluar</button>`:`<a href="#akun">Profil saya</a><a href="#bookingsaya">Booking saya</a><a href="#riwayatskor">Riwayat skor</a><button type="button" data-updsw="1">Update software</button><button data-act="logout">Keluar</button>`}}
 
@@ -2139,7 +2158,17 @@ function belXl(){const R=belanja();if(!R.L.length)return;const t=TEN.find(x=>x.i
 document.addEventListener('click',e=>{const b=e.target.closest('[data-blm],[data-act="xbel"]');if(!b)return;if(b.dataset.blm){blM=b.dataset.blm;rerender()}else belXl()});
 document.addEventListener('change',e=>{const {id,value:v}=e.target;if(!v||!['blB','blS','blE'].includes(id))return;if(id==='blB')blB=v;else if(id==='blS'){blS=v;if(blE<v)blE=v}else{blE=v;if(blS>v)blS=v}rerender()});
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="botmore"]'),bm=document.getElementById('botMore');if(b){const o=bm.classList.toggle('open');b.setAttribute('aria-expanded',o);return}if(bm&&bm.classList.contains('open')&&!e.target.closest('#botMore'))bm.classList.remove('open')});
+// Lembar Lainnya di HP: buka/tutup, loncat ke kelompok, dan cari menu (menu di bar bawah ikut dicari).
+function bmBuka(o){const bm=$('#botMore'),b=$('#bot .bm');if(!bm)return;bm.classList.toggle('open',o);if(b)b.setAttribute('aria-expanded',o);if(o){const q=$('#bmQ');q.value='';bmFilter();$('#botMore .bmg').scrollTop=0}}
+function bmFilter(){const s=$('#bmQ').value.trim().toLowerCase(),bm=$('#botMore');bm.classList.toggle('cari',!!s);let n=0;
+ bm.querySelectorAll('section').forEach(g=>{let k=0;g.querySelectorAll('a').forEach(a=>{const y=navHit(a,s);a.hidden=!y;k+=y});g.hidden=!k;n+=k});bm.querySelector('.bm0').hidden=n>0}
+document.addEventListener('click',e=>{const bm=$('#botMore'),t=e.target;if(t.closest('[data-act="botmore"]')){bmBuka(!bm.classList.contains('open'));return}if(!bm||!bm.classList.contains('open'))return;
+ const g=t.closest('[data-bmg]');if(g){const S=$('#bmg'+g.dataset.bmg),L=$('#botMore .bmg');$('#bmQ').value='';bmFilter();L.scrollTop+=S.getBoundingClientRect().top-L.getBoundingClientRect().top;return}
+ if(!t.closest('.bms')||t.closest('[data-bmx],a'))bmBuka(false)});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='bmQ')bmFilter()});
+document.addEventListener('keydown',e=>{const bm=$('#botMore');if(e.key==='Escape'&&bm&&bm.classList.contains('open')){bmBuka(false);const b=$('#bot .bm');if(b)b.focus()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-navg]');if(!b)return;const n=b.dataset.navg,L=LSJ('cm-navtutup',[]),o=b.getAttribute('aria-expanded')==='true';LSS('cm-navtutup',o?[...L.filter(x=>x!==n),n]:L.filter(x=>x!==n));
+ b.setAttribute('aria-expanded',!o);for(let a=b.nextElementSibling;a&&a.matches('a');a=a.nextElementSibling)a.classList.toggle('gc',o)});
 /* ===== Jembatan ke modul cloud (src/cloud.js) ===== */
 const BK_DAY=864e5;
 const bkToDates=B=>{const o={};Object.entries(B||{}).forEach(([d,L])=>{if(L&&L.length)o[isoD(+d)]=L});return o};
@@ -2454,8 +2483,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rfs],[data
 document.addEventListener('change',e=>{const t=e.target;if(!t||!rfS||!$('#rfTot'))return;if(t.id==='rfWho'){rfRead();rfS.who=+t.value;rfS.sel={};rfS.stk={};rfS.m='';if(rfS.who<0)rfS.mode='penuh';rfDlg(rfS.sale)}else if(t.id==='rfCat'||t.id==='rfStkAll'||t.classList.contains('rfin'))rfCalcUI()});
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='rfSearch'){rfQ=t.value;const q=rfQ.toLowerCase().trim();document.querySelectorAll('[data-rfrow]').forEach(r=>r.style.display=!q||r.dataset.rfrow.includes(q)?'':'none')}else if(t.classList&&t.classList.contains('rfin'))rfCalcUI()});
 /* ===== Paket jam prabayar: admin membuat paket, kasir menjual dan memotong saldo, member melihat saldo sendiri ===== */
-views.splice(views.findIndex(x=>x.id==='dapur'),0,{id:'jualjam',t:'Jual paket jam',s:'Saldo jam member',i:'clock',r:['user','spv','admin'],g:'Operasional'});
-views.splice(views.findIndex(x=>x.id==='promo')+1,0,{id:'paketjam',t:'Paket jam',s:'Paket prabayar member',i:'clock',r:['admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='dapur'),0,{id:'jualjam',t:'Jual paket jam',s:'Saldo jam member',i:'clock',r:['user','spv','admin']});
+views.splice(views.findIndex(x=>x.id==='promo')+1,0,{id:'paketjam',t:'Paket jam',s:'Paket prabayar member',i:'clock',r:['admin']});
 views.push({id:'saldojam',t:'Saldo paket jam',s:'',i:'clock',r:['tamu'],hide:true});
 const PJ={pk:{},q:'',res:null,sel:null,hist:null,pid:'',m:'',my:null,myErr:'',busy:false,use:null,err:''};
 function pjJam(m){m=Math.round(+m||0);const h=Math.floor(Math.abs(m)/60),r=Math.abs(m)%60;return (m<0?'-':'')+((h?h+' jam':'')+(h&&r?' ':'')+(r?r+' menit':'')||'0 jam')}
@@ -2630,9 +2659,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pj]');if(!
 document.addEventListener('submit',e=>{const f=e.target;if(!f||(f.id!=='pjF'&&f.id!=='pjUF'))return;e.preventDefault();e.stopImmediatePropagation();const btn=f.querySelector('[data-pj]');btn&&btn.click()},true);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='pjPk'){PJ.pid=t.value;rerender()}else if(t&&t.id==='pkD')$('#pkWf').style.display=t.value?'none':'';else if(t&&t.id==='pjUS'&&PJ.use){PJ.use.sk=t.value;pjUseDlg(PJ.use.i)}});
 /* ===== Poin dan level member: aturan per cafe (admin), poin dari transaksi lunas, tukar poin di kasir, level otomatis ===== */
-views.splice(views.findIndex(x=>x.id==='jualjam'),0,{id:'poin',t:'Membership',s:'Member, poin & level',i:'star',r:['user','spv','admin'],g:'Operasional'});
-views.splice(views.findIndex(x=>x.id==='paketjam'),0,{id:'aturanpoin',t:'Aturan membership',s:'Poin, level & voucher',i:'star',r:['admin'],g:'Pengaturan cafe'});
-views.splice(views.findIndex(x=>x.id==='akun')+1,0,{id:'poinsaya',t:'Membership',s:'Poin & level saya',i:'star',r:['tamu'],g:'Utama'});
+views.splice(views.findIndex(x=>x.id==='jualjam'),0,{id:'poin',t:'Membership',s:'Member, poin & level',i:'star',r:['user','spv','admin']});
+views.splice(views.findIndex(x=>x.id==='paketjam'),0,{id:'aturanpoin',t:'Aturan membership',s:'Poin, level & voucher',i:'star',r:['admin']});
+views.splice(views.findIndex(x=>x.id==='akun')+1,0,{id:'poinsaya',t:'Membership',s:'Poin & level saya',i:'star',r:['tamu']});
 const PO={cfg:{},cfgLd:{},q:'',res:null,sel:null,hist:null,busy:false,my:null,myErr:'',pick:null,ed:null}
 // Pilihan member di Jual paket jam, poin, dan voucher milik akun yang sedang masuk: dikosongkan saat ganti akun
 let sesUid='';function resetPilih(){Object.assign(PJ,{q:'',res:null,sel:null,hist:null,pid:'',m:'',my:null,myErr:'',use:null,err:''});Object.assign(PO,{q:'',res:null,sel:null,hist:null,my:null,myErr:'',pick:null,ed:null});Object.assign(VC,{my:null,myFor:'',cek:null,i:-1,mem:null,memFor:''});};
@@ -3095,7 +3124,7 @@ const TVD=(()=>{ // tiruan server untuk mode demo (data di perangkat, antar tab 
 })();
 const TVA=CLOUD?CMB:TVD;
 if(!ico.tv)ico.tv='M3 5h18v12H3zM8 21h8M12 17v4';
-views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'layartv',t:'Layar TV',s:'Papan skor di TV cafe',i:'tv',r:['admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'layartv',t:'Layar TV',s:'Papan skor di TV cafe',i:'tv',r:['admin']});
 views.push({id:'tv',t:'Layar TV',s:'',i:'tv',r:['tamu','user','spv','admin','dapur','owner'],hide:true});
 const tvUrl=x=>{const s=(tOf(x.tenant)||{}).slug||'';return `${WEBU}?tv=${x.token}#${s?s+'-':''}tv`};
 const TVS={tok:'',on:'',d:null,err:'',un:null,iv:0,live:false,busy:false,at:0,pg:0,tick:0,clk:0,lock:null,deb:0,cur:0};
@@ -3330,8 +3359,8 @@ V.antrian=()=>{if(!member)return V.akun();lyMqTick();const d=LY.mq,a=d&&d.saya,t
  ${ty.length>1?`<label class="f"><span>Tipe meja</span><select id="lyMT"><option value="">Mana saja</option>${ty.map(t=>`<option>${xe(t)}</option>`).join('')}</select></label>`:''}
  <label class="f"><span>Catatan (tidak wajib)</span><input id="lyMC" maxlength="120"></label><button class="btn red" style="width:100%">Ambil antrian</button></form>`}</div>`};
 // ---------- menu, badge, dan pemicu setelah render ----------
-views.splice(views.findIndex(x=>x.id==='dapur'),0,{id:'layan',t:'Panggilan & antrian',s:'Panggil staf & antrian meja',i:'bell',r:['user','spv','admin'],g:'Operasional'});
-views.splice(views.findIndex(x=>x.id==='poinsaya')+1,0,{id:'panggil',t:'Panggil staf',s:'Dari meja',i:'bell',r:['tamu'],g:'Utama'},{id:'antrian',t:'Antrian meja',s:'Nomor & giliran',i:'clock',r:['tamu'],g:'Utama'});
+views.splice(views.findIndex(x=>x.id==='dapur'),0,{id:'layan',t:'Panggilan & antrian',s:'Panggil staf & antrian meja',i:'bell',r:['user','spv','admin']});
+views.splice(views.findIndex(x=>x.id==='poinsaya')+1,0,{id:'panggil',t:'Panggil staf',s:'Dari meja',i:'bell',r:['tamu']},{id:'antrian',t:'Antrian meja',s:'Nomor & giliran',i:'clock',r:['tamu']});
 if(!ico.bell)ico.bell='M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0';
 function lyAfter(){try{const h=location.hash;lyListen();if(SKST()){lyLoad();
   const fr=tables.map(t=>t.n+':'+t.st).join(',');if(LY.prevT&&LY.prevT!==fr&&LY.for===curT){const nowFree=tables.filter(t=>t.st==='free'&&LY.prevT.split(',').includes(t.n+':bill'));if(nowFree.length&&lyWait().length)toast(nowFree[0].n+' kosong. '+lyWait().length+' antrian menunggu: panggil dari kartu di meja itu.')}LY.prevT=fr;
@@ -3510,7 +3539,7 @@ function tnQr(no,i){const t=tnCur();if(!t)return;const m=t.babak[no-1].meja[i],n
 // ---------- menu & tombol ----------
 if(!ico.trophy)ico.trophy='M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4';
 // ---------- Aturan main: ringkasan HK tanpa pangkat bergambar ubin + cari kombinasi ----------
-views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'aturan',t:'Aturan main',s:'Contekan ubin & nilai fan',i:'grid',r:['tamu','user','spv','admin'],g:()=>role()==='tamu'?'Utama':'Operasional'});
+views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'aturan',t:'Aturan main',s:'Contekan ubin & nilai fan',i:'grid',r:['tamu','user','spv','admin']});
 let atQ='',atG='Semua';
 const atBaris=(t,k,d,L,lbl)=>`<h3>${t} <small>${k}</small></h3><p class="ubk">${d}</p><div class="ubs ${lbl?'nm':''}">${L.map((c,i)=>`<span class="atl">${tile(c)}<small>${lbl?lbl[i]:c[0]}</small></span>`).join('')}</div>`;
 const atContekan=()=>{const n=k=>[1,2,3,4,5,6,7,8,9].map(i=>i+k),b=k=>[1,2,3,4].map(i=>k+i);return `<div class="card" id="contekan" style="margin-bottom:16px"><h2>Contekan semua ubin</h2><p style="margin:0">Angka di bawah gambar adalah nilai ubinnya. Tiap ubin ada 4 buah, kecuali bunga dan musim masing-masing 1.</p>
@@ -3538,7 +3567,7 @@ V.aturan=()=>{const L=COMBOS.hkrata,G=['Semua',...new Set(L.map(c=>c.g))];setTim
  <p id="atKosong" class="note hide">Tidak ada kombinasi yang cocok.</p></div>`};
 document.addEventListener('input',e=>{if(e.target.id==='atQ'){atQ=e.target.value;atSaring()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-atf]');if(b){atG=b.dataset.atf;atSaring()}});
-views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'turnamen',t:'Turnamen',s:'Babak, meja & klasemen',i:'trophy',r:['tamu','user','spv','admin'],g:()=>role()==='tamu'?'Utama':'Operasional'});
+views.splice(views.findIndex(x=>x.id==='skor')+1,0,{id:'turnamen',t:'Turnamen',s:'Babak, meja & klasemen',i:'trophy',r:['tamu','user','spv','admin']});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tnsel],[data-tnnew],[data-tnex],[data-tned],[data-tntab],[data-tnsusun],[data-tnacak],[data-tndsave],[data-tndx],[data-tnbx],[data-tnst],[data-tndel],[data-tnambil],[data-tnpakai],[data-tnqr],[data-tnhx]');if(!b)return;const d=b.dataset,t=tnCur();
  if(d.tnsel){TRN.sel=d.tnsel;TRN.edit=null;TRN.draft=null;TRN.tab='klas';rerender()}
  else if(d.tnnew){TRN.edit='baru';TRN.draft=null;rerender()}
@@ -3770,7 +3799,7 @@ V.tugas=()=>{lyLoad();const L=tgList(),G=[...new Set(L.map(x=>x.g))],f=G.include
 {const _vk=V.kasir;V.kasir=()=>{const h=_vk();if(!SKST())return h;const L=tgList().filter(x=>x.lv>=2&&x.t!=='Buka shift kas');if(!L.length)return h;const k='<div class="grid g2"><div class="floor">';
  const box=`<div class="card tgbox"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Tugas sekarang <span class="pill ${L.some(x=>x.lv===3)?'p-bad':'p-warn'}">${L.length}</span></h2><a class="btn ghost sm" href="#tugas" style="text-decoration:none">Lihat semua</a></div>${L.slice(0,2).map(tgRow).join('')}${L.length>2?`<small style="color:var(--mut)">+${L.length-2} tugas lain di menu Tugas sekarang</small>`:''}</div>`;
  return h.includes(k)?h.replace(k,box+k):h}}
-views.splice(views.findIndex(x=>x.id==='kasir'),0,{id:'tugas',t:'Tugas sekarang',s:'Kerjaan staf saat ini',i:'check',r:['user','spv','admin'],g:'Operasional'});
+views.splice(views.findIndex(x=>x.id==='kasir'),0,{id:'tugas',t:'Tugas sekarang',s:'Kerjaan staf saat ini',i:'check',r:['user','spv','admin']});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tgf],[data-tgantar],[data-tgmv]');if(!b)return;const d=b.dataset;
  if(d.tgf){TG.f=d.tgf;rerender()}
  else if(d.tgantar){if(!SKST()){toast('Hanya kasir, supervisor, atau admin');return}const o=ordsOf(curT).find(x=>x.id===d.tgantar);if(!o||o.st!=='siap'){rerender();return}o.st='antar';const nm=staff?staff.nama.split(' ')[0]:'';o.log.push(`${OST.antar[0]} ${hhmm(Date.now())}${nm?' oleh '+nm:''}`);toast(`${o.id} sudah diantar ke ${o.t}`);rerender()}
@@ -3920,7 +3949,7 @@ V.pinspv=()=>{const k=curT+'|'+(staff?staff.u:role());if(PINV.for!==k){PINV.for=
  <label class="f"><span>PIN baru (6 angka)</span><input id="pinA" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><label class="f"><span>Ulangi PIN</span><input id="pinB" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
  <button type="button" class="btn red" data-kx="pinset">${PINV.ada?'Ganti PIN':'Simpan PIN'}</button><p class="note">Jangan pakai tanggal lahir atau angka berurutan. PIN tidak bisa dilihat siapa pun, hanya bisa diganti.</p>`}</form>
  <form class="card" id="dkF" onsubmit="return false" style="align-self:start"><h2>Batas diskon tanpa PIN</h2><label class="f"><span>Kasir boleh diskon sampai (% tagihan)</span><input id="dkMx" type="number" inputmode="numeric" min="0" max="100" value="${dkMax()}"></label><button type="button" class="btn red" data-kx="dkmax">Simpan batas</button><p class="note">0 = semua diskon kasir perlu PIN. Supervisor dan admin tidak perlu PIN.</p></form></div>`};
-views.splice(views.findIndex(x=>x.id==='promo')+1,0,{id:'pinspv',t:'PIN & diskon',s:'PIN supervisor, batas diskon',i:'tag',r:['spv','admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='promo')+1,0,{id:'pinspv',t:'PIN & diskon',s:'PIN supervisor, batas diskon',i:'tag',r:['spv','admin']});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kx]');if(!b)return;const a=b.dataset.kx,v=b.dataset.kxv;e.preventDefault();e.stopImmediatePropagation();
  if(a==='dk')dkDlg(+v);else if(a==='dkok')dkOk(+v);else if(a==='dkdel'){const t=tables[+v];if(t){delete t.dk;saveT();closeDlg();toast('Diskon dihapus');rerender()}}
  else if(a==='vd')vdDlg(+v);else if(a==='vdok')vdOk(+v);
@@ -3969,7 +3998,7 @@ V.aturantagih=()=>{const g=tgCfg(),L=(lbDraft||(Array.isArray(XC.libur)?XC.libur
  <div class="row" style="gap:8px;align-items:end"><label class="f" style="flex:1;margin:0"><span>Tanggal</span><input id="lbD" type="date" min="${isoD()}"></label><label class="f" style="flex:1;margin:0"><span>Nama libur</span><input id="lbN" maxlength="40" placeholder="Natal"></label></div>
  <div class="row" style="margin-top:10px"><button type="button" class="btn red" data-hl="lbadd">Tambah libur</button></div></form></div>
  ${tarLog.length?`<div class="card" style="margin-top:16px"><h2>Riwayat perubahan harga & aturan</h2>${tarLog.slice(0,30).map(hlRow).join('')}</div>`:''}`};
-views.splice(views.findIndex(x=>x.id==='tarif')+1,0,{id:'aturantagih',t:'Aturan tagih & libur',s:'Pembulatan, libur, tutup buku',i:'clock',r:['spv','admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='tarif')+1,0,{id:'aturantagih',t:'Aturan tagih & libur',s:'Pembulatan, libur, tutup buku',i:'clock',r:['spv','admin']});
 function hlLog(msg,det){tarLog.unshift({msg:msg+' oleh '+(RL[role()]||role()),det:det||[],k:'aturan',at:hlAt()});if(tarLog.length>200)tarLog.length=200}
 // ---------- laporan per jam & rekap meja ----------
 let ljD=null,rmN=7;
@@ -3989,7 +4018,7 @@ V.lapjam=()=>{const k=ljD||bizNow(),k0=dAdd(k,-7),A=ljData(k),B=ljData(k0),c=hlC
  <div class="card" style="margin-top:16px"><div class="row" style="align-items:end;justify-content:space-between"><h2 style="margin:0">Pemakaian meja</h2><div class="row" style="gap:8px"><div class="tabs" style="margin:0">${[7,30].map(n=>`<button type="button" class="cat ${rmN===n?'on':''}" data-hl="rmn" data-hlv="${n}">${n} hari</button>`).join('')}</div><button type="button" class="btn ghost sm" data-hl="rmcsv">Unduh CSV</button></div></div>
  <p class="note">${xe(dLbl(R.s))} sampai ${xe(dLbl(R.e))}. Okupansi = jam main dibagi jam buka (${R.open} jam). Meja di bawah 15% ditandai jarang dipakai.</p>
  <table class="t2 stack"><thead><tr><th>Meja</th><th class="n">Sesi</th><th class="n">Jam main</th><th class="n">Pendapatan</th><th class="n">Okupansi</th><th></th></tr></thead><tbody>${R.R.map(o=>`<tr><td><b>${xe(o.n)}</b><br><small style="color:var(--mut)">${xe(o.type)}</small></td><td class="n">${o.s}</td><td class="n">${hm(o.min)}</td><td class="n">${rp(o.v)}</td><td class="n">${o.occ}%</td><td>${o.low?'<span class="pill p-warn">Jarang dipakai</span>':''}</td></tr>`).join('')}</tbody></table></div>`};
-views.splice(views.findIndex(x=>x.id==='keuangan')+1,0,{id:'lapjam',t:'Laporan jam & meja',s:'Per jam & pemakaian meja',i:'chart',r:['spv','admin'],g:'Keuangan'});
+views.splice(views.findIndex(x=>x.id==='keuangan')+1,0,{id:'lapjam',t:'Laporan jam & meja',s:'Per jam & pemakaian meja',i:'chart',r:['spv','admin']});
 // ---------- tutup hari (rekap Z) ----------
 let zD=null;
 function zData(k){const S=salesOf(curT).filter(x=>bizDay(x.at)===k),F=rfOf(curT).filter(r=>r.st==='selesai'&&bizDay((r.ok&&r.ok.at)||r.at)===k),sum=(L,f)=>L.reduce((a,x)=>a+(+f(x)||0),0),pm={};
@@ -4007,7 +4036,7 @@ V.tutuphari=()=>{const k=zD||bizNow(),z=zData(k),Z=Array.isArray(XC.z)?XC.z:[],d
  <table class="t2"><tbody>${zRows(z).slice(4).map(r=>r.length?`<tr><td>${xe(String(r[0]))}</td>${r.slice(1).map(v=>`<td class="n">${typeof v==='number'&&!/Transaksi|Bayar sebagian|Item|Meja masih/.test(r[0])&&!(r[0]==='Tagihan terbuka belum dibayar'&&v===r[1])?rp(v):xe(String(v))}</td>`).join('')}</tr>`:'<tr><td colspan="3" style="padding:4px"></td></tr>').join('')}</tbody></table>
  <div class="row" style="margin-top:12px"><button type="button" class="btn red" data-hl="ztutup" data-hlv="${k}">${done?'Simpan ulang rekap Z':'Tutup hari & simpan rekap Z'}</button><button type="button" class="btn ghost" data-hl="zcsv" data-hlv="${k}">Unduh CSV</button><button type="button" class="btn ghost" data-hl="zprint">Cetak</button></div></div>
  ${Z.length?`<div class="card" style="margin-top:16px"><h2>Rekap Z tersimpan</h2>${Z.slice(0,30).map(x=>`<div class="price"><span>${xe(dLbl(x.d))}<br><small style="color:var(--mut)">${x.n} transaksi · ditutup ${xe(x.by||'')} ${xe(x.jam||'')}</small></span><b>${rp(x.tot)}</b></div>`).join('')}</div>`:''}`};
-views.splice(views.findIndex(x=>x.id==='shift')+1,0,{id:'tutuphari',t:'Tutup hari',s:'Rekap Z harian',i:'check',r:['spv','admin'],g:'Keuangan'});
+views.splice(views.findIndex(x=>x.id==='shift')+1,0,{id:'tutuphari',t:'Tutup hari',s:'Rekap Z harian',i:'check',r:['spv','admin']});
 // ---------- batas gabungan & preset diskon ----------
 {const _p=V.pinspv;V.pinspv=()=>_p()+`<div class="grid g2" style="margin-top:16px"><form class="card" id="capF" onsubmit="return false" style="align-self:start"><h2>Batas gabungan diskon</h2>
  <label class="f"><span>Total semua potongan paling banyak (% dari sewa + F&B)</span><input id="dkCp" type="number" inputmode="numeric" min="0" max="99" value="${dkCap()}"></label><button type="button" class="btn red" data-hl="dkcap">Simpan batas</button>
@@ -4218,7 +4247,8 @@ const NAV_KW={printer:'printer cetak struk tiket thermal rawbt',tarif:'harga sew
 let navQv='';
 function navSearchPut(){const side=$('#side');if(!side||role()==='tamu'||!SKST()&&role()!=='dapur'&&role()!=='owner')return;if(side.querySelector('.navq'))return;const was=document.activeElement&&document.activeElement.id==='navQ';
  const box=document.createElement('div');box.className='navq';box.innerHTML='<input id="navQ" name="cari-menu-sidebar" type="search" placeholder="Cari menu (contoh: printer, harga)" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly aria-label="Cari menu"><div class="navq0" hidden>Tidak ada menu yang cocok. <button type="button" data-navqx="1">Hapus pencarian</button></div>';side.prepend(box);const q=$('#navQ');q.value=navQv;navFilter();if(was){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
-function navFilter(){const s=navQv.trim().toLowerCase();document.querySelectorAll('#side a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1),t=(a.textContent+' '+(NAV_KW[id]||'')).toLowerCase();a.style.display=!s||s.split(/\s+/).every(w=>t.includes(w))?'':'none'});document.querySelectorAll('#side .sideg').forEach(g=>g.style.display=s?'none':'');const z=document.querySelector('#side .navq0');if(z)z.hidden=!s||[...document.querySelectorAll('#side a[href^="#"]')].some(a=>a.style.display!=='none')}
+const navHit=(a,s)=>{const id=a.getAttribute('href').slice(1),t=(a.textContent+' '+(NAV_KW[id]||'')).toLowerCase();return s.split(/\s+/).every(w=>t.includes(w))};
+function navFilter(){const s=navQv.trim().toLowerCase();$('#side').classList.toggle('cari',!!s);document.querySelectorAll('#side a[href^="#"]').forEach(a=>{a.style.display=navHit(a,s)?'':'none'});document.querySelectorAll('#side .sideg').forEach(g=>g.style.display=s?'none':'');const z=document.querySelector('#side .navq0');if(z)z.hidden=!s||[...document.querySelectorAll('#side a[href^="#"]')].some(a=>a.style.display!=='none')}
 {const _n=nav;nav=c=>{_n(c);try{navSearchPut()}catch(_){}}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='navQ'){navQv=e.target.value;navFilter()}});
 // Kolom cari menu hanya bisa diisi setelah disentuh, supaya isian otomatis browser (username/password) tidak masuk ke sini dan menyembunyikan semua menu.
@@ -4254,7 +4284,7 @@ V.denah=()=>{const c=dnCfg(),A=c.areas,a=Math.min(DNM.a,A.length-1),adm=['spv','
  <div class="dng" style="--w:${DN_W}">${grid.join('')}</div>
  <div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>Kosong</span><span><i style="background:var(--felt2)"></i>Sedang main</span><span><i style="background:var(--amber)"></i>Sisa 15 menit / menunggu bayar</span><span><i style="background:var(--red)"></i>Booking</span></div>
  ${loose.length?`<div class="card" style="margin-top:12px"><h2>Belum ditaruh di denah (${loose.length})</h2><div class="row" style="gap:6px;flex-wrap:wrap">${loose.map(dnTile).join('')}</div></div>`:''}`};
-views.splice(views.findIndex(x=>x.id==='kasir')+1,0,{id:'denah',t:'Denah meja',s:'Posisi meja per lantai',i:'grid',r:['user','spv','admin'],g:'Operasional'});
+views.splice(views.findIndex(x=>x.id==='kasir')+1,0,{id:'denah',t:'Denah meja',s:'Posisi meja per lantai',i:'grid',r:['user','spv','admin']});
 function dnSave(c){XC.denah={areas:c.areas,pos:c.pos,max:c.max};saveT();rerender()}
 // ---------- poster daftar member + stiker QR meja ----------
 const pqMejaUrl=n=>{const t=tOf(curT)||{};return WEBU+'?meja='+encodeURIComponent(n)+'#'+(t.slug||'')+'-pesan'};
@@ -4274,7 +4304,7 @@ V.posterqr=()=>{const t=tOf(curT)||{},nm=t.n||tName(curT)||'Cafe Mahjong';
  <div class="printarea">${pqMode==='poster'?`<div class="pqposter"><b class="pqcafe">${xe(nm)}</b><h2>Daftar member gratis</h2><p>Kumpulkan poin, booking meja online, beli paket jam, dan pantau skor dari HP.</p>${pqLink==='dua'?`<div class="pqdua">${pqQr('apk',180)}${pqQr('ios',180)}</div>`:pqQr(pqLink,260)}</div>`
  :pqMode==='kursi'?`<p class="note no-print">4 stiker per meja: Kursi 1 untuk Pemain 1, Kursi 2 untuk Pemain 2, dan seterusnya. Tempel di sandaran kursi sesuai urutan papan skor (Kursi 1 = Timur di awal permainan). Stiker ini tidak perlu dicetak ulang: saat meja sedang main, scan membuka skor meja itu dengan kursi sudah terpilih, lengkap dengan tombol pesan menu dan panggil staf.</p><div class="pqgrid">${tables.flatMap(x=>[1,2,3,4].map(k=>`<div class="pqst"><b>${xe(x.n)} · Kursi ${k}</b>${CMB.qrSvg(pqKursiUrl(x.n,k),130)}<small>Pemain ${k} · Scan untuk skor & pesan menu<br>${xe(nm)}</small></div>`)).join('')}</div>`
  :`<div class="pqgrid">${tables.map(x=>`<div class="pqst"><b>${xe(x.n)}</b>${CMB.qrSvg(pqMejaUrl(x.n),130)}<small>Scan untuk pesan F&B<br>${xe(nm)}</small></div>`).join('')}</div>`}</div>`};
-views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'posterqr',t:'Poster & stiker QR',s:'Daftar member, QR meja & kursi',i:'grid',r:['spv','admin'],g:'Pengaturan cafe'});
+views.splice(views.findIndex(x=>x.id==='tampilan')+1,0,{id:'posterqr',t:'Poster & stiker QR',s:'Daftar member, QR meja & kursi',i:'grid',r:['spv','admin']});
 // QR meja: buka menu pesan dengan meja terpilih
 {const q=new URLSearchParams(location.search).get('meja');if(q){const _p=V.pesan;let done=false;V.pesan=(...a)=>{if(!done&&!posMeja){const t=tables.find(x=>x.n.toLowerCase()===q.toLowerCase());if(t){posMeja=t.n;done=true}}return _p(...a)}}}
 // Stiker QR kursi permanen: ambil papan skor sesi meja yang sedang main, lalu buka halaman skor dengan kursi terpilih
@@ -4337,7 +4367,7 @@ V.printer=()=>{const L=prList();return `<h1>Printer</h1><p class="sub">Printer d
  <label class="cbl"><input type="checkbox" id="prA"> <span style="flex:1">Cetak tiket dapur/bar otomatis saat pesanan baru masuk (perangkat ini harus terbuka)</span></label>
  <button type="button" class="btn red" data-op="pradd">Tambah printer</button></form></div>
  <div class="card" style="margin-top:16px"><h2>Bunyi pesanan baru di perangkat ini</h2><label class="cbl"><input type="checkbox" id="odOn" ${odCfg().on?'checked':''}> <span style="flex:1">Tampilkan kartu besar dan bunyi saat pesanan baru masuk</span></label><label class="cbl"><input type="checkbox" id="odUl" ${odCfg().ulang?'checked':''}> <span style="flex:1">Alarm berulang setiap 15 detik sampai pesanan diproses atau ditutup</span></label><p class="note">Supaya bunyi tetap keluar, biarkan aplikasi terbuka dan volume HP menyala. Saat aplikasi di latar, notifikasi HP tetap dikirim.</p></div>`};
-views.splice(views.findIndex(x=>x.id==='dapur')+1,0,{id:'printer',t:'Printer & bunyi',s:'Struk, tiket dapur, alarm',i:'box',r:['user','spv','admin','dapur'],g:'Operasional'});
+views.splice(views.findIndex(x=>x.id==='dapur')+1,0,{id:'printer',t:'Printer & bunyi',s:'Struk, tiket dapur, alarm',i:'box',r:['user','spv','admin','dapur']});
 // tombol "Cetak ke printer thermal" di semua struk
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="print"]');if(!b)return;const rc=$('#dlg .rcpt');if(!rc)return;e.preventDefault();e.stopImmediatePropagation();const P=prFor('struk');
  if(!P.length){toast('Belum ada printer struk di perangkat ini. Atur di menu Printer & bunyi.');return}P.forEach(p=>prSend(p,prFromRcpt(rc,+p.lebar===80?48:32)));toast('Struk dikirim ke '+P.map(p=>p.n).join(', '))},true);
@@ -4469,7 +4499,7 @@ function tbGo(v){const s=ctxSlug();location.hash=(s?s+'-':'')+v}
 function tbApply(){const on=tbOn();document.body.classList.toggle('tabmode',on);let bar=document.getElementById('tbBar');if(!on){if(bar)bar.remove();return}
  if(!bar){bar=document.createElement('div');bar.id='tbBar';bar.className='tbbar';document.body.appendChild(bar)}
  bar.innerHTML=`<b>${xe(TB.meja)}</b><button type="button" data-tbm="menu">Menu meja</button><button type="button" data-tbm="skor">Papan skor</button><button type="button" data-tbm="pesan">Pesan F&B</button><button type="button" data-tbm="panggil">Panggil staf</button><button type="button" data-tbm="lepas" class="tbx">Lepas tablet</button>`}
-views.splice(views.findIndex(x=>x.id==='denah'),0,{id:'tabletmeja',t:'Tablet meja',s:'Pasang tablet di meja',i:'grid',r:['user','spv','admin'],g:'Operasional'});
+views.splice(views.findIndex(x=>x.id==='denah'),0,{id:'tabletmeja',t:'Tablet meja',s:'Pasang tablet di meja',i:'grid',r:['user','spv','admin']});
 V.tabletmeja=()=>{if(tbOn())return `<h1>${xe(TB.meja)}</h1><p class="sub">${xe(tName(curT)||'')} · Tablet meja. Pilih yang ingin dilakukan.</p>
  <div class="tbgrid"><button type="button" class="tbb" data-tbm="skor"><b>Papan skor</b><small>Catat hand, lihat peringkat</small></button><button type="button" class="tbb" data-tbm="pesan"><b>Pesan F&B</b><small>Makanan dan minuman ke meja ini</small></button><button type="button" class="tbb" data-tbm="panggil"><b>Panggil staf</b><small>Tagihan, tambah waktu, bantuan</small></button><button type="button" class="tbb" data-tbm="alat"><b>Alat meja</b><small>Undian kursi, dadu, timer giliran</small></button></div>
  <p class="note">Untuk melepas tablet, tekan Lepas tablet di bar atas lalu masukkan PIN.</p>`;
@@ -4517,7 +4547,7 @@ setInterval(()=>{try{if(SKB&&rounds.some(r=>r.pk)&&/skor$/.test(location.hash)&&
 // Perlu dicek
 const CKD={L:null,busy:false,for:''};
 function ckLoad(){if(CKD.busy||!curT)return;if(CKD.L&&CKD.for===curT)return;CKD.busy=true;const t0=curT;SKA.skorCekDaftar(t0).then(L=>{CKD.busy=false;CKD.for=t0;CKD.L=L||[];if(/perludicek$/.test(location.hash))rerender()}).catch(e=>{CKD.busy=false;CKD.L=[];toast(e.message)})}
-views.splice(views.findIndex(x=>x.id==='turnamen')+1,0,{id:'perludicek',t:'Perlu dicek',s:'Hand besar sebelum peringkat',i:'star',r:['user','spv','admin'],g:'Operasional'},{id:'peringkat',t:'Peringkat',s:'Periode & ekspor CSV',i:'trophy',r:['user','spv','admin'],g:'Operasional'});
+views.splice(views.findIndex(x=>x.id==='turnamen')+1,0,{id:'perludicek',t:'Perlu dicek',s:'Hand besar sebelum peringkat',i:'star',r:['user','spv','admin']},{id:'peringkat',t:'Peringkat',s:'Periode & ekspor CSV',i:'trophy',r:['user','spv','admin']});
 V.perludicek=()=>{ckLoad();const L=CKD.L;const fv=r=>Number(r.f).toLocaleString('id-ID')+(r.f2?' + '+Number(r.f2).toLocaleString('id-ID'):'');
  return `<h1>Perlu dicek</h1><p class="sub">Hand dengan nilai besar (Sederhana/Hong Kong 10 fan ke atas, Taiwan 30, Riichi 24.000, ORAMA 40, Traditional 500) tidak dihitung di peringkat sampai staf menyetujuinya. Skor di papan meja tidak berubah.</p>
  ${!L?'<div class="card"><p style="margin:0">Memuat...</p></div>':!L.length?'<div class="card"><p style="margin:0">Tidak ada hand yang perlu dicek dalam 14 hari terakhir.</p></div>':L.map(s=>`<div class="card" style="margin-bottom:12px"><h2 style="margin:0">${xe(s.meja)} · ${xe((RULES[s.rule]||{}).n||s.rule)}</h2><small style="color:var(--mut)">${new Date(s.dibuat_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${s.kursi.map(k=>xe(k.n)+(k.u?' (@'+xe(k.u)+')':'')).join(', ')}</small>
@@ -4776,7 +4806,7 @@ V.teman=()=>{if(!member||role()!=='tamu')return V.akun();if(TMN.L===null)tmLoad(
   :TMN.tab==='minta'?`<h3 style="margin:0 0 6px">Permintaan masuk</h3>${(L.masuk||[]).length?L.masuk.map(tmRow).join(''):'<p style="color:var(--mut);margin:0 0 10px">Tidak ada permintaan masuk.</p>'}<h3 style="margin:14px 0 6px">Terkirim</h3>${(L.keluar||[]).length?L.keluar.map(tmRow).join(''):'<p style="color:var(--mut);margin:0">Tidak ada permintaan terkirim.</p>'}`
   :TMN.tab==='blok'?((L.blok||[]).length?L.blok.map(x=>tmRow({...x,rel:'blok'})).join(''):'<p style="color:var(--mut);margin:0">Tidak ada member yang diblokir. Member yang diblokir tidak bisa menemukan kamu, melihat profilmu, atau mengajak berteman.</p>')
   :tmPrivHtml()}</div>`};
-views.splice(views.findIndex(x=>x.id==='turnamen')+1,0,{id:'teman',t:'Teman',s:'Cari teman & profil',i:'user',r:['tamu'],g:'Utama'});
+views.splice(views.findIndex(x=>x.id==='turnamen')+1,0,{id:'teman',t:'Teman',s:'Cari teman & profil',i:'user',r:['tamu']});
 const tmOpen=u=>{TMN.profU=u;TMN.prof=null;rerender();TMA.profil(u).then(x=>{if(TMN.profU===u){TMN.prof=x;rerender()}}).catch(e=>{TMN.profU='';toast(e.message);rerender()})};
 const tmUpd=x=>{const fix=a=>a&&a.forEach(y=>{if(y.u===x.u)y.rel=x.rel});if(TMN.hasil)fix(TMN.hasil);if(TMN.prof&&TMN.prof.u===x.u)TMN.prof.rel=x.rel;tmLoad()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tmtab],[data-tmprof],[data-tmback],[data-tmme],[data-tmadd],[data-tmok],[data-tmdel],[data-tmblok],[data-tmbuka]');if(!b)return;const d=b.dataset;
@@ -4827,7 +4857,7 @@ V.jelajah=()=>{if(role()==='owner')return jlOwner();if(SUBSET.jlOff===true)retur
   <div class="row" style="gap:6px"><a class="btn red sm" target="_blank" rel="noopener" href="${xe(jlRute(t))}" data-jlrute="${xe(t.id)}">Rute</a>${t.id!==curT?`<button type="button" class="btn ghost sm" data-jldaftar="${xe(t.id)}">Daftar di cafe ini</button>`:'<span class="pill p-ok">Cafe saat ini</span>'}</div></div>
   ${T.length?`<div style="margin-top:10px">${T.map(x=>`<div class="price"><span><b>${xe(x.nama)}</b> <small style="color:var(--mut)">${x.jenis==='komunitas'?'Community Play':'Turnamen'} · ${xe((RULES[x.rule]||{}).n||x.rule)}</small></span><b style="font-size:14px">${x.status==='berjalan'?'Berjalan':tnTgl(x.tanggal)+(x.daftar!=='tutup'?' · '+(x.kuota?x.terisi+'/'+x.kuota:x.terisi+' pendaftar'):'')}</b></div>`).join('')}</div>`:''}</div>`}).join('')
  :'<div class="card"><p style="margin:0">Belum ada cafe yang tampil di Jelajah.</p></div>'}`};
-views.splice(views.findIndex(x=>x.id==='beranda')+1,0,{id:'jelajah',t:'Jelajah',s:'Cafe & turnamen terdekat',i:'home',r:['tamu','owner'],g:()=>role()==='owner'?'Kelola platform':'Utama',get hide(){return role()==='owner'?ownerIn:SUBSET.jlOff===true}});
+views.splice(views.findIndex(x=>x.id==='beranda')+1,0,{id:'jelajah',t:'Jelajah',s:'Cafe & turnamen terdekat',i:'home',r:['tamu','owner'],get hide(){return role()==='owner'?ownerIn:SUBSET.jlOff===true}});
 // Daftar di cafe ini: buka Beranda cafe itu sebagai tamu. Member cafe lain dikeluarkan dulu (akun pelanggan terikat ke satu cafe).
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jlpos],[data-jldaftar]');if(!b)return;
  if(b.dataset.jlpos){jlLokasi();return}const t=TEN.find(x=>x.id===b.dataset.jldaftar);if(!t||!jlOk(t))return;
@@ -4958,6 +4988,18 @@ Kelola platform => Platform
 Menu & stok => Menu & stock
 Operasional => Operations
 Pengaturan cafe => Cafe settings
+Kasir & meja => Cashier & tables
+Pesanan & dapur => Orders & kitchen
+Member & promo => Members & promos
+Skor & turnamen => Scores & tournaments
+Kas & laporan => Cash & reports
+Perangkat & cetak => Devices & printing
+Di meja => At the table
+Semua menu => All menus
+Tidak ada menu yang cocok. => No matching menu.
+Tugas => Tasks
+Antrian => Queue
+Validasi => Validation
 Lainnya => More
 Pilih cafe => Choose cafe
 Peringatan stok => Stock alerts
