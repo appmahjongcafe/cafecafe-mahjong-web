@@ -213,7 +213,7 @@ V.akun=()=>{if(member){return profHtml()}
 const TN={E:'Angin Timur',S:'Angin Selatan',W:'Angin Barat',N:'Angin Utara',C:'Naga merah',F:'Naga hijau',P:'Naga putih'},SU={w:'Wan',t:'Dot',s:'Bambu'},FB=['Plum','Anggrek','Krisan','Bambu'],MB=['Semi','Panas','Gugur','Dingin'];
 const tNama=c=>TN[c]||(c[0]==='f'?'Bunga '+c[1]+' '+FB[c[1]-1]:c[0]==='g'?'Musim '+c[1]+' '+MB[c[1]-1]:c[0]+' '+SU[c[1]]);
 const TILE_RE=/\d[wts]|[ESWNCFPJ]|[fg][1-4]/g;
-const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:`<span class="tt ${low?'low':''}"><img src="./ubin/${c}.webp" alt="${tNama(c)}" width="150" height="200"></span>`; // potongan gambar contoh dari kalam, lihat README
+const tile=(c,low)=>c==='J'?`<span class="tt jk ${low?'low':''}"><b>★</b><i>joker</i></span>`:`<span class="tt ${low?'low':''}"><img src="./ubin/${c}.webp" alt="${tNama(c)}" width="300" height="400"></span>`; // potongan gambar contoh dari kalam, lihat README
 const hand=(str,lowAt=-1,lg)=>{let k=0;const L=Array.isArray(lowAt)?lowAt:[lowAt];return `<div class="hand ${lg?'lg':''}">${str.trim().split(/\s+/).filter(Boolean).map(g=>`<span class="grp ${g[0]==='+'?'op':''}">${(g.match(TILE_RE)||[]).map(c=>{const fl=/^[fg]/.test(c),lw=!fl&&L.includes(k);if(!fl)k++;return tile(c,lw)}).join('')}</span>`).join('')}</div>`};
 const COMBOS={
  hk:[
