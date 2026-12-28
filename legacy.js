@@ -1789,7 +1789,7 @@ const heroHtml=(t,th,cta=true)=>{const ink=inkOn(th.bg),mu=muteOn(th.bg),ac=th.a
  <div class="hx-in"><div><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:center">${tLogo({n:t.n,logo:thDraft&&thDraft.id===t.id&&thDraft.logo!==undefined?thDraft.logo:t.logo},44)}<div><b style="font-size:17px">${xe(t.n)}</b><br><small style="color:${mu}">${xe(t.kota)}</small></div></div>
  <div style="margin-top:16px"><span class="live"><span class="dot"></span>${fr?`${fr} meja kosong sekarang`:'Semua meja sedang terpakai'}</span></div>
  <h1>${wds}</h1><p style="color:${mu}">${xe(th.sub)}</p>
- ${cta?`<div class="cta"><a href="#booking" class="btn go" style="background:${ac};color:${aink}">Booking meja</a><a href="#akun" class="btn ghost" style="color:${ink};border-color:${lineOn(th.bg)}">${member?"Halo, "+xe(member.nama.split(" ")[0]):"Daftar / Masuk"}</a></div>`:`<div class="cta"><span class="btn go" style="background:${ac};color:${aink}">Booking meja</span></div>`}</div>
+ ${cta?`<div class="cta"><a href="#booking" class="btn go" style="background:${ac};color:${aink}">Booking meja</a><a href="#${staff?({owner:'tenant',dapur:'dapur'}[role()]||'tugas'):'akun'}" class="btn ghost" style="color:${ink};border-color:${lineOn(th.bg)}">${staff?"Menu "+RL[role()]:member?"Halo, "+xe(member.nama.split(" ")[0]):"Daftar / Masuk"}</a></div>`:`<div class="cta"><span class="btn go" style="background:${ac};color:${aink}">Booking meja</span></div>`}</div>
  <div class="hx-art${th.img?' has-pic':''}${tlCfg(th).on?'':' no-tl'} spd-${tlCfg(th).spd}" aria-hidden="true">${art}</div></div>
  ${cta?`<div class="hx-stats hx3"><div class="hs"><span class="hsi">${svg('seat',22)}</span><div><b><span class="dot"></span><span data-cnt="${fr}">${fr}</span><span class="hsu"> / ${tables.length}</span></b><small>meja kosong sekarang</small></div></div>${XC.tarOff?`<div class="hs">${tlWave(th,5)}</div>`:`<div class="hs"><span class="hsi">${svg('tag',22)}</span><div><b>Rp<span data-cnt="${minR}" data-f="n">${minR.toLocaleString('id-ID')}</span><span class="hsu"> ${TFM[tfCur()].u}</span></b><small>tarif mulai</small>${tfL().slice(1).map(k=>{const P=tables.map(t=>tfRt(t,k)).filter(Boolean).map(x=>x[0]);return P.length?`<small style="display:block">${rp(Math.min(...P))} ${TFM[k].u}</small>`:''}).join('')}</div></div>`}<div class="hs"><span class="hsi">${svg('clock',22)}</span><div><b>${jamL()}</b><small>${hariL()}</small></div></div></div>`:''}</section>`};
 const cafePick=()=>{const L=TEN.filter(x=>x.on);if(role()!=='tamu'||L.length<2)return '';return `<div class="card" style="margin-bottom:14px;padding:14px 18px"><div style="font-weight:700;margin-bottom:10px">Pilih cafe</div><div class="row" style="gap:10px">${L.map(x=>`<button type="button" class="cafe ${x.id===curT?'on':''}" data-tpick="${x.id}">${tLogo(x,36)}<span style="text-align:left"><b>${xe(x.n)}</b><br><small>${xe(x.kota)}</small></span></button>`).join('')}</div></div>`};
@@ -5067,6 +5067,11 @@ klik => click
 Cek meja kosong hari ini, lihat tarif dan promo, lalu booking dari HP. Bayar DP lewat QRIS, tinggal datang dan main. => Check free tables today, see rates and promos, then book from your phone. Pay the deposit with QRIS, then just come and play.
 Booking meja => Book a table
 Daftar / Masuk => Sign up / Sign in
+Menu Admin tenant => Tenant admin menu
+Menu Kasir => Cashier menu
+Menu Supervisor => Supervisor menu
+Menu Dapur => Kitchen menu
+Menu Owner => Owner menu
 meja kosong sekarang => tables free now
 tarif mulai => starting rate
 Per jam per orang => Per hour per person
