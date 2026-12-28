@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Daftar cafe baru · Cafe Mahjong</title>
+<link rel="icon" href="./icon.svg">
+  <script type="module" crossorigin src="./assets/daftar-cafe-UJR1Jftr.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/style-O3X59Z1z.js">
+  <link rel="stylesheet" crossorigin href="./assets/style-CBpkMYUq.css">
+  <link rel="stylesheet" crossorigin href="./assets/daftar-cafe-DmDZwJd3.css">
+</head>
+<body>
+<header class="top"><a class="logo" href="./" aria-label="Cafe Mahjong"><svg width="30" height="36" viewBox="0 0 30 36"><rect x="1" y="3" width="28" height="32" rx="6" fill="#cfc5ab"/><rect x="1" y="1" width="28" height="31" rx="6" fill="#f6f1e4"/><text x="15" y="24" text-anchor="middle" font-size="18" font-weight="800" fill="#c8282d">中</text></svg><span>Cafe Mahjong</span></a></header>
+<main class="dc">
+ <h1>Daftarkan cafe kamu</h1>
+ <p class="sub" id="dcSub">Coba gratis dulu. Cafe langsung dibuat setelah email diverifikasi.</p>
+ <form class="card" id="dcF">
+  <h2>Data cafe</h2>
+  <label class="f"><span>Nama cafe</span><input name="cafe" required minlength="3" maxlength="60" autocomplete="organization" placeholder="Contoh: Cafe Mahjong BSD"></label>
+  <label class="f"><span>Kota</span><input name="kota" required minlength="2" maxlength="60" autocomplete="address-level2" placeholder="Tangerang Selatan"></label>
+  <label class="f"><span>Alamat lengkap</span><input name="alamat" required minlength="5" maxlength="200" autocomplete="street-address"></label>
+  <label class="f"><span>Jumlah meja</span><select name="meja"></select></label>
+  <h2>Pemilik dan akun admin</h2>
+  <label class="f"><span>Nama pemilik</span><input name="nama" required minlength="2" maxlength="60" autocomplete="name"></label>
+  <label class="f"><span>Nomor HP</span><input name="hp" type="tel" required maxlength="24" autocomplete="tel" placeholder="081234567890"></label>
+  <label class="f"><span>Email</span><input name="email" type="email" required maxlength="120" autocomplete="email"><small>Kode verifikasi dikirim ke email ini.</small></label>
+  <label class="f"><span>Username</span><input name="username" required minlength="4" maxlength="20" pattern="[a-zA-Z0-9._]{4,20}" title="4-20 karakter: huruf, angka, titik, atau garis bawah" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="admin.bsd"><small>Dipakai untuk masuk ke aplikasi.</small></label>
+  <label class="f"><span>Password (min. 8 karakter)</span><input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+  <label class="dc-x" aria-hidden="true">Situs<input name="situs" tabindex="-1" autocomplete="off"></label>
+  <p class="dc-err" role="alert" hidden></p>
+  <button class="btn red">Kirim kode ke email</button>
+ </form>
+ <form class="card" id="dcO" hidden>
+  <h2>Masukkan kode dari email</h2>
+  <p>Kode 6 angka sudah dikirim ke <b id="dcE"></b>. Kalau belum masuk, cek folder Spam atau Promosi.</p>
+  <label class="f"><span>Kode verifikasi</span><input name="kode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="6 angka" autocomplete="one-time-code"></label>
+  <p class="dc-err" role="alert" hidden></p>
+  <button class="btn red">Buat cafe saya</button>
+  <button type="button" class="btn ghost" id="dcB">Ubah data atau kirim ulang kode</button>
+ </form>
+ <section class="card" id="dcS" hidden tabindex="-1">
+  <h2>Cafe kamu sudah jadi</h2>
+  <p>Free trial berlaku sampai <b id="dcD"></b>. Masuk dengan username <b id="dcU"></b> dan password yang tadi kamu buat.</p>
+  <a class="btn red" id="dcL">Buka cafe saya</a>
+ </section>
+</main>
+</body>
+</html>
