@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#14532d">
 <title>Daftar cafe baru · Cafe Mahjong</title>
 <link rel="icon" href="./icon.svg">
-  <script type="module" crossorigin src="./assets/daftar-cafe-BYXbMxDL.js"></script>
+  <script type="module" crossorigin src="./assets/daftar-cafe-BxCgHBK3.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-CPdTgLji.js">
   <link rel="stylesheet" crossorigin href="./assets/preload-helper-CBpkMYUq.css">
-  <link rel="stylesheet" crossorigin href="./assets/daftar-cafe-DmDZwJd3.css">
+  <link rel="stylesheet" crossorigin href="./assets/daftar-cafe-BAdQd6pT.css">
 </head>
 <body>
 <header class="top"><a class="logo" href="./" aria-label="Cafe Mahjong"><svg width="30" height="36" viewBox="0 0 30 36"><rect x="1" y="3" width="28" height="32" rx="6" fill="#cfc5ab"/><rect x="1" y="1" width="28" height="31" rx="6" fill="#f6f1e4"/><text x="15" y="24" text-anchor="middle" font-size="18" font-weight="800" fill="#c8282d">中</text></svg><span>Cafe Mahjong</span></a></header>
@@ -29,6 +29,8 @@
   <label class="f"><span>Email</span><input name="email" type="email" required maxlength="120" autocomplete="email"><small>Kode verifikasi dikirim ke email ini.</small></label>
   <label class="f"><span>Username</span><input name="username" required minlength="4" maxlength="20" pattern="[a-zA-Z0-9._]{4,20}" title="4-20 karakter: huruf, angka, titik, atau garis bawah" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="admin.bsd"><small>Dipakai untuk masuk ke aplikasi.</small></label>
   <label class="f"><span>Password (min. 8 karakter)</span><input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+  <!-- Isi kalimat ini berubah? Ganti juga value di sini dan SETUJU_VERSI di supabase/functions/_shared/daftar.ts -->
+  <label class="cbl dc-setuju"><input type="checkbox" name="setuju" value="2026-12-28" required> <span>Saya setuju: aplikasi ini adalah uji coba gratis (free trial) dari aplikasi Cafe Mahjong. Setelah masa percobaan selesai, akan dikenakan biaya bulanan sesuai ketentuan. Jika saya tidak melakukan pembayaran, akun aplikasi ini akan dihapus dan pembuat aplikasi tidak bertanggung jawab atas data yang sudah tersimpan di dalamnya.</span></label>
   <label class="dc-x" aria-hidden="true">Situs<input name="situs" tabindex="-1" autocomplete="off"></label>
   <p class="dc-err" role="alert" hidden></p>
   <button class="btn red">Kirim kode ke email</button>
