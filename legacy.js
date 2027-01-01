@@ -427,25 +427,35 @@ const TI=c=>/^\d[wts]$/.test(c)?'wts'.indexOf(c[1])*9+(+c[0]-1):27+'ESWNCFP'.ind
 const isH=i=>i>=27,isDr=i=>i>=31,isWd=i=>i>=27&&i<31,isTe=i=>i>=0&&i<27&&(i%9===0||i%9===8),isTH=i=>isH(i)||isTe(i),suitOf=i=>i>=0&&i<27?Math.floor(i/9):-1;
 function parseHand(str){const H={fix:[],c:Array(34).fill(0),j:0,fl:{f:[],g:[]},n:0,open:false};
  (str||'').trim().split(/\s+/).filter(Boolean).forEach(g0=>{const op=g0[0]==='+',t=[];(g0.match(TILE_RE)||[]).forEach(x=>{if(x[0]==='f'||x[0]==='g')H.fl[x[0]].push(+x[1]);else t.push(x)});if(!t.length)return;
-  const real=t.filter(x=>x!=='J').map(TI),jk=t.length-real.length,same=real.every(x=>x===real[0]),r=[...real].sort((a,b)=>a-b);let set=null;H.n+=t.length;if(op)H.open=true;
+  const real=t.filter(x=>x!=='J').map(TI),jk=t.length-real.length,same=real.every(x=>x===real[0]),r=[...real].sort((a,b)=>a-b);let set=null;H.n+=t.length;if(op&&t.length>2)H.open=true; // pasangan tidak pernah terbuka
+  if(op&&!jk&&t.length>3&&t.length%3===0){const c=Array(34).fill(0);real.forEach(x=>c[x]++);const D=decomp(c,2,t.length/3).find(d=>d.pair.i<0&&d.sets.every(x=>!x.jk));if(D){H.fix.push(...D.sets.map(x=>({...x,op:true})));return}} // beberapa set terbuka terbaca sebagai satu grup
+  
   if(t.length===4&&same)set={k:'kong',i:r.length?r[0]:-1,jk,op};
-  else if(op&&t.length===3){if(same)set={k:'pung',i:r.length?r[0]:-1,jk,op};else if(r.every(x=>x<27&&suitOf(x)===suitOf(r[0]))&&new Set(r).size===r.length&&r[r.length-1]-r[0]<=2)set={k:'chow',i:Math.min(r[0],suitOf(r[0])*9+6),jk,op}}
+  else if(op&&t.length===3){if(same)set={k:'pung',i:r.length?r[0]:-1,jk,op};else if(r.every(x=>x<27&&suitOf(x)===suitOf(r[0]))&&new Set(r).size===r.length&&r[r.length-1]-r[0]<=2)set={k:'chow',i:Math.min(r[0],suitOf(r[0])*9+6),jk,op,u:r}}
   if(set)H.fix.push(set);else{real.forEach(x=>H.c[x]++);H.j+=jk}});
  return H}
 function decomp(c0,j0,sN){const c=c0.slice(),out=[],sets=[];let j=j0,pair=null;
  const rec=()=>{if(out.length>300)return;const i=c.findIndex(x=>x>0);
   if(i<0){if(j!==(pair?0:2)+3*(sN-sets.length))return;const S=sets.slice();while(S.length<sN)S.push({k:'pung',i:-1,jk:3});out.push({sets:S,pair:pair||{i:-1,jk:2}});return}
   if(sets.length<sN){for(const r of[3,2,1])if(c[i]>=r&&j>=3-r){c[i]-=r;j-=3-r;sets.push({k:'pung',i,jk:3-r});rec();sets.pop();c[i]+=r;j+=3-r}
-   if(i<27){const s9=Math.floor(i/9)*9;for(let st=Math.max(s9,i-2);st<=Math.min(i,s9+6);st++){let nj=0;const use=[];for(let q=st;q<st+3;q++){if(q>=i&&c[q]>0)use.push(q);else nj++}if(nj>j||nj>2)continue;use.forEach(q=>c[q]--);j-=nj;sets.push({k:'chow',i:st,jk:nj});rec();sets.pop();use.forEach(q=>c[q]++);j+=nj}}}
+   if(i<27){const s9=Math.floor(i/9)*9;for(let st=Math.max(s9,i-2);st<=Math.min(i,s9+6);st++){let nj=0;const use=[];for(let q=st;q<st+3;q++){if(q>=i&&c[q]>0)use.push(q);else nj++}if(nj>j||nj>2)continue;use.forEach(q=>c[q]--);j-=nj;sets.push({k:'chow',i:st,jk:nj,u:use});rec();sets.pop();use.forEach(q=>c[q]++);j+=nj}}}
   if(!pair)for(const r of[2,1])if(c[i]>=r&&j>=2-r){c[i]-=r;j-=2-r;pair={i,jk:2-r};rec();pair=null;c[i]+=r;j+=2-r}};
  rec();return out}
 const TH13=[0,8,9,17,18,26,27,28,29,30,31,32,33];
-function handForms(H){const nk=H.fix.filter(x=>x.k==='kong').length,tot=H.n-nk,sT=tot===14?4:tot===17?5:0,F=[];
- if(sT&&H.fix.length<=sT)decomp(H.c,H.j,sT-H.fix.length).forEach(d=>F.push({form:'std',sets:[...H.fix,...d.sets.map(x=>({...x,op:false}))],pair:d.pair}));
- if(tot===14&&!H.fix.length){const odd=H.c.reduce((a,x)=>a+x%2,0);if(H.j>=odd&&(H.j-odd)%2===0&&(rule==='orama'||H.c.every(x=>x<4)))F.push({form:'7p',sets:[],pair:null});
-  if(H.c.every((x,i)=>!x||TH13.includes(i))){const miss=TH13.filter(i=>!H.c[i]).length,ex=TH13.reduce((a,i)=>a+Math.max(0,H.c[i]-1),0);if(ex<=1&&H.c.every(x=>x<=2)&&H.j===1+miss-ex)F.push({form:'13o',sets:[],pair:null})}}
- if(tot===17&&!H.fix.length&&!H.j&&H.c.reduce((a,x)=>a+x%2,0)===1&&H.c.some(x=>x===3))F.push({form:'7p',sets:[],pair:null});
- return {F,tot}}
+// Kong = 4 tile untuk satu set. Kalau jumlah tile lebih, 4 tile kembar di barisan tangan dihitung kong tertutup;
+// kalau kurang, 4 tile kembar yang kebetulan bersebelahan (misalnya 5-5-5 dan 5-6-7) bukan kong.
+function kongAlt(H,need){const x=H.n-H.fix.filter(f=>f.k==='kong').length-need,out=[];if(!x)return [H];
+ const L=x>0?H.c.flatMap((n,i)=>n===4?[i]:[]):H.fix.filter(f=>f.k==='kong'&&!f.op&&!f.jk).map(f=>f.i);
+ const pilih=(k,dari,ids)=>{if(!k){const c=H.c.slice();ids.forEach(i=>c[i]=x>0?0:4);out.push({...H,c,fix:x>0?[...H.fix,...ids.map(i=>({k:'kong',i,jk:0,op:false}))]:H.fix.filter(f=>!(f.k==='kong'&&!f.op&&ids.includes(f.i)))});return}
+  for(let q=dari;q<L.length;q++)pilih(k-1,q+1,[...ids,L[q]])};
+ pilih(Math.abs(x),0,[]);return out}
+function handForms(H0){const need=rule==='tw'?17:14,sT=rule==='tw'?5:4,F=[];
+ kongAlt(H0,need).forEach(H=>{
+  if(H.fix.length<=sT)decomp(H.c,H.j,sT-H.fix.length).forEach(d=>F.push({H,form:'std',sets:[...H.fix,...d.sets.map(x=>({...x,op:false}))],pair:d.pair}));
+  if(need===14&&!H.fix.length){const odd=H.c.reduce((a,x)=>a+x%2,0);if(H.j>=odd&&(H.j-odd)%2===0&&(rule==='orama'||H.c.every(x=>x<4)))F.push({H,form:'7p',sets:[],pair:null});
+   if(H.c.every((x,i)=>!x||TH13.includes(i))){const miss=TH13.filter(i=>!H.c[i]).length,ex=TH13.reduce((a,i)=>a+Math.max(0,H.c[i]-1),0);if(ex<=1&&H.c.every(x=>x<=2)&&H.j===1+miss-ex)F.push({H,form:'13o',sets:[],pair:null})}}
+  if(need===17&&!H.fix.length&&!H.j&&H.c.reduce((a,x)=>a+x%2,0)===1&&H.c.some(x=>x===3))F.push({H,form:'7p',sets:[],pair:null})});
+ return {F,tot:H0.n-H0.fix.filter(x=>x.k==='kong').length}}
 function feat(D,H,X){const S=D.sets,P=S.filter(x=>x.k!=='chow'),Ch=S.filter(x=>x.k==='chow'),real=[];H.c.forEach((n,i)=>{for(let k=0;k<n;k++)real.push(i)});
  H.fix.forEach(x=>{if(x.k==='chow')real.push(x.i,x.i+1,x.i+2);else if(x.i>=0)real.push(x.i,x.i,x.i)});
  const su=new Set(real.filter(i=>i<27).map(suitOf)),hasH=real.some(isH),seatT=27+X.seat,rwT=27+X.rw,pr=D.pair,std=D.form==='std',nT=n=>H.fl.f.concat(H.fl.g).filter(x=>x===n).length;
@@ -509,14 +519,27 @@ function scoreD(D,H,X){const f=feat(D,H,X),fl=H.fl;
  return {c}}
 const autoApply=S=>{if(rule==='orama'){oSel=S.o||{};oJk=S.jk||0}else if(rule==='trad')tQ=S.t||{};else cSel=S.c||{}};
 const kTot=()=>rule==='orama'?oCalc().tot:rule==='trad'?tCalc().tot:Math.min(rule==='hkrata'?13:1/0,Object.entries(cSel).reduce((a,[i,n])=>a+(COMBOS[fam()][i]?COMBOS[fam()][i].f*n:0),0));
-const ctxX=()=>({zimo:cHow==='zimo',seat:seatW(cP),rw:roundWind()});
+let fSeat=-1; // angin kursi di Foto tile, -1 = otomatis dari dealer
+const ctxX=()=>({zimo:cHow==='zimo',seat:fSeat<0?seatW(cP):fSeat,rw:roundWind()});
 // Cari susunan set terbaik dari kode tile, isi kalkulator dengan pola yang ditemukan.
 function evalScan(X=ctxX()){const H=parseHand(scanStr),err=scanDobel().join('. ');if(scanOp)H.open=true;const {F,tot}=err?{F:[],tot:H.n}:handForms(H);let forms=F;
  if(!err&&!forms.length&&(rule==='trad'||(rule==='orama'&&(H.j===4||H.fl.f.length+H.fl.g.length===8)))){const ps=[];H.c.forEach((n,i)=>{if(n>=3)ps.push({k:'pung',i,jk:0,op:false})});forms=[{form:'none',sets:[...H.fix,...ps],pair:null}]}
  scanEv={ok:forms.length>0,win:F.length>0,tot,H,err};
  if(!forms.length){autoApply({jk:H.j});return}
- let best=null,bt=-1;forms.forEach(D=>{const S=scoreD(D,H,X);autoApply(S);const t=kTot();if(t>bt){bt=t;best=S}});autoApply(best)}
-const shrinkImg=f=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('Foto tidak bisa dibuka'));im.src=URL.createObjectURL(f)});
+ let best=null,bt=-1;forms.forEach(D=>{const S=scoreD(D,D.H||H,X);autoApply(S);const t=kTot();if(t>bt){bt=t;best=S;scanEv.D=D}});autoApply(best)}
+// Susunan set yang dipakai menghitung, ditampilkan dengan nama (pung, kong, chow) supaya bisa dicocokkan dengan tile di meja.
+const kodeT=i=>i<27?(i%9+1)+'wts'[suitOf(i)]:'ESWNCFP'[i-27],isiSet=(s,n=s.k==='kong'?4:3)=>[...(s.k==='chow'?s.u.map(kodeT):Array(n-s.jk).fill(kodeT(s.i))),...Array(s.jk).fill('J')];
+const namaSet=s=>s.i<0?'joker':s.k==='chow'?`${[1,2,3].map(o=>s.i%9+o).join('-')} ${SU[kodeT(s.i)[1]]}`:tNama(kodeT(s.i));
+const skSusun=D=>{if(!D||!D.sets.length)return D&&D.form==='7p'?`<p class="note">Susunan: ${rule==='tw'?'tujuh pasang dan satu pung':'tujuh pasang'}.</p>`:D&&D.form==='13o'?'<p class="note">Susunan: tiga belas yatim.</p>':'';
+ const r=(t,n,x)=>`<div class="ssn">${hand(t.join(''))}<span><b>${n}</b></span>${x}</div>`;
+ return `<h3 style="margin:14px 0 4px;font-size:15px">Susunan tangan</h3>${D.sets.map((s,i)=>r(isiSet(s),`${{chow:'Chow',pung:'Pung',kong:'Kong'}[s.k]} ${namaSet(s)}`,`<button type="button" class="btn ghost" data-stog="${i}" aria-label="Ubah terbuka atau tertutup">${s.op?'Terbuka':'Tertutup'}</button>`)).join('')}${D.pair?r(isiSet(D.pair,2),`Pasangan ${namaSet(D.pair)}`,''):''}<p class="note" style="margin-top:4px">Ketuk Tertutup kalau set itu sudah dibuka ke meja (dari buangan lawan).</p>`};
+// Ganti satu set jadi terbuka/tertutup: kode tangan ditulis ulang per set, tanda ragu ikut pindah ke tile yang sama.
+function setTog(k){const D=scanEv.D,T=scanTok(),rt=T.flatMap(g=>g.t),bk=rt.filter(c=>!/^[fg]/.test(c)),U=scanUnc.map(i=>bk[i]),fl=rt.filter(c=>/^[fg]/.test(c));
+ const G=D.sets.map((s,i)=>({op:i===k?!s.op:s.op,t:isiSet(s)}));if(D.pair)G.push({op:false,t:isiSet(D.pair,2)});
+ else{const sisa=bk.slice();G.forEach(g=>g.t.forEach(c=>sisa.splice(sisa.indexOf(c),1)));G.push({op:false,t:sisa})} // tangan belum jadi (Traditional Chinese)
+ const baru=G.flatMap(g=>g.t),pos=[];U.forEach(c=>{const i=baru.findIndex((x,q)=>x===c&&!pos.includes(q));if(i>=0)pos.push(i)});
+ scanUnc=pos;scanStr=scanJoin([...G,{op:false,t:fl}]);scanOp=false;tFix=-1;evalScan()}
+const shrinkImg=f=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2048/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('Foto tidak bisa dibuka'));im.src=URL.createObjectURL(f)});
 const ruleSel=()=>`<label class="f" style="max-width:420px;margin:0"><span>Aturan skor</span><select id="ruleSel">${ruleOpt(rule)}</select></label>`;
 function winPanel(total,src){if(rule==='trad')return `<h2 style="margin-top:18px">Isi ke Papan skor</h2><p style="margin-top:0;color:var(--mut)">Skor tangan ini <b>${total}</b>. Pilih pemiliknya; angkanya terisi di kolom skor pemain itu di Papan skor.</p><div class="tabs">${players.map((p,i)=>`<button class="cat ${trPre[i]===total&&total?'on':''}" data-trf="${i}|${total}">${p}${trPre[i]?` · ${trPre[i]}`:''}</button>`).join('')}</div><p class="note">Hitung tangan tiap pemain bergantian, lalu simpan di Papan skor.</p>`;
  const r={w:cP,how:cHow,d:cHow==='buang'?cD:null,f:toF(total),dl:curDealer()},dl=deltas(r);
@@ -579,12 +602,13 @@ const skFoto=()=>{const u=UNIT[fam()],X=ctxX(),E=scan==='done'?scanEv:null,tot=E
  <label class="drop"><input type="file" accept="image/*" capture="environment" id="tileImg"><span>${photoURL?`<img src="${sImg(photoURL)}" alt="Foto tile">`:`<b>Foto tangan ${players[scanP]}</b><br><small style="color:var(--mut)">Kamera HP terbuka otomatis di aplikasi Android</small>`}</span></label>
  <button class="btn ghost" style="width:100%" data-act="sample">Coba dengan contoh tangan</button>
 </div>
- <div class="card"><h2>Hasil hitung · ${players[scanP]}</h2>${!scan?'<p style="color:var(--mut)">Belum ada foto. Tile yang terbaca dan skornya muncul di sini.</p>':scan==='proc'?'<p><b>Membaca tile dari foto...</b> Biasanya 10 sampai 30 detik.</p><div class="prog"><i style="width:60%"></i></div>':scan==='err'?`<p style="color:var(--redx)"><b>${xe(scanNote)}</b></p><p style="color:var(--mut)">Foto ulang dari atas dengan cahaya cukup.</p>`:`
+ <div class="card"><h2>Hasil hitung · ${players[scanP]}</h2>${!scan?'<p style="color:var(--mut)">Belum ada foto. Tile yang terbaca dan skornya muncul di sini.</p>':scan==='proc'?'<p><b>Membaca tile dari foto...</b> Biasanya 10 sampai 30 detik, bisa sampai 1 menit kalau perlu dibaca ulang.</p><div class="prog"><i style="width:60%"></i></div>':scan==='err'?`<p style="color:var(--redx)"><b>${xe(scanNote)}</b></p><p style="color:var(--mut)">Foto ulang dari atas dengan cahaya cukup.</p>`:`
  <p style="margin:0">${E.H.n} tile${nFl?` dan ${nFl} bunga`:''} terbaca.${scanUnc.length?' Tile bergaris kuning kurang yakin.':''} Ketuk tile yang salah untuk menggantinya.</p>${fixHand()}${fixPicker()}
- ${scanNote?`<p class="note">${xe(scanNote)}</p>`:''}<p class="note" style="margin-top:0">Angin kursi ${W4[X.seat]} · angin ronde ${W4[X.rw]} · ${X.zimo?'zimo':'dari buangan'}</p>
+ ${scanNote?`<p class="note">${xe(scanNote)}</p>`:''}${fam()==='menang'?'':`<div class="row" style="flex-wrap:nowrap;margin-top:10px"><label class="f" style="flex:1"><span>Angin kursi</span><select id="fsSel"><option value="-1">Otomatis (${W4[seatW(cP)]})</option>${W4.map((w,i)=>`<option value="${i}" ${fSeat===i?'selected':''}>${w}</option>`).join('')}</select></label><label class="f" style="flex:1"><span>Angin ronde</span><select id="rwSel"><option value="-1">Otomatis (${W4[Math.floor(dealerInfo().p/4)%4]})</option>${W4.map((w,i)=>`<option value="${i}" ${rCfg.rw===i?'selected':''}>${w}</option>`).join('')}</select></label></div>`}
  <label class="cbl"><input type="checkbox" id="scTtp" ${E.H.open?'':'checked'}> <span style="flex:1">Tangan tertutup <small style="color:var(--mut)">(tidak ada chi, pung, atau kong dari buangan)</small></span></label>
  ${E.err?`<p style="color:var(--redx)"><b>Ada tile yang salah terbaca.</b> ${E.err}. Ketuk tile yang salah untuk menggantinya.</p>`:!E.ok?`<p style="color:var(--redx)"><b>Tile belum membentuk tangan menang.</b> Terhitung ${E.tot} tile, butuh ${TW?'17 (16 tile + 1)':'14'} dengan susunan set dan sepasang. Ketuk tile untuk memperbaiki, tambah tile yang kurang, atau foto ulang.</p>`:`
  ${rule==='trad'&&!E.win?'<p class="note">Tangan belum lengkap, jadi dihitung sebagai pemain yang kalah (tanpa Mah Jong).</p>':''}
+ ${skSusun(E.D)}<h3 style="margin:14px 0 4px;font-size:15px">Nilai menurut aturan ${RULES[rule].n}</h3>
  ${lines.map(([n,v])=>`<div class="price"><span>${n}</span><b>${v}</b></div>`).join('')}
  <div class="price"><span>Total</span><b class="total">${rule==='trad'?`${T.base} × ${2**T.dbl} = ${tot}`:fam()==='menang'?'Tangan sah untuk menang':rule==='orama'?`${tot} poin · ${tot<ORAMA_MIN&&!oramaPemula?'kurang dari minimal 5':'sah untuk Hu'}`:`${tot} ${u} · ${ptsTxt(tot)}`}</b></div>
  <button class="btn ghost" data-sk="kombinasi" style="margin-top:8px">Lihat atau ubah di Kombinasi</button>${winPanel(tot,'f')}`}`}
@@ -1529,11 +1553,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.act==='logout'){if(CLOUD)CMB.logout();resetPilih();member=null;staff=null;ownerIn=false;curRole='tamu';authStep='masuk';authMode='masuk';location.hash='beranda';toast('Kamu sudah keluar');rerender()}
  else if(d.demo){authStep='masuk';authMode='masuk';rerender();const a=ACCS[+d.demo];$('#lgE').value=a.u;$('#lgP').value=a.pw}
  else if(d.act==='scanqr'){posMeja='Meja 2';toast('QR terbaca: Meja 2');rerender()}
- else if(d.sk){skTab=d.sk;if(skTab==='foto'&&scanP!==cP){scanP=cP;if(scan==='done')evalScan()}scrollTo(0,0);rerender()}
+ else if(d.sk){skTab=d.sk;if(skTab==='foto'&&scanP!==cP){scanP=cP;fSeat=-1;if(scan==='done')evalScan()}scrollTo(0,0);rerender()}
  else if(d.act==='pw'){const inp=b.previousElementSibling,sh=inp.type==='password';inp.type=sh?'text':'password';b.textContent=sh?'Sembunyikan':'Lihat';b.setAttribute('aria-label',sh?'Sembunyikan password':'Tampilkan password')}
- else if(d.cp){cP=+d.cp;if(cD===cP)cD=(cP+1)%4;if(skTab==='foto'&&scan==='done'){scanP=cP;evalScan()}rerender()}
+ else if(d.cp){cP=+d.cp;fSeat=-1;if(cD===cP)cD=(cP+1)%4;if(skTab==='foto'&&scan==='done'){scanP=cP;evalScan()}rerender()}
  else if(d.cq){const[i,dl]=d.cq.split('|').map(Number),c=COMBOS[fam()][i];cSel[i]=Math.max(0,Math.min(c.max||1,(cSel[i]||0)+dl));rerender()}
- else if(d.scp){scanP=+d.scp;cP=scanP;if(cD===cP)cD=(cP+1)%4;scan=null;scanStr='';photoURL='';rerender()}
+ else if(d.stog){setTog(+d.stog);rerender()}
+ else if(d.scp){scanP=+d.scp;cP=scanP;fSeat=-1;if(cD===cP)cD=(cP+1)%4;scan=null;scanStr='';photoURL='';rerender()}
  else if(d.kong){const k=+$('#kP').value;rounds.push({k,v:+d.kong});toast(`Kuartet ${d.kong==='6'?'tertutup':'terbuka'} dicatat: ${players[k]} +${d.kong}.`);rerender()}
  else if(d.pen){const k=+$('#kP').value;rounds.push({pen:k});toast(`Sanksi untuk ${players[k]}: tiap pemain lain +5.`);rerender()}
  else if(d.ojk){oJk=Math.max(0,Math.min(4,oJk+ +d.ojk));rerender()}
@@ -1576,6 +1601,7 @@ document.addEventListener('change',e=>{const g=e.target;
  if(g.id==='posSel'){posMeja=g.value;rerender();return}
  if(g.classList.contains('cb')){cSel[+g.value]=g.checked?1:0;rerender();return}
  if(g.id==='gN'){rCfg.n=+g.value;rerender();return}
+ if(g.id==='fsSel'){fSeat=+g.value;evalScan();rerender();return}
  if(g.id==='rwSel'){rCfg.rw=+g.value;if(scan==='done')evalScan();rerender();return}
  if(g.id==='oPemula'){oramaPemula=g.checked;rerender();return}
  if(g.classList.contains('ocb')){const no=+g.value,c=OR35.find(x=>x.no===no);oSel[no]=g.checked?1:0;if(g.checked&&c.jk)oJk=Math.max(oJk,c.jk);rerender();return}
@@ -1584,7 +1610,7 @@ document.addEventListener('change',e=>{const g=e.target;
  if(g.id==='scTtp'){scanOp=!g.checked;if(g.checked)scanStr=scanStr.replace(/\+/g,'');evalScan();rerender();return}
  if(g.id==='tileImg'&&g.files[0]){tFix=-1;scanOp=false;const fl=g.files[0],me=++scanN;try{photoURL=URL.createObjectURL(fl)}catch(_){photoURL=''}scanUnc=[];
   if(!CMB.scanTiles){scan='err';scanNote='Pengenalan foto butuh aplikasi yang tersambung ke server. Coba contoh tangan atau ketik kode tile.';rerender();return}
-  scan='proc';rerender();shrinkImg(fl).then(b=>CMB.scanTiles(b,'image/jpeg')).then(r=>{if(me!==scanN)return;scanStr=r.hand||'';scanUnc=r.uncertain||[];scanNote=r.note||'';if(!scanStr.trim()){scan='err';scanNote=scanNote||'Tidak ada tile yang terbaca.'}else{evalScan();scan='done'}rerender()}).catch(err=>{if(me!==scanN)return;scan='err';scanNote=err.message;rerender()});return}
+  scan='proc';rerender();shrinkImg(fl).then(b=>CMB.scanTiles(b,'image/jpeg',rule)).then(r=>{if(me!==scanN)return;scanStr=r.hand||'';scanUnc=r.uncertain||[];scanNote=r.note||'';if(!scanStr.trim()){scan='err';scanNote=scanNote||'Tidak ada tile yang terbaca.'}else{evalScan();scan='done'}rerender()}).catch(err=>{if(me!==scanN)return;scan='err';scanNote=err.message;rerender()});return}
  if(e.target.id==='ruleSel'){rule=e.target.value;tQ={};trPre=[0,0,0,0];oSel={};oJk=0;rounds=CLOUD?[]:RULES[rule].sample.map(r=>({...r}));cSel={};rCfg={n:null,rw:-1};if(scan==='done'&&scanStr){evalScan()}else scan=null;rerender()}});
 document.addEventListener('click',e=>{if(!e.target.closest('.whoW'))$('#whoMenu').classList.add('hide')});
 document.addEventListener('input',e=>{if(thDraft&&(e.target.id==='thT'||e.target.id==='thS')){thDraft[e.target.id==='thT'?'title':'sub']=e.target.value;thPrev();return}if(e.target.id==='cashIn'){cashIn=+e.target.value||0;const b=bill(tables[selTable]),k=$('#kembali');if(k)k.textContent=cashIn&&cashIn>=b.tot?rp(cashIn-b.tot):'-'}else if(/^cashIn\d+$/.test(e.target.id)){const i=+e.target.id.slice(6),t=tables[selTable];if(t&&parts[i]){parts[i].cash=+e.target.value||0;const a=spCalc(t,bill(t)).amt[i],k=$('#kembali'+i);if(k)k.textContent=parts[i].cash&&parts[i].cash>=a?rp(parts[i].cash-a):'-'}}});
@@ -4568,7 +4594,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tbm],[data
  else if(d.tblepas){tbHash($('#tbPx').value||'').then(h=>{if(!TB||h!==TB.ph){toast('PIN salah');return}TB=null;LSS('cm-tablet',null);closeDlg();tbApply();toast('Tablet dilepas');tbGo('tabletmeja');rerender()})}});
 setTimeout(()=>{try{tbApply()}catch(_){}},0);
 // hitung tangan dari kode tile, dipakai uji-foto-tile
-BR._sk={hitung:(ru,str,seat=0,rw=0,zimo=false)=>{const o=[rule,scanStr,cHow];rule=ru;scanStr=str;cHow=zimo?'zimo':'buang';evalScan({seat,rw,zimo});const L=ru==='orama'?oCalc().lines.map(([c,n])=>c.n+(n>1?' ×'+n:'')):ru==='trad'?Object.keys(tQ).map(k=>k+'×'+tQ[k]):Object.entries(cSel).map(([i,n])=>COMBOS[fam()][i].n+(n>1?' ×'+n:'')),x={ok:scanEv.ok,tot:kTot(),L,err:scanEv.err};[rule,scanStr,cHow]=o;return x},contoh:ru=>COMBOS[ru].filter(c=>c.h).map(c=>[c.n,c.h]),bayar:(ru,x)=>{const o=rule;rule=ru;const d=deltas(x);rule=o;return d},ska:()=>SKA,rcRun,score:()=>score(),scoreRaw:()=>scoreRaw(),setRounds:(ru,R)=>{rule=ru;rounds=R;kOff=[0,0,0,0]},rounds:()=>rounds,kOff:()=>kOff,players:()=>players.slice(),skAge,tbOn,setAls:v=>{skAls=v}};
+BR._sk={hitung:(ru,str,seat=0,rw=0,zimo=false)=>{const o=[rule,scanStr,cHow];rule=ru;scanStr=str;cHow=zimo?'zimo':'buang';evalScan({seat,rw,zimo});const L=ru==='orama'?oCalc().lines.map(([c,n])=>c.n+(n>1?' ×'+n:'')):ru==='trad'?Object.keys(tQ).map(k=>k+'×'+tQ[k]):Object.entries(cSel).map(([i,n])=>COMBOS[fam()][i].n+(n>1?' ×'+n:'')),x={ok:scanEv.ok,tot:kTot(),L,err:scanEv.err,S:((scanEv.D||{}).sets||[]).map(s=>(s.op?'+':'')+s.k+' '+namaSet(s))};[rule,scanStr,cHow]=o;return x},contoh:ru=>COMBOS[ru].filter(c=>c.h).map(c=>[c.n,c.h]),bayar:(ru,x)=>{const o=rule;rule=ru;const d=deltas(x);rule=o;return d},ska:()=>SKA,rcRun,score:()=>score(),scoreRaw:()=>scoreRaw(),setRounds:(ru,R)=>{rule=ru;rounds=R;kOff=[0,0,0,0]},rounds:()=>rounds,kOff:()=>kOff,players:()=>players.slice(),skAge,tbOn,setAls:v=>{skAls=v}};
 // ---------- Mode wasit + konfirmasi lawan, Perlu dicek, Peringkat ----------
 function skBesar(ru,r){const f=Math.max(+r.f||0,+r.f2||0),b={sederhana:10,hk:10,hkrata:10,tw:30,riichi:24000,orama:40,trad:500}[ru];return b!=null&&f>=b}
 function skPend(r){return !!(r&&r.pk)&&skAge(r)<180000}
@@ -5183,6 +5209,10 @@ Skor tersimpan ke Riwayat skor semua pemain yang terhubung. Pemain undangan dan 
 Papan skor => Scoreboard
 Kombinasi & nilai => Combinations & values
 Foto tile => Tile photo
+Susunan tangan => Hand layout
+Terbuka => Open
+Tertutup => Concealed
+Ketuk Tertutup kalau set itu sudah dibuka ke meja (dari buangan lawan). => Tap Concealed if that set was opened on the table (from an opponent's discard).
 Tangan tertutup => Concealed hand
 Contoh tangan yang sah => Examples of valid hands
 Contoh poin (garis kuning = set terbuka) => Point examples (yellow line = open set)
